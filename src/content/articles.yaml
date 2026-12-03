@@ -1,0 +1,17 @@
+# 記事（外部サイトに掲載）と発表
+- id: sum-equals-concat
+  kind: article
+  title: 「33から88までの和が3388になる」現象の一般化
+  date: "2026-01-06"
+  venue: Mathlog
+  url: https://mathlog.info/articles/0wrW5Y4ts11wQydRBkaU
+  related: [works/sum-equals-concat]
+
+- id: interaction-2026
+  kind: presentation
+  title: 映像の意味論的文脈に基づく演出自動生成と分散制御を用いた家庭用4Dシステム
+  date: "2026-02"
+  venue: インタラクション2026
+  note: 共著（第3著者）
+  url: https://www.interaction-ipsj.org/proceedings/2026/data/bib/2D60.html
+  related: [works/4dx-home]
