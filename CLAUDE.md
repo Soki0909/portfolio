@@ -33,6 +33,35 @@
 - 配信：Cloudflare Workers Static Assets（`wrangler.jsonc`、assets のみ）。デプロイは Workers Builds（Git 連携）。GitHub Actions はデプロイしない。
 - URL：末尾スラッシュなし（`build.format: "file"`）。旧 URL の転送は `_redirects` をビルド時に生成。
 
+## ディレクトリ
+
+```
+src/
+  content/            作品・活動（Markdown）、出来事・記事（YAML）  ← 掲載内容の正本
+  content.config.ts   スキーマ
+  data/               プロフィール、サイト設定、History の分類、旧 URL の転送表
+  lib/                読み込み・参照検査（content.ts）、日付（dates.ts）、History 生成（history.ts）
+  components/         共通部品（PageHeader / SectionHeading / ItemCard / ItemDetail など）
+  layouts/            BaseLayout（head・ヘッダー・フッター）
+  pages/              ルーティング（index=入口、home、works、activities、about、articles、history、404）
+  scripts/history.ts  History の絞り込み・強調（唯一のクライアント JS。入口の Enter 操作は index.astro 内）
+  styles/             tokens.css（デザイントークン）、global.css
+integrations/         ビルド後に dist/_redirects を生成
+scripts/verify-dist.mjs  公開物の安全検査
+tests/unit/           Vitest（日付、History 生成、原稿の件数・参照）
+tests/e2e/            Playwright（全ページ、遷移、404・転送、History、axe）
+docs/decisions/       ADR
+```
+
+## デザイン・インタラクションを加えるときの拡張点（#19）
+
+- 色・文字・余白は `src/styles/tokens.css` を差し替える。
+- 見出しの遊び心は `PageHeader` / `SectionHeading` に集約して加える（全ページの h1/h2 がここを通る）。キャラクター等は装飾として `aria-hidden` のインライン SVG + CSS。
+- 入口の演出は `src/pages/index.astro` の枠内に加える。ワンタップ / Enter で `/home` へ進む挙動と、直接アクセスで入口を強制しないことは維持する。
+- 作品カードの反応は `ItemCard`、History の表現は `history.astro` と `scripts/history.ts`。
+- 画像は `Placeholder` を実画像に置き換える（`site.showImagePlaceholders` で枠を一括非表示）。
+- 動きは transform / opacity 中心、`prefers-reduced-motion` を尊重し、情報の順序と配置は変えない。
+
 ## コマンド
 
 ```sh
@@ -55,6 +84,13 @@ pnpm format         # 整形
 - Cloudflare・ドメイン・課金・外部公開の設定は本人が行う（Issue #20）。
 - 依存は完全一致でバージョン固定。公開から日が浅い版は避ける（pnpm の minimumReleaseAge）。
 - `@astrojs/check` は TypeScript 6 系までの対応のため、TypeScript 7 へは対応後に上げる。
+- 依存と Actions の更新は Dependabot が週次で PR を出す。CI が通れば取り込む。
+- E2E は `wrangler dev`（ポート 8787）に対して実行する。手元で既に起動していれば再利用する。CI だけで落ちる場合は、ポインター位置やタイミングの差を疑う（History の強調で実例あり）。
+
+## 現在の状態（2026-12-03）
+
+- 白黒ワイヤーフレーム版が完成（Issue #1）。全 33 ページ、History の絞り込み・強調、旧 URL の転送。
+- 未着手：ビジュアル・インタラクション（#19）、公開前の確認と Cloudflare 連携（#20、本人作業）。
 
 ## 参照資料（Google Drive、非公開）
 
