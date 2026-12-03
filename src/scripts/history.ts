@@ -79,8 +79,13 @@ export function initHistory(): void {
   // 関連項目の強調
   const byRef = (ref: string) =>
     document.querySelectorAll<HTMLElement>(`[data-ref="${cssEscape(ref)}"]`);
+  // ホバー由来とフォーカス由来を別に持ち、ホバーを優先する。
+  // （スクロール等でポインター下の要素が変わっても、キーボードのフォーカスによる強調は消えない）
   let current: string | undefined;
-  const highlight = (ref: string | undefined) => {
+  let hoverRef: string | undefined;
+  let focusRef: string | undefined;
+  const update = () => {
+    const ref = hoverRef ?? focusRef;
     if (ref === current) return;
     if (current) for (const el of byRef(current)) el.classList.remove(RELATED);
     current = ref;
@@ -90,10 +95,22 @@ export function initHistory(): void {
     target instanceof Element
       ? target.closest<HTMLElement>("[data-ref]")?.dataset["ref"]
       : undefined;
-  for (const type of ["pointerover", "focusin"] as const) {
-    document.addEventListener(type, (e) => highlight(refFrom(e.target)));
-  }
-  document.addEventListener("pointerleave", () => highlight(undefined));
+  document.addEventListener("pointerover", (e) => {
+    hoverRef = refFrom(e.target);
+    update();
+  });
+  document.documentElement.addEventListener("pointerleave", () => {
+    hoverRef = undefined;
+    update();
+  });
+  document.addEventListener("focusin", (e) => {
+    focusRef = refFrom(e.target);
+    update();
+  });
+  document.addEventListener("focusout", () => {
+    focusRef = undefined;
+    update();
+  });
 
   // ?focus=
   const focus = params.get("focus");

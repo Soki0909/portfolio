@@ -65,6 +65,8 @@ test("詳細ページの「History で前後を見る」で該当項目を強調
 test("項目にフォーカスすると同じ作品の項目が強調される", async ({ page }) => {
   await page.goto("/history");
   await page.locator(".entry.is-period a", { hasText: "Re:Cooplay" }).focus();
+  // ポインターが関係のない場所へ動いても、フォーカスによる強調は残る
+  await page.mouse.move(2, 2);
   // 期間（年表・チャート）と出来事
   await expect(page.locator('.entry.is-related[data-ref="works/recooplay"]')).toHaveCount(3);
   await expect(page.locator('.row.is-related[data-ref="works/recooplay"]')).toHaveCount(1);
