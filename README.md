@@ -70,3 +70,8 @@ main へのマージで Cloudflare Workers Builds が自動でビルド・デプ
 | 旧 URL の転送表                  | `src/data/legacy-redirects.ts`   |
 
 frontmatter の項目はスキーマ（`src/content.config.ts`）で検証され、関連 ID の誤りはビルドエラーになる。History の期間は作品・活動の `period` から自動生成される。
+
+- リンクは `{ label, url, kind }`。`kind` が site / download / video / repo のものが、代表作品のカードと詳細の冒頭に直接リンクとして出る（info は「外部の情報」）。
+- 作品の `form`（開発形態）は、原稿に根拠があるときだけ書く。
+- Home の「主な実績」に出す出来事には `events.yaml` で `highlight: 1` のように順番を付ける。
+- About の「使った作品」は、作品の `tech` と `src/data/profile.ts` の技術名から自動で対応づけられる。

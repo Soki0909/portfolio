@@ -2,6 +2,7 @@
 title: Manimによる数学・アルゴリズムの動画
 summary: 数学の概念やアルゴリズムの動きを可視化したアニメーション。
 group: creative
+form: 個人制作
 order: 1
 period: { label: 2025年8月〜2026年1月, start: "2025-08", end: "2026-01" }
 highlight: 軌跡の動画を模擬授業で使用

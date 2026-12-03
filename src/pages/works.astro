@@ -35,7 +35,7 @@ const [featured, ...rest] = groups;
         <SectionHeading id={featured.key} title={featured.label} />
         <div class="feature-grid">
           {featured.items.map((item) => (
-            <ItemCard item={item} variant="feature" />
+            <ItemCard item={item} variant="feature" showRole showLinks />
           ))}
         </div>
       </section>
@@ -46,7 +46,7 @@ const [featured, ...rest] = groups;
         <SectionHeading id={g.key} title={g.label} />
         <div class="rows">
           {g.items.map((item) => (
-            <ItemCard item={item} />
+            <ItemCard item={item} showRole />
           ))}
         </div>
       </section>

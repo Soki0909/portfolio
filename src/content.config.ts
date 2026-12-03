@@ -22,6 +22,12 @@ const period = z.object({
 const link = z.object({
   label: z.string(),
   url: z.url(),
+  /**
+   * リンクの種類。主リンク（詳細の冒頭・代表カードで目立たせるもの）の選択に使う。
+   * site: 動くサイト / download: 入手 / video: 紹介動画 / repo: リポジトリ /
+   * article: 記事 / doc: 論文・解説 / info: 大会・広報などの外部情報
+   */
+  kind: z.enum(["site", "download", "video", "repo", "article", "doc", "info"]),
 });
 
 /** "works/{id}" または "activities/{id}" */
@@ -58,6 +64,8 @@ const works = defineCollection({
   loader: glob({ pattern: "*.md", base: "./src/content/works" }),
   schema: itemBase.extend({
     group: z.enum(["featured", "team", "solo", "creative", "learning"]),
+    /** 開発形態（チーム開発・個人開発など）。原稿に根拠があるものだけ書く */
+    form: z.string().optional(),
     videos: z.array(z.object({ title: z.string(), src: z.string().startsWith("/") })).default([]),
   }),
 });
@@ -88,6 +96,8 @@ const events = defineCollection({
     href: z.string().startsWith("/").optional(),
     /** About の「受賞・発表」に載せる場合の正式な表記 */
     award: z.string().optional(),
+    /** Home 冒頭の「主な実績」に出す順（1〜3程度。省略時は出さない） */
+    highlight: z.number().int().positive().optional(),
     planned: z.boolean().default(false),
   }),
 });

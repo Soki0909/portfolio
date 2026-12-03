@@ -3,7 +3,8 @@
  * - 分類の絞り込み：状態を URL（?lane=dev,award）に保持し、直接アクセス・再読み込みで再現する
  * - ?focus=works/screact：その作品・活動の項目を強調して年表の位置へ移動する
  * - ホバー・フォーカスで同じ作品・活動の項目（期間・出来事・チャート）を強調する
- * JS が動かない場合は絞り込み UI を出さず、全項目を表示したままにする。
+ * - 期間チャートの表示範囲（全期間／前年から／今年）：URL（?range=2026）に保持する
+ * JS が動かない場合は絞り込み UI・範囲の切り替えを出さず、全項目・全期間を表示したままにする。
  */
 import { LANE_KEYS, type LaneKey } from "../data/lanes";
 
@@ -21,7 +22,50 @@ function cssEscape(value: string): string {
   return typeof CSS !== "undefined" && CSS.escape ? CSS.escape(value) : value.replace(/"/g, '\\"');
 }
 
+/** 期間チャートの表示範囲。位置は CSS 変数（--v0, --vspan）で計算する */
+function initRanges(): void {
+  const group = document.querySelector<HTMLElement>("[data-history-ranges]");
+  const chart = document.querySelector<HTMLElement>("[data-history-chart-body]");
+  if (!group || !chart) return;
+  const buttons = [...group.querySelectorAll<HTMLButtonElement>("button[data-range]")];
+  const rows = [...chart.querySelectorAll<HTMLElement>(".row[data-s]")];
+
+  const apply = (key: string): void => {
+    const button = buttons.find((b) => b.dataset["range"] === key) ?? buttons[0];
+    if (!button) return;
+    const start = Number(button.dataset["start"]);
+    const end = Number(button.dataset["end"]);
+    chart.style.setProperty("--v0", String(start));
+    chart.style.setProperty("--vspan", String(end - start));
+    chart.dataset["zoom"] = button === buttons[0] ? "all" : end - start > 12 ? "multi" : "year";
+    for (const b of buttons) b.setAttribute("aria-pressed", String(b === button));
+    // 範囲と重ならない期間の行は隠す
+    for (const row of rows) {
+      const s = Number(row.dataset["s"]);
+      const e = Number(row.dataset["e"]);
+      row.classList.toggle("is-out", e <= start || s >= end);
+    }
+  };
+
+  group.hidden = false;
+  group.addEventListener("click", (event) => {
+    const button =
+      event.target instanceof Element
+        ? event.target.closest<HTMLButtonElement>("button[data-range]")
+        : null;
+    if (!button) return;
+    const key = button.dataset["range"] ?? "all";
+    apply(key);
+    const url = new URL(location.href);
+    if (button === buttons[0]) url.searchParams.delete("range");
+    else url.searchParams.set("range", key);
+    history.replaceState(history.state, "", url);
+  });
+  apply(new URLSearchParams(location.search).get("range") ?? "all");
+}
+
 export function initHistory(): void {
+  initRanges();
   const form = document.querySelector<HTMLFormElement>("[data-history-filters]");
   if (!form) return;
   const checkboxes = [...form.querySelectorAll<HTMLInputElement>('input[name="lane"]')];

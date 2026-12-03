@@ -192,3 +192,52 @@ export function hasVisual(item: Item): boolean {
     return item.data.group === "featured" || item.data.group === "team";
   return item.data.homeOrder !== undefined;
 }
+
+export type ItemLink = Item["data"]["links"][number];
+
+/** リンクの並び順。動くもの・入手できるものを先に、外部の情報を後に */
+const LINK_PRIORITY: ItemLink["kind"][] = [
+  "site",
+  "download",
+  "video",
+  "repo",
+  "article",
+  "doc",
+  "info",
+];
+
+/** リンクを優先順に並べる（同じ種類の中では原稿の順） */
+export function sortLinks(links: readonly ItemLink[]): ItemLink[] {
+  return [...links].sort((a, b) => LINK_PRIORITY.indexOf(a.kind) - LINK_PRIORITY.indexOf(b.kind));
+}
+
+/** カード・詳細の冒頭に出す直接リンク（外部情報 info を除く、最大 n 件） */
+export function actionLinks(item: Item, n = 2): ItemLink[] {
+  return sortLinks(item.data.links)
+    .filter((l) => l.kind !== "info")
+    .slice(0, n);
+}
+
+/** 開発形態（作品のみ） */
+export function formOf(item: Item): string | undefined {
+  return item.collection === "works" ? item.data.form : undefined;
+}
+
+/** Home 冒頭の主な実績（highlight の順） */
+export async function getHighlights(): Promise<(EventEntry & { item: Item | undefined })[]> {
+  const events = (await getEvents())
+    .filter((e) => e.data.highlight !== undefined)
+    .sort((a, b) => a.data.highlight! - b.data.highlight!);
+  return Promise.all(
+    events.map(async (e) => ({ ...e, item: e.data.ref ? await getItem(e.data.ref) : undefined })),
+  );
+}
+
+/** 関連がない作品・活動のための「ほかの作品」：同じ分類の前後から最大 n 件 */
+export async function getSiblings(item: Item, n = 2): Promise<Item[]> {
+  const list: Item[] = item.collection === "works" ? await getWorks() : await getActivities();
+  const same = list.filter((i) => i.data.group === item.data.group);
+  const idx = same.findIndex((i) => i.id === item.id);
+  const others = [...same.slice(idx + 1), ...same.slice(0, idx)];
+  return others.slice(0, n);
+}

@@ -13,17 +13,32 @@ import {
   skills,
   socialLinks,
 } from "../data/profile";
-import { getAwards, hrefOf } from "../lib/content";
+import { getAwards, getWorks, hrefOf } from "../lib/content";
+import { worksUsing } from "../lib/skills";
 import { formatPartialDate } from "../lib/dates";
 
 const awards = await getAwards();
+const workTech = (await getWorks()).map((w) => ({
+  ref: `works/${w.id}`,
+  title: w.data.title,
+  href: hrefOf(w),
+  tech: w.data.tech,
+}));
+/**
+ * 技術の分類ごとに、作品データの「使用技術」から実際に使った作品を対応づける（熟練度は書かない）。
+ * 言語と開発・運営はほぼ全作品に当てはまり情報にならないため、作品を並べない。
+ */
+const skillRows = skills.map((s) => ({
+  ...s,
+  works: ["言語", "開発・運営"].includes(s.category) ? [] : worksUsing(s.items, workTech),
+}));
 
 const toc = [
   { id: "profile", label: "自己紹介" },
   { id: "approach", label: "開発で大切にしていること" },
-  { id: "education", label: "学歴" },
   { id: "awards", label: "受賞・発表" },
   { id: "skills", label: "使ってきた技術" },
+  { id: "education", label: "学歴" },
   { id: "academics", label: "学修・資格" },
   { id: "likes", label: "好きなもの" },
   { id: "links", label: "リンク" },
@@ -32,7 +47,7 @@ const toc = [
 
 <BaseLayout
   title="About"
-  description="久米 蒼輝のプロフィール。開発で大切にしていること、学歴、受賞・発表、技術、学修・資格。"
+  description="久米 蒼輝のプロフィール。開発で大切にしていること、受賞・発表、技術と作品、学歴、学修・資格。"
   current="about"
 >
   <div class="container">
@@ -77,22 +92,6 @@ const toc = [
       </div>
     </section>
 
-    <section class="section" aria-labelledby="education">
-      <SectionHeading
-        id="education"
-        title="学歴"
-        links={[{ label: "これまでの歩み", href: "/history" }]}
-      />
-      <dl class="rows">
-        {education.map((e) => (
-          <div>
-            <dt>{e.period}</dt>
-            <dd>{e.school}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-
     <section class="section" aria-labelledby="awards">
       <SectionHeading
         id="awards"
@@ -129,12 +128,39 @@ const toc = [
         ]}
       />
       <dl class="rows">
-        {skills.map((s) => (
+        {skillRows.map((s) => (
           <div>
             <dt>{s.category}</dt>
             <dd>
               <TagList items={s.items} />
+              {s.works.length > 0 && (
+                <p class="used-in">
+                  <span class="label">使った作品</span>
+                  {s.works.map((w, i) => (
+                    <>
+                      {i > 0 && "、"}
+                      <a href={w.href}>{w.title}</a>
+                    </>
+                  ))}
+                </p>
+              )}
             </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section class="section" aria-labelledby="education">
+      <SectionHeading
+        id="education"
+        title="学歴"
+        links={[{ label: "これまでの歩み", href: "/history" }]}
+      />
+      <dl class="rows">
+        {education.map((e) => (
+          <div>
+            <dt>{e.period}</dt>
+            <dd>{e.school}</dd>
           </div>
         ))}
       </dl>
@@ -207,6 +233,19 @@ const toc = [
 
   .rows dd {
     margin: 0;
+  }
+
+  .used-in {
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  .used-in .label {
+    margin-right: var(--space-2);
+    padding: 0 var(--space-1);
+    border: var(--border);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
   }
 
   .awards {
