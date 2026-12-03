@@ -40,7 +40,7 @@ GitHub Actions（`.github/workflows/ci.yml`）が PR と main への push で同
 
 main へのマージで Cloudflare Workers Builds が自動でビルド・デプロイする。GitHub Actions はデプロイしない（検証のみ）。
 
-- サイト：https://portfolio.9me.workers.dev （Cloudflare Access で保護。Cloudflare アカウントのメンバーのみ閲覧可）
+- サイト：https://portfolio.9me.workers.dev （認証なしで閲覧可。正式公開まで noindex。[ADR 0008](./docs/decisions/0008-public-preview.md)）
 - 管理画面：Cloudflare ダッシュボード → Workers & Pages → `portfolio`
 
 | 項目              | 設定                                                                                   |
@@ -52,7 +52,7 @@ main へのマージで Cloudflare Workers Builds が自動でビルド・デプ
 | Deploy command    | `pnpm exec wrangler deploy`                                                            |
 | Preview builds    | 無効（PR の検証は GitHub Actions）                                                     |
 | Build variables   | なし（Node は `.node-version`、pnpm は `packageManager` から自動で選ばれる）           |
-| Access            | Worker 単位、All traffic、ポリシー「Cloudflare account」、セッション 24 時間           |
+| Access            | なし（2026-12-03 に解除。ADR 0008）                                                    |
 
 - `wrangler.jsonc` の `workers_dev` / `preview_urls` はデプロイのたびにダッシュボードの設定を上書きする。公開 URL の有無は設定ファイルで管理する。
 - workers.dev への自動化クライアント（既定の User-Agent の curl など）は Cloudflare に遮断されることがある。
