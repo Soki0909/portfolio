@@ -2,12 +2,13 @@
 title: ポートフォリオサイト
 summary: 作品や活動、プロフィールをまとめた個人サイト。
 group: solo
+form: 個人開発
 order: 7
 period: { label: 2025年9月〜, start: "2025-09", end: null }
 role: 個人開発
 tech: [React, TypeScript, React Router, Tailwind CSS, Vite, GitHub Actions, GitHub Pages]
 links:
-  - { label: "GitHub: Soki0909/Soki0909.github.io", url: "https://github.com/Soki0909/Soki0909.github.io" }
+  - { label: "GitHub: Soki0909/Soki0909.github.io", url: "https://github.com/Soki0909/Soki0909.github.io", kind: repo }
 ---
 
 ## 制作メモ

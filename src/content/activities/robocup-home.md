@@ -9,8 +9,8 @@ highlight: RoboCup Japan Open 2025 OPL総合3位・Open Challenge 2位
 achievements: RoboCup Japan Open 2025 OPL総合3位・Open Challenge 2位
 role: 新入生教育、会計、サブリーダー、安全活動リーダー、アプリ開発
 links:
-  - { label: 大会結果, url: "https://sites.google.com/site/robocuphomejapan/japanopen2025/results" }
-  - { label: 大学公式ページ, url: "https://www.kanazawa-it.ac.jp/yumekobo/project/news_11robocuphome.html" }
+  - { label: 大会結果, url: "https://sites.google.com/site/robocuphomejapan/japanopen2025/results", kind: info }
+  - { label: 大学公式ページ, url: "https://www.kanazawa-it.ac.jp/yumekobo/project/news_11robocuphome.html", kind: info }
 related: [activities/hackit-2026]
 ---
 

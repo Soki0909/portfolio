@@ -13,13 +13,6 @@ import { getHistory } from "../lib/content";
 const history = await getHistory();
 const { chart } = history;
 
-const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
-const yearTicks = Array.from(
-  { length: chart.endYear - chart.startYear + 1 },
-  (_, i) => chart.startYear + i,
-);
-const yearSpan = chart.endYear - chart.startYear + 1;
-
 const chartLanes = LANES.map((lane) => ({
   ...lane,
   bars: chart.bars.filter((b) => b.lane === lane.key),
@@ -79,23 +72,57 @@ const laneCounts = Object.fromEntries(
 
     <details class="chart-wrap" open data-history-chart>
       <summary>期間チャート</summary>
+      <div class="ranges" role="group" aria-label="表示範囲" data-history-ranges hidden>
+        {chart.ranges.map((r) => (
+          <button
+            type="button"
+            data-range={r.key}
+            data-start={r.start}
+            data-end={r.end}
+            aria-pressed={r.key === "all" ? "true" : "false"}
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
       <div class="chart-scroll" tabindex="0" aria-label="期間チャート（横にスクロールできます）">
-        <div class="chart" style={`--years: ${yearSpan}`}>
-          <div class="axis" aria-hidden="true">
-            <span class="axis-label"></span>
-            <div class="track">
-              {yearTicks.map((y) => (
-                <span class="tick" style={`left: ${pct((y - chart.startYear) / yearSpan)}`}>
-                  {y}
-                </span>
-              ))}
-            </div>
+        <div
+          class="chart"
+          data-zoom="all"
+          style={`--v0: 0; --vspan: ${chart.span}`}
+          data-history-chart-body
+        >
+          <div class="grid" aria-hidden="true">
+            {chart.ticks.map((t) => (
+              <span
+                class:list={[
+                  "tick",
+                  t.month === 1 ? "is-year" : "is-month",
+                  t.month % 3 === 1 && "is-quarter",
+                ]}
+                style={`--p: ${t.pos}`}
+              >
+                <span class="tick-label">{t.month === 1 ? t.year : t.month}</span>
+                {t.month === 1 && <span class="tick-label tick-jan">1</span>}
+              </span>
+            ))}
+            <span class="today" style={`--p: ${chart.today.toFixed(3)}`}>
+              <span>現在</span>
+            </span>
           </div>
+          <div class="axis" aria-hidden="true"></div>
           {chartLanes.map((lane) => (
             <div class="lane" data-lane={lane.key} role="group" aria-label={lane.label}>
               <p class="lane-name">{lane.label}</p>
               {lane.bars.map((b) => (
-                <div class="row" data-lane={b.lane} data-ref={b.ref} data-key={b.key}>
+                <div
+                  class="row"
+                  data-lane={b.lane}
+                  data-ref={b.ref}
+                  data-key={b.key}
+                  data-s={b.s}
+                  data-e={b.e.toFixed(3)}
+                >
                   <a class="row-label" href={b.href}>
                     {b.title}
                   </a>
@@ -108,7 +135,7 @@ const laneCounts = Object.fromEntries(
                         b.clippedStart && "is-clipped",
                       ]}
                       href={b.href}
-                      style={`left: ${pct(b.left)}; width: max(${pct(b.width)}, 4px)`}
+                      style={`--s: ${b.s.toFixed(3)}; --e: ${b.e.toFixed(3)}`}
                       title={`${b.title}（${b.label}）`}
                       tabindex="-1"
                       aria-hidden="true"
@@ -122,8 +149,8 @@ const laneCounts = Object.fromEntries(
                   <div class="track">
                     {lane.marks.map((m) => (
                       <span
-                        class:list={["mark", m.width > 0 && "is-range", m.planned && "is-planned"]}
-                        style={`left: ${pct(m.left)}; width: ${m.width > 0 ? pct(m.width) : "auto"}`}
+                        class:list={["mark", m.e > m.s && "is-range", m.planned && "is-planned"]}
+                        style={`--s: ${m.s.toFixed(3)}; --e: ${m.e.toFixed(3)}`}
                         title={`${m.dateText} ${m.title}`}
                         data-ref={m.ref}
                         data-key={m.key}
@@ -135,13 +162,10 @@ const laneCounts = Object.fromEntries(
               )}
             </div>
           ))}
-          <div class="today" style={`--today: ${chart.todayLeft}`} aria-hidden="true">
-            <span>現在</span>
-          </div>
         </div>
       </div>
       <p class="legend">
-        棒は取り組んだ期間、点は出来事。破線の端は時期が学期単位などの目安、右端の▸は継続中。
+        黒い棒は取り組んだ期間、点は出来事。点線の棒は時期が学期単位などの目安、右端の▸は継続中。
       </p>
     </details>
 
@@ -302,12 +326,33 @@ const laneCounts = Object.fromEntries(
     overscroll-behavior-x: contain;
   }
 
+  /*
+   * 位置はすべて「軸の起点からの月数」で持ち、表示範囲は --v0（左端）と --vspan（幅）で決める。
+   * 範囲の切り替えは scripts/history.ts がこの2つの変数を書き換えるだけ。
+   */
   .chart {
     --label-width: 13rem;
+    --pad-right: var(--space-5);
     position: relative;
     min-width: 46rem;
-    padding: var(--space-3) var(--space-4) var(--space-4) 0;
+    padding: 0 var(--pad-right) var(--space-4) 0;
     font-size: var(--text-xs);
+  }
+
+  .ranges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  .ranges[hidden] {
+    display: none;
+  }
+
+  .ranges button[aria-pressed="true"] {
+    background: var(--color-fg);
+    color: var(--color-bg);
   }
 
   .axis,
@@ -318,12 +363,9 @@ const laneCounts = Object.fromEntries(
   }
 
   .axis {
-    position: sticky;
-    top: 0;
-    height: 1.5rem;
+    height: 2rem;
   }
 
-  .axis-label,
   .row-label,
   .lane-name {
     position: sticky;
@@ -337,17 +379,85 @@ const laneCounts = Object.fromEntries(
     position: relative;
     height: 100%;
     min-height: 1.5rem;
-    /* 年の区切り線 */
-    background-image: linear-gradient(to right, var(--color-line) 1px, transparent 1px);
-    background-size: calc(100% / var(--years)) 100%;
+    /* 範囲外にはみ出した部分は切る（継続中の▸などの印は少しだけ見せる） */
+    overflow: clip;
+    overflow-clip-margin: 0.75rem;
   }
 
-  .tick {
+  /* 目盛りと「現在」の線。行の後ろに重ねる */
+  .grid {
     position: absolute;
     top: 0;
-    padding-left: var(--space-1);
+    bottom: 0;
+    left: var(--label-width);
+    right: var(--pad-right);
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .tick,
+  .today {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc((var(--p) - var(--v0)) / var(--vspan) * 100%);
+  }
+
+  .tick.is-year {
+    border-left: 1px solid var(--color-line);
+  }
+
+  .tick.is-month {
+    display: none;
+    border-left: 1px dotted var(--color-line);
+  }
+
+  .tick-label {
+    position: absolute;
+    top: var(--space-2);
+    padding-left: 3px;
     font-family: var(--font-mono);
     color: var(--color-muted);
+    white-space: nowrap;
+  }
+
+  .tick.is-month .tick-label {
+    display: none;
+  }
+
+  /* 複数年の表示では3か月ごと、1年の表示では毎月の目盛りを出す */
+  .chart[data-zoom="multi"] .tick.is-quarter,
+  .chart[data-zoom="year"] .tick.is-month {
+    display: block;
+  }
+
+  .chart[data-zoom="multi"] .tick.is-quarter .tick-label,
+  .chart[data-zoom="year"] .tick.is-month .tick-label {
+    display: block;
+  }
+
+  /* 1年の表示では、年の代わりに1月の数字を出す（年は表示範囲のボタンで分かる） */
+  .tick-jan,
+  .chart[data-zoom="year"] .tick.is-year .tick-label:not(.tick-jan) {
+    display: none;
+  }
+
+  .chart[data-zoom="year"] .tick.is-year .tick-jan {
+    display: block;
+  }
+
+  .today {
+    border-left: 1px dashed var(--color-fg);
+  }
+
+  /* 「現在」は線の左に出す（右端で切れないように） */
+  .today span {
+    position: absolute;
+    bottom: 0;
+    right: 2px;
+    white-space: nowrap;
+    color: var(--color-muted);
+    background: var(--color-bg);
   }
 
   .lane {
@@ -375,15 +485,22 @@ const laneCounts = Object.fromEntries(
     color: var(--color-muted);
   }
 
-  .bar {
+  .bar,
+  .mark {
     position: absolute;
+    left: calc((var(--s) - var(--v0)) / var(--vspan) * 100%);
+  }
+
+  .bar {
     top: 0.35rem;
+    width: max(calc((var(--e) - var(--s)) / var(--vspan) * 100%), 4px);
     height: 0.8rem;
     background: var(--color-fg);
   }
 
   .bar.is-approx {
-    background: repeating-linear-gradient(90deg, var(--color-fg) 0 6px, var(--color-muted) 6px 8px);
+    border: 1px dashed var(--color-fg);
+    background: var(--color-highlight);
   }
 
   .bar.is-ongoing::after {
@@ -406,7 +523,6 @@ const laneCounts = Object.fromEntries(
   }
 
   .mark {
-    position: absolute;
     top: 0.45rem;
     width: 0.6rem;
     height: 0.6rem;
@@ -416,8 +532,8 @@ const laneCounts = Object.fromEntries(
   }
 
   .mark.is-range {
+    width: max(calc((var(--e) - var(--s)) / var(--vspan) * 100%), 0.6rem);
     margin-left: 0;
-    min-width: 0.6rem;
     border-radius: 0.3rem;
   }
 
@@ -426,22 +542,9 @@ const laneCounts = Object.fromEntries(
     border: 1px solid var(--color-fg);
   }
 
-  .today {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: calc(var(--label-width) + (100% - var(--label-width) - var(--space-4)) * var(--today));
-    border-left: 1px dashed var(--color-fg);
-    pointer-events: none;
-  }
-
-  .today span {
-    position: absolute;
-    bottom: 0;
-    left: 2px;
-    white-space: nowrap;
-    color: var(--color-muted);
-    background: var(--color-bg);
+  /* 表示範囲の外にある期間の行は隠す */
+  .row.is-out {
+    display: none;
   }
 
   .legend {
@@ -518,6 +621,11 @@ const laneCounts = Object.fromEntries(
   @media (max-width: 40rem) {
     .chart {
       --label-width: 8.5rem;
+    }
+
+    /* 1年の表示は12か月を画面幅に収め、横スクロールなしで読めるようにする */
+    .chart[data-zoom="year"] {
+      min-width: 0;
     }
 
     .entry {

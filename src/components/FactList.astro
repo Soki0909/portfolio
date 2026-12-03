@@ -1,9 +1,23 @@
 ---
-/** 期間・成果・役割などの定義リスト。値が空の項目は出さない */
-interface Props {
-  facts: { label: string; value?: string | undefined }[];
+/**
+ * 成果・役割・期間などの定義リスト。値が空の項目は出さない。
+ * value が配列なら箇条書き、tags が true なら技術タグとして並べる。
+ */
+import TagList from "./TagList.astro";
+
+interface Fact {
+  label: string;
+  value?: string | readonly string[] | undefined;
+  tags?: boolean;
 }
-const facts = Astro.props.facts.filter((f) => f.value);
+
+interface Props {
+  facts: Fact[];
+}
+
+const facts = Astro.props.facts.filter((f) =>
+  Array.isArray(f.value) ? f.value.length > 0 : Boolean(f.value),
+);
 ---
 
 {facts.length > 0 && (
@@ -11,10 +25,23 @@ const facts = Astro.props.facts.filter((f) => f.value);
     {facts.map((f) => (
       <div>
         <dt>{f.label}</dt>
-        <dd>{f.value}</dd>
+        <dd>
+          {typeof f.value === "string" ? (
+            f.value
+          ) : f.tags ? (
+            <TagList items={f.value!} label={f.label} />
+          ) : f.value!.length === 1 ? (
+            f.value![0]
+          ) : (
+            <ul class="list">
+              {f.value!.map((v) => (
+                <li>{v}</li>
+              ))}
+            </ul>
+          )}
+        </dd>
       </div>
     ))}
-    <slot />
   </dl>
 )}
 
@@ -24,25 +51,29 @@ const facts = Astro.props.facts.filter((f) => f.value);
     border-top: var(--border);
   }
 
-  .facts :global(> div) {
+  .facts > div {
     display: grid;
-    grid-template-columns: 6rem 1fr;
+    grid-template-columns: 6rem minmax(0, 1fr);
     gap: var(--space-4);
     padding-block: var(--space-3);
     border-bottom: var(--border);
   }
 
-  .facts :global(dt) {
+  dt {
     font-size: var(--text-sm);
     color: var(--color-muted);
   }
 
-  .facts :global(dd) {
+  dd {
     margin: 0;
   }
 
+  .list {
+    padding-left: 1.1em;
+  }
+
   @media (max-width: 30rem) {
-    .facts :global(> div) {
+    .facts > div {
       grid-template-columns: 1fr;
       gap: var(--space-1);
     }

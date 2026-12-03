@@ -2,6 +2,7 @@
 title: 4DX@HOME
 summary: AIで映像を解析し、振動・光・風・水などの効果を映像に合わせて再生する家庭用4Dシステム。
 group: featured
+form: チーム開発
 order: 3
 period: { label: 2025年10月〜, start: "2025-10", end: null }
 highlight: JPHACKS 2025 審査委員特別賞・企業賞3社
@@ -9,10 +10,10 @@ achievements: JPHACKS 2025 Best Hackday Award／審査委員特別賞／PLAY・�
 role: 要件定義、全体設計、APIサーバー、Raspberry Pi側の通信・制御、仕様書
 tech: [Python, FastAPI, React, TypeScript, WebSocket, MQTT, Raspberry Pi]
 links:
-  - { label: "GitHub: jphacks/kz_2504", url: "https://github.com/jphacks/kz_2504" }
-  - { label: 紹介動画, url: "https://www.youtube.com/watch?v=t1n5mQZU_nM" }
-  - { label: 論文情報, url: "https://www.interaction-ipsj.org/proceedings/2026/data/bib/2D60.html" }
-  - { label: 大会情報, url: "https://jphacks.com/2025/result/innovator/" }
+  - { label: "GitHub: jphacks/kz_2504", url: "https://github.com/jphacks/kz_2504", kind: repo }
+  - { label: 紹介動画, url: "https://www.youtube.com/watch?v=t1n5mQZU_nM", kind: video }
+  - { label: 論文情報, url: "https://www.interaction-ipsj.org/proceedings/2026/data/bib/2D60.html", kind: doc }
+  - { label: 大会情報, url: "https://jphacks.com/2025/result/innovator/", kind: info }
 related: [works/4d-at-home-android, works/screact, works/recooplay]
 ---
 

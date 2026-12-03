@@ -9,7 +9,7 @@ highlight: 登録120名・26チーム、全チームが最終発表
 achievements: 登録120名・26チーム／全26チームが最終発表／協賛10社
 role: 協賛対応、審査設計、参加者管理、GitHub運用、開催報告
 links:
-  - { label: イベントサイト, url: "https://hackit-2026.vercel.app/" }
+  - { label: イベントサイト, url: "https://hackit-2026.vercel.app/", kind: site }
 related: [activities/hokuriku-it-conference, activities/robocup-home]
 ---
 

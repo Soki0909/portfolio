@@ -1,17 +1,22 @@
 ---
+/**
+ * 記事と発表。件数が少ないうちは年の見出しを作らず、種類ごとに新しい順で並べる。
+ * 件数が増えたら年ごとの見出しを検討する。
+ */
 import ExternalLink from "../components/ExternalLink.astro";
 import PageHeader from "../components/PageHeader.astro";
 import SectionHeading from "../components/SectionHeading.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { socialLinks } from "../data/profile";
 import { getArticles, getTargetMap } from "../lib/content";
-import { formatPartialDate, yearOf } from "../lib/dates";
+import { formatPartialDate } from "../lib/dates";
 
 const all = await getArticles();
 const targets = await getTargetMap();
-const articles = all.filter((a) => a.data.kind === "article");
-const years = [...new Set(articles.map((a) => yearOf(a.data.date)))];
-const presentations = all.filter((a) => a.data.kind === "presentation");
+const groups = [
+  { id: "articles", title: "記事", items: all.filter((a) => a.data.kind === "article") },
+  { id: "presentations", title: "発表", items: all.filter((a) => a.data.kind === "presentation") },
+].filter((g) => g.items.length > 0);
 const platforms = socialLinks.filter((l) => l.label === "note" || l.label === "Mathlog");
 ---
 
@@ -27,62 +32,34 @@ const platforms = socialLinks.filter((l) => l.label === "note" || l.label === "M
       </ul>
     </PageHeader>
 
-    {years.map((y) => (
-      <section class="section" aria-labelledby={`y${y}`}>
-        <SectionHeading id={`y${y}`} title={String(y)} />
+    {groups.map((g) => (
+      <section class="section" aria-labelledby={g.id}>
+        <SectionHeading id={g.id} title={g.title} />
         <ul class="list">
-          {articles
-            .filter((a) => yearOf(a.data.date) === y)
-            .map((a) => (
-              <li>
-                <ExternalLink href={a.data.url} class="title">
-                  {a.data.title}
-                </ExternalLink>
-                <p class="meta">
-                  {formatPartialDate(a.data.date)}・{a.data.venue}
-                </p>
-                {a.data.related.map((r) => {
-                  const t = targets.get(r);
-                  return (
-                    t && (
-                      <p class="related">
-                        関連作品：<a href={t.href}>{t.title}</a>
-                      </p>
-                    )
-                  );
-                })}
-              </li>
-            ))}
+          {g.items.map((a) => (
+            <li>
+              <ExternalLink href={a.data.url} class="title">
+                {a.data.title}
+              </ExternalLink>
+              <p class="meta">
+                {formatPartialDate(a.data.date)}・{a.data.venue}
+                {a.data.note && `・${a.data.note}`}
+              </p>
+              {a.data.related.map((r) => {
+                const t = targets.get(r);
+                return (
+                  t && (
+                    <p class="related">
+                      関連作品：<a href={t.href}>{t.title}</a>
+                    </p>
+                  )
+                );
+              })}
+            </li>
+          ))}
         </ul>
       </section>
     ))}
-
-    <section class="section" aria-labelledby="presentations">
-      <SectionHeading id="presentations" title="発表" />
-      <ul class="list">
-        {presentations.map((a) => (
-          <li>
-            <ExternalLink href={a.data.url} class="title">
-              {a.data.title}
-            </ExternalLink>
-            <p class="meta">
-              {formatPartialDate(a.data.date)}・{a.data.venue}
-              {a.data.note && `・${a.data.note}`}
-            </p>
-            {a.data.related.map((r) => {
-              const t = targets.get(r);
-              return (
-                t && (
-                  <p class="related">
-                    関連作品：<a href={t.href}>{t.title}</a>
-                  </p>
-                )
-              );
-            })}
-          </li>
-        ))}
-      </ul>
-    </section>
   </div>
 </BaseLayout>
 

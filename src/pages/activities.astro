@@ -34,7 +34,7 @@ const groups = ACTIVITY_GROUPS.map((g) => ({
         <SectionHeading id={g.key} title={g.label} />
         <div class="rows">
           {g.items.map((item) => (
-            <ItemCard item={item} />
+            <ItemCard item={item} showRole />
           ))}
         </div>
         {g.key === "other" && (
