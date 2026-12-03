@@ -1,19 +1,33 @@
 ---
+/**
+ * Home。冒頭で「誰か・何を達成したか」を同時に見せ、代表作品・主な活動・最近の出来事・記事へつなぐ。
+ * 代表作品のカードは「何ができるか・担当・直接リンク」、受賞は冒頭の「主な実績」に役割を分ける。
+ */
 import EventList from "../components/EventList.astro";
 import ExternalLink from "../components/ExternalLink.astro";
 import ItemCard from "../components/ItemCard.astro";
+import Placeholder from "../components/Placeholder.astro";
 import SectionHeading from "../components/SectionHeading.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { primarySocialLabels, profile, socialLinks } from "../data/profile";
 import { formatPartialDate } from "../lib/dates";
-import { getActivities, getArticles, getEvents, getTargetMap, getWorks } from "../lib/content";
+import {
+  getActivities,
+  getArticles,
+  getEvents,
+  getHighlights,
+  getTargetMap,
+  getWorks,
+  hrefOf,
+} from "../lib/content";
 
 const featured = (await getWorks()).filter((w) => w.data.group === "featured");
 const mainActivities = (await getActivities())
   .filter((a) => a.data.homeOrder !== undefined)
   .sort((a, b) => a.data.homeOrder! - b.data.homeOrder!);
+const highlights = await getHighlights();
 const recent = (await getEvents()).filter((e) => !e.data.planned).slice(0, 5);
-const articles = (await getArticles()).filter((a) => a.data.kind === "article").slice(0, 3);
+const articles = await getArticles();
 const targets = await getTargetMap();
 const links = socialLinks.filter((l) =>
   (primarySocialLabels as readonly string[]).includes(l.label),
@@ -22,39 +36,62 @@ const links = socialLinks.filter((l) =>
 
 <BaseLayout current="home">
   <div class="container">
-    <section class="hero" aria-labelledby="name">
-      <h1 id="name">
-        {profile.name}
-        <span class="en" lang="en">
-          {profile.nameEn}
-        </span>
-      </h1>
-      <p class="affiliation">{profile.affiliation}</p>
-      <p class="intro">{profile.intro}</p>
-      <ul class="links">
-        <li>
-          <a href="/about">プロフィール</a>
-        </li>
-        {links.map((l) => (
-          <li>
-            <ExternalLink href={l.url}>{l.label}</ExternalLink>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div class="hero">
+      <section class="profile" aria-labelledby="name">
+        <Placeholder class="avatar" label="アイコン" ratio="1 / 1" />
+        <div class="who">
+          <h1 id="name">
+            {profile.name}
+            <span class="en" lang="en">
+              {profile.nameEn}
+            </span>
+          </h1>
+          <p class="affiliation">{profile.affiliation}</p>
+          <p class="intro">{profile.intro}</p>
+          <ul class="links">
+            <li>
+              <a href="/about">プロフィール</a>
+            </li>
+            {links.map((l) => (
+              <li>
+                <ExternalLink href={l.url}>{l.label}</ExternalLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section class="highlights" aria-labelledby="highlights">
+        <h2 id="highlights">主な実績</h2>
+        <ul>
+          {highlights.map((h) => (
+            <li>
+              <span class="h-title">{h.data.title}</span>
+              {h.item && (
+                <a href={hrefOf(h.item)} class="h-work">
+                  {h.item.data.title}
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p class="more">
+          <a href="/about#awards">
+            受賞・発表の一覧 <span aria-hidden="true">→</span>
+          </a>
+        </p>
+      </section>
+    </div>
 
     <section class="section" aria-labelledby="featured">
       <SectionHeading
         id="featured"
         title="代表作品"
-        links={[
-          { label: "すべての作品", href: "/works" },
-          { label: "受賞・発表", href: "/about#awards" },
-        ]}
+        links={[{ label: "すべての作品", href: "/works" }]}
       />
       <div class="feature-grid">
         {featured.map((item) => (
-          <ItemCard item={item} variant="feature" />
+          <ItemCard item={item} variant="feature" showHighlight={false} showRole showLinks />
         ))}
       </div>
     </section>
@@ -67,7 +104,11 @@ const links = socialLinks.filter((l) =>
       />
       <div class="rows">
         {mainActivities.map((item) => (
-          <ItemCard item={item} note={item.data.achievements ?? item.data.highlight} />
+          <ItemCard
+            item={item}
+            highlight={item.data.achievements ?? item.data.highlight}
+            showRole
+          />
         ))}
       </div>
     </section>
@@ -85,15 +126,17 @@ const links = socialLinks.filter((l) =>
       <section class="section" aria-labelledby="articles">
         <SectionHeading
           id="articles"
-          title="記事"
-          links={[{ label: "記事一覧", href: "/articles" }]}
+          title="記事・発表"
+          links={[{ label: "一覧", href: "/articles" }]}
         />
         <ul class="articles">
           {articles.map((a) => (
             <li>
+              <span class="kind">{a.data.kind === "article" ? "記事" : "発表"}</span>
               <ExternalLink href={a.data.url}>{a.data.title}</ExternalLink>
               <span class="meta">
                 {formatPartialDate(a.data.date)}・{a.data.venue}
+                {a.data.note && `・${a.data.note}`}
               </span>
             </li>
           ))}
@@ -106,9 +149,31 @@ const links = socialLinks.filter((l) =>
 <style>
   .hero {
     display: grid;
-    gap: var(--space-4);
+    gap: var(--space-6);
     padding-block: var(--space-8) var(--space-4);
-    max-width: var(--width-prose);
+  }
+
+  @media (min-width: 56rem) {
+    .hero {
+      grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
+      align-items: start;
+    }
+  }
+
+  .profile {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  .profile :global(.avatar) {
+    width: clamp(4.5rem, 14vw, 7rem);
+  }
+
+  .who {
+    display: grid;
+    gap: var(--space-3);
   }
 
   h1 {
@@ -134,6 +199,56 @@ const links = socialLinks.filter((l) =>
     gap: var(--space-2) var(--space-5);
     padding: 0;
     list-style: none;
+  }
+
+  @media (max-width: 30rem) {
+    .profile {
+      gap: var(--space-4);
+    }
+
+    .profile :global(.avatar) {
+      width: 3.5rem;
+    }
+  }
+
+  .highlights {
+    padding: var(--space-4) var(--space-5);
+    border: var(--border-strong);
+  }
+
+  .highlights h2 {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+    font-weight: normal;
+  }
+
+  .highlights ul {
+    display: grid;
+    margin-top: var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+
+  .highlights li {
+    display: grid;
+    gap: var(--space-1);
+    padding-block: var(--space-3);
+    border-bottom: var(--border);
+  }
+
+  .h-title {
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-tight);
+  }
+
+  .h-work {
+    font-size: var(--text-sm);
+    justify-self: start;
+  }
+
+  .more {
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
   }
 
   .section {
@@ -168,8 +283,17 @@ const links = socialLinks.filter((l) =>
     list-style: none;
   }
 
+  .articles li {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .articles .kind {
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+  }
+
   .articles .meta {
-    display: block;
     font-size: var(--text-sm);
     color: var(--color-muted);
   }

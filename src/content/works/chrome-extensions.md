@@ -2,6 +2,7 @@
 title: Chrome拡張機能（6種類）
 summary: ブラウザ操作や大学の履修情報の閲覧を便利にする6種類のChrome拡張。
 group: solo
+form: 個人開発
 order: 2
 period: { label: 2025〜2026年, start: "2025", end: "2026" }
 highlight: KITナビ向け2種類を知人計5人が手動導入
@@ -9,12 +10,12 @@ achievements: KITナビ向け2種類を知人計5人が手動導入
 role: 個人開発
 tech: [JavaScript, Manifest V3]
 links:
-  - { label: "GitHub: Soki0909/subject_semester_sorter", url: "https://github.com/Soki0909/subject_semester_sorter" }
-  - { label: "GitHub: Soki0909/kit_navi_autofocus", url: "https://github.com/Soki0909/kit_navi_autofocus" }
-  - { label: "GitHub: Soki0909/think_before_ai", url: "https://github.com/Soki0909/think_before_ai" }
-  - { label: "GitHub: Soki0909/quick-tab-mover", url: "https://github.com/Soki0909/quick-tab-mover" }
-  - { label: "GitHub: Soki0909/shortcut-newtab", url: "https://github.com/Soki0909/shortcut-newtab" }
-  - { label: "GitHub: Soki0909/focus-escape", url: "https://github.com/Soki0909/focus-escape" }
+  - { label: "GitHub: Soki0909/subject_semester_sorter", url: "https://github.com/Soki0909/subject_semester_sorter", kind: repo }
+  - { label: "GitHub: Soki0909/kit_navi_autofocus", url: "https://github.com/Soki0909/kit_navi_autofocus", kind: repo }
+  - { label: "GitHub: Soki0909/think_before_ai", url: "https://github.com/Soki0909/think_before_ai", kind: repo }
+  - { label: "GitHub: Soki0909/quick-tab-mover", url: "https://github.com/Soki0909/quick-tab-mover", kind: repo }
+  - { label: "GitHub: Soki0909/shortcut-newtab", url: "https://github.com/Soki0909/shortcut-newtab", kind: repo }
+  - { label: "GitHub: Soki0909/focus-escape", url: "https://github.com/Soki0909/focus-escape", kind: repo }
 related: [works/shortcut-manager]
 ---
 

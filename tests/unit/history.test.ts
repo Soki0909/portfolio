@@ -73,3 +73,18 @@ test("軸は予定の年まで含む", () => {
     expect(m.left).toBeLessThanOrEqual(1);
   }
 });
+
+test("表示範囲：全期間・前年から・今年。位置は軸の起点からの月数", () => {
+  const { ranges, span, today, ticks } = data.chart;
+  expect(ranges.map((r) => r.key)).toEqual(["all", "2025-", "2026"]);
+  // 軸は 2023 年 1 月から 2027 年末まで
+  expect(span).toBe(5 * 12);
+  expect(ranges[2]).toMatchObject({ start: 36, end: 48 });
+  expect(today).toBeGreaterThan(46);
+  expect(ticks.filter((t) => t.month === 1).map((t) => t.year)).toEqual([
+    2023, 2024, 2025, 2026, 2027,
+  ]);
+  const a = data.chart.bars.find((b) => b.ref === "works/a")!;
+  expect(a.s).toBe(3 * 12 + 7);
+  expect(a.e).toBeCloseTo(today);
+});

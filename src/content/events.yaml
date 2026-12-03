@@ -49,6 +49,7 @@
   title: JPHACKS 2025 審査委員特別賞・企業賞3社・Innovator認定
   award: JPHACKS 2025 Award Day 審査委員特別賞、Innovator、企業賞3社（PLAY・東海理化・ULS）
   ref: works/4dx-home
+  highlight: 3
 
 - id: mathlog
   start: "2026-01-06"
@@ -97,6 +98,7 @@
   title: THE HACK 2026 大賞
   award: THE HACK 2026 大賞・オンライン予選1位
   ref: works/screact
+  highlight: 1
 
 - id: tornado
   start: "2026-09-05"
@@ -152,6 +154,7 @@
   title: JPHACKS 2026 審査委員特別賞・DMM.com賞・Innovator認定
   award: JPHACKS 2026 Award Day 審査委員特別賞・Innovator認定・合同会社DMM.com賞
   ref: works/recooplay
+  highlight: 2
 
 - id: shortcut-release
   start: "2026-11-21"

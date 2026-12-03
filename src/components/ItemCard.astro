@@ -1,27 +1,55 @@
 ---
 /**
- * 作品・活動のカード。カード全体がリンクの当たり判定になる（見出しのリンクを広げる）。
+ * 作品・活動のカード。
+ * - タイトルのリンクをカード全体に広げる（どこを押しても詳細へ）
+ * - 直接リンク（GitHub・動画など）はカード全体のリンクより手前に置き、入れ子にしない
  * variant="feature" は画像枠付きの大きなカード、"row" は一覧用の行。
  */
-import { hrefOf, type Item } from "../lib/content";
+import { actionLinks, formOf, hrefOf, refOf, type Item } from "../lib/content";
+import ExternalLink from "./ExternalLink.astro";
 import Placeholder from "./Placeholder.astro";
 
 interface Props {
   item: Item;
   variant?: "feature" | "row";
-  /** 期間の横に出す一行（省略時は highlight） */
-  note?: string | undefined;
   headingLevel?: 2 | 3 | 4;
-  showPeriod?: boolean;
+  /** 期間と開発形態の行 */
+  showMeta?: boolean;
+  /** 成果の行（Home の代表作品では冒頭の「主な実績」と重なるため出さない） */
+  showHighlight?: boolean;
+  /** 担当・役割の行 */
+  showRole?: boolean;
+  /** 直接リンク（最大2件） */
+  showLinks?: boolean;
+  /** 成果の行を差し替える（Home の主な活動など） */
+  highlight?: string | undefined;
+  /** 期間などの代わりに出す短い補足（関連カードで「作品」「活動」を示すなど） */
+  note?: string | undefined;
 }
-const { item, variant = "row", note, headingLevel = 3, showPeriod = true } = Astro.props;
+
+const {
+  item,
+  variant = "row",
+  headingLevel = 3,
+  showMeta = true,
+  showHighlight = true,
+  showRole = false,
+  showLinks = false,
+  highlight,
+  note,
+} = Astro.props;
 const Heading = `h${headingLevel}` as "h3";
-const meta = [showPeriod ? item.data.period.label : undefined, note ?? item.data.highlight].filter(
-  Boolean,
-);
+const form = formOf(item);
+const meta = note ? [note] : showMeta ? [item.data.period.label, form].filter(Boolean) : [];
+const achievement = showHighlight ? (highlight ?? item.data.highlight) : undefined;
+/** 個人での制作は形態だけで担当が分かるので、担当の行を出さない */
+const solo = form?.includes("個人") ?? false;
+const role = showRole && !solo ? item.data.role : undefined;
+const roleLabel = item.collection === "works" ? "担当" : "役割";
+const links = showLinks ? actionLinks(item) : [];
 ---
 
-<article class:list={["card", variant]} data-ref={`${item.collection}/${item.id}`}>
+<article class:list={["card", variant]} data-ref={refOf(item)}>
   {variant === "feature" && <Placeholder class="thumb" />}
   <div class="body">
     <Heading class="title">
@@ -29,6 +57,22 @@ const meta = [showPeriod ? item.data.period.label : undefined, note ?? item.data
     </Heading>
     <p class="summary">{item.data.summary}</p>
     {meta.length > 0 && <p class="meta">{meta.join(" ・ ")}</p>}
+    {achievement && <p class="achievement">{achievement}</p>}
+    {role && (
+      <p class="role">
+        <span class="label">{roleLabel}</span>
+        {role}
+      </p>
+    )}
+    {links.length > 0 && (
+      <ul class="links" aria-label={`${item.data.title}のリンク`}>
+        {links.map((l) => (
+          <li>
+            <ExternalLink href={l.url}>{l.label}</ExternalLink>
+          </li>
+        ))}
+      </ul>
+    )}
   </div>
 </article>
 
@@ -37,6 +81,7 @@ const meta = [showPeriod ? item.data.period.label : undefined, note ?? item.data
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
     gap: var(--space-3);
   }
 
@@ -73,6 +118,41 @@ const meta = [showPeriod ? item.data.period.label : undefined, note ?? item.data
   .meta {
     font-size: var(--text-sm);
     color: var(--color-muted);
+  }
+
+  .achievement {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+  }
+
+  .role {
+    font-size: var(--text-sm);
+  }
+
+  .label {
+    margin-right: var(--space-2);
+    padding: 0 var(--space-1);
+    border: var(--border);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+  }
+
+  /* 直接リンクはカード全体のリンクより手前に置く */
+  .links {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-1);
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+
+  .links :global(a) {
+    display: inline-block;
+    padding-block: var(--space-1);
   }
 
   .row {

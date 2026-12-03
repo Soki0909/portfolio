@@ -2,6 +2,7 @@
 title: Screact
 summary: スマートフォンとPCだけで、普通のモニターやプロジェクターを指で操作できるようにするシステム。
 group: featured
+form: チーム開発
 order: 1
 period: { label: 2026年8月〜, start: "2026-08", end: null }
 highlight: THE HACK 2026 大賞
@@ -9,8 +10,8 @@ achievements: THE HACK 2026 大賞（45チーム）／技育博2026 Vol.2 CARTA 
 role: Androidの手指認識、UX設計、実機検証、発表、技術文書
 tech: [Kotlin, MediaPipe, OpenCV, ArUco, Flutter Desktop, UDP, WebSocket, One Euro Filter]
 links:
-  - { label: 大学広報, url: "https://www.kanazawa-it.ac.jp/kitnews/2026/0902_hack.html" }
-  - { label: 大会情報, url: "https://geek.supporterz.jp/geekten/2026" }
+  - { label: 大学広報, url: "https://www.kanazawa-it.ac.jp/kitnews/2026/0902_hack.html", kind: info }
+  - { label: 大会情報, url: "https://geek.supporterz.jp/geekten/2026", kind: info }
 related: [works/recooplay, works/4dx-home]
 ---
 

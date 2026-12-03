@@ -57,6 +57,9 @@ export interface ChartBar {
   /** 軸全体に対する割合（0〜1） */
   left: number;
   width: number;
+  /** 軸の起点からの月数（表示範囲を切り替えるときの位置計算に使う） */
+  s: number;
+  e: number;
   approximate: boolean;
   ongoing: boolean;
   clippedStart: boolean;
@@ -71,7 +74,25 @@ export interface ChartMark {
   dateText: string;
   left: number;
   width: number;
+  /** 軸の起点からの月数 */
+  s: number;
+  e: number;
   planned: boolean;
+}
+
+/** チャートの表示範囲（軸の起点からの月数） */
+export interface ChartRange {
+  key: string;
+  label: string;
+  start: number;
+  end: number;
+}
+
+/** 目盛り（軸の起点からの月数）。month が 1 なら年の区切り */
+export interface ChartTick {
+  pos: number;
+  year: number;
+  month: number;
 }
 
 export interface HistoryData {
@@ -83,6 +104,13 @@ export interface HistoryData {
     bars: ChartBar[];
     marks: ChartMark[];
     todayLeft: number;
+    /** 軸全体の月数 */
+    span: number;
+    /** 軸の起点からの「今日」の位置（月数） */
+    today: number;
+    ticks: ChartTick[];
+    /** 表示範囲の候補。最初が全期間 */
+    ranges: ChartRange[];
   };
 }
 
@@ -146,6 +174,8 @@ export function buildHistory(
   const axisEnd = (latest + 1) * 12;
   const span = axisEnd - axisStart;
   const ratio = (pos: number) => Math.min(1, Math.max(0, (pos - axisStart) / span));
+  /** 軸の起点からの月数（軸の範囲に収める） */
+  const rel = (pos: number) => Math.min(span, Math.max(0, pos - axisStart));
   const todayPos = toMonthPosition(opts.today, "end");
 
   const bars: ChartBar[] = [...periods]
@@ -163,6 +193,8 @@ export function buildHistory(
         label: p.label,
         left,
         width: Math.max(ratio(endPos) - left, 0),
+        s: rel(startPos),
+        e: rel(endPos),
         approximate: p.approximate,
         ongoing: p.end === null,
         clippedStart: startPos < axisStart,
@@ -172,9 +204,13 @@ export function buildHistory(
   const marks: ChartMark[] = [...events]
     .sort((a, b) => compareDates(a.start, b.start))
     .map((e) => {
-      const left = ratio(toMonthPosition(e.start, "start"));
-      const right = e.end ? ratio(toMonthPosition(e.end, "end")) : left;
+      const startPos = toMonthPosition(e.start, "start");
+      const endPos = e.end ? toMonthPosition(e.end, "end") : startPos;
+      const left = ratio(startPos);
+      const right = ratio(endPos);
       return {
+        s: rel(startPos),
+        e: rel(endPos),
         key: `event:${e.id}`,
         ref: e.ref,
         title: e.title,
@@ -196,6 +232,46 @@ export function buildHistory(
       bars,
       marks,
       todayLeft: ratio(todayPos),
+      span,
+      today: rel(todayPos),
+      ticks: buildTicks(opts.chartStartYear, latest),
+      ranges: buildRanges(axisStart, axisEnd, yearOf(opts.today)),
     },
   };
+}
+
+/** 年の区切りと各月の目盛り */
+function buildTicks(startYear: number, endYear: number): ChartTick[] {
+  const ticks: ChartTick[] = [];
+  for (let y = startYear; y <= endYear; y++) {
+    for (let m = 1; m <= 12; m++)
+      ticks.push({ pos: (y - startYear) * 12 + (m - 1), year: y, month: m });
+  }
+  return ticks;
+}
+
+/**
+ * 表示範囲の候補：全期間、前年から、今年。
+ * 活動が直近に集中するため、月単位で重なりを読めるようにする。
+ */
+function buildRanges(axisStart: number, axisEnd: number, thisYear: number): ChartRange[] {
+  const at = (year: number) => Math.max(0, year * 12 - axisStart);
+  const ranges: ChartRange[] = [
+    { key: "all", label: "全期間", start: 0, end: axisEnd - axisStart },
+  ];
+  if (at(thisYear - 1) > 0) {
+    ranges.push({
+      key: `${thisYear - 1}-`,
+      label: `${thisYear - 1}年〜`,
+      start: at(thisYear - 1),
+      end: axisEnd - axisStart,
+    });
+  }
+  ranges.push({
+    key: String(thisYear),
+    label: `${thisYear}年`,
+    start: at(thisYear),
+    end: at(thisYear + 1),
+  });
+  return ranges;
 }

@@ -28,6 +28,9 @@
 
 - Astro 7（静的出力）+ TypeScript（strictest）+ 標準 CSS。UI フレームワークは未導入（必要性が出たら島として追加）。
 - コンテンツ：Astro Content Collections。作品・活動は Markdown + frontmatter、出来事・記事は YAML、プロフィールは TS。スキーマは `src/content.config.ts`。
+  - リンクには種類 `kind`（site / download / video / repo / article / doc / info）を付ける。主リンクの選択に使う。
+  - 作品の開発形態 `form` は原稿に根拠があるときだけ書く。担当（`role`）・成果を創作しない。
+  - Home 冒頭の「主な実績」は出来事の `highlight`（順番）で選ぶ。
 - 参照整合性（関連 ID、出来事の対象）は `src/lib/` でビルド時に検査し、不整合ならビルドが失敗する。
 - スタイル：`src/styles/tokens.css` のデザイントークン（CSS カスタムプロパティ）を全体で参照する。色・余白・文字を直接書かない。
 - 配信：Cloudflare Workers Static Assets（`wrangler.jsonc`、assets のみ）。デプロイは Workers Builds（Git 連携）。GitHub Actions はデプロイしない。
@@ -90,6 +93,7 @@ pnpm format         # 整形
 ## 現在の状態（2026-12-03）
 
 - 白黒ワイヤーフレーム版が完成（Issue #1）。全 33 ページ、History の絞り込み・強調、旧 URL の転送。
+- cp20.dev との比較に基づく情報設計の改善（#31、ADR 0009）：Home 冒頭の主な実績、カードの開発形態・担当・直接リンク、詳細冒頭の主リンク、About の技術と作品の対応、History の表示範囲（月単位）。
 - 配信：https://portfolio.9me.workers.dev （認証なしで公開・noindex、main へのマージで自動デプロイ。ADR 0007・0008）。main に入れたものはすぐ公開されるので、公開してよい内容だけをマージする。
 - 未着手：ビジュアル・インタラクション（#19）、公開前の確認（#20）。
 
