@@ -3,10 +3,10 @@
   // 静的アセットのみを配信する Worker。Worker スクリプトは持たない。
   "name": "portfolio",
   "compatibility_date": "2026-11-01",
-  // 公開 URL を持たない状態で初回デプロイする。Cloudflare Access の保護を設定・確認してから
-  // workers.dev を有効にする（docs/decisions/0007-cloudflare-deploy.md）。
-  // wrangler deploy のたびにこの値がダッシュボードの設定を上書きする。
-  "workers_dev": false,
+  // workers.dev（https://portfolio.9me.workers.dev）で配信する。Worker 単位の Cloudflare Access
+  // （All traffic）で保護済み。wrangler deploy のたびにこの値がダッシュボードの設定を上書きする。
+  // Version URLs は使わない（docs/decisions/0007-cloudflare-deploy.md）。
+  "workers_dev": true,
   "preview_urls": false,
   "assets": {
     "directory": "./dist",
