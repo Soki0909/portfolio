@@ -38,20 +38,25 @@ GitHub Actions（`.github/workflows/ci.yml`）が PR と main への push で同
 
 ## デプロイ（Cloudflare Workers Builds）
 
-Cloudflare ダッシュボード → Workers & Pages → Create → Import a repository で本リポジトリを連携する。
+main へのマージで Cloudflare Workers Builds が自動でビルド・デプロイする。GitHub Actions はデプロイしない（検証のみ）。
 
-| 項目                                 | 値                                                        |
-| ------------------------------------ | --------------------------------------------------------- |
-| Worker 名                            | `portfolio`（`wrangler.jsonc` の `name` と一致させる）    |
-| Production branch                    | `main`                                                    |
-| Root directory                       | `/`                                                       |
-| Build command                        | `pnpm build`                                              |
-| Deploy command                       | `pnpm exec wrangler deploy`                               |
-| Non-production branch deploy command | `pnpm exec wrangler versions upload`                      |
-| 環境変数                             | `NODE_VERSION=24`（`.node-version` が読まれない場合のみ） |
+- サイト：https://portfolio.9me.workers.dev （Cloudflare Access で保護。Cloudflare アカウントのメンバーのみ閲覧可）
+- 管理画面：Cloudflare ダッシュボード → Workers & Pages → `portfolio`
 
-- GitHub App のアクセス範囲は本リポジトリだけにする。
-- workers.dev とプレビュー URL は URL を知っていれば誰でも見られる。公開前に隠す場合は Cloudflare Access を設定する。
+| 項目              | 設定                                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| Git リポジトリ    | `Soki0909/portfolio`（GitHub App「Cloudflare Workers and Pages」はこのリポジトリのみ） |
+| Production branch | `main`                                                                                 |
+| Root directory    | `/`                                                                                    |
+| Build command     | `pnpm run build`                                                                       |
+| Deploy command    | `pnpm exec wrangler deploy`                                                            |
+| Preview builds    | 無効（PR の検証は GitHub Actions）                                                     |
+| Build variables   | なし（Node は `.node-version`、pnpm は `packageManager` から自動で選ばれる）           |
+| Access            | Worker 単位、All traffic、ポリシー「Cloudflare account」、セッション 24 時間           |
+
+- `wrangler.jsonc` の `workers_dev` / `preview_urls` はデプロイのたびにダッシュボードの設定を上書きする。公開 URL の有無は設定ファイルで管理する。
+- workers.dev への自動化クライアント（既定の User-Agent の curl など）は Cloudflare に遮断されることがある。
+- 経緯と理由は [ADR 0007](./docs/decisions/0007-cloudflare-deploy.md)。
 
 ## コンテンツの更新
 
