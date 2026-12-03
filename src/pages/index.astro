@@ -1,17 +1,93 @@
 ---
-// 基盤構築用の仮ページ。入口ページは #7 で置き換える。
+/**
+ * 入口。名前と本編への導線だけを置く。リッチな演出は #19 でこの枠に加える。
+ * 1 クリック / 1 タップ / Enter で /home へ進む。
+ */
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { profile } from "../data/profile";
+import { legacyHashRedirects } from "../data/legacy-redirects";
 ---
 
-<!doctype html>
-<html lang="ja">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow" />
-    <title>久米 蒼輝 / KUME Soki</title>
-  </head>
-  <body>
-    <h1>久米 蒼輝 / KUME Soki</h1>
-    <p>Portfolio</p>
-  </body>
-</html>
+<BaseLayout bare>
+  <script is:inline slot="head" define:vars={{ map: legacyHashRedirects }}>
+    // 旧サイトのハッシュ URL（/#works 等）はサーバーに届かないため、ここで転送する
+    if (Object.hasOwn(map, location.hash)) location.replace(map[location.hash]);
+  </script>
+  <div class="entrance">
+    <h1>
+      {profile.name}
+      <span class="en" lang="en">
+        {profile.nameEn}
+      </span>
+    </h1>
+    <p class="kicker" lang="en">
+      Portfolio
+    </p>
+    <a class="enter" href="/home" data-entrance-link>
+      ポートフォリオを見る
+    </a>
+    <p class="hint">Enter キーでも進めます</p>
+  </div>
+</BaseLayout>
+
+<script>
+  const link = document.querySelector<HTMLAnchorElement>("[data-entrance-link]");
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.isComposing) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    // リンク等にフォーカスがあるときはブラウザ標準の動作に任せる
+    if (event.target instanceof Element && event.target.closest("a, button, input, textarea"))
+      return;
+    if (link) location.assign(link.href);
+  });
+</script>
+
+<style>
+  .entrance {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-5);
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: var(--space-6) var(--gutter);
+    text-align: center;
+  }
+
+  h1 {
+    font-size: var(--text-3xl);
+  }
+
+  .en {
+    display: block;
+    margin-top: var(--space-2);
+    font-size: var(--text-lg);
+    font-weight: normal;
+    letter-spacing: 0.08em;
+  }
+
+  .kicker {
+    color: var(--color-muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-size: var(--text-sm);
+  }
+
+  .enter {
+    display: inline-block;
+    padding: var(--space-3) var(--space-6);
+    border: var(--border-strong);
+    text-decoration: none;
+    font-weight: var(--weight-bold);
+  }
+
+  .enter:hover {
+    background: var(--color-fg);
+    color: var(--color-bg);
+  }
+
+  .hint {
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+  }
+</style>

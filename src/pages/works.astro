@@ -1,0 +1,78 @@
+---
+import ItemCard from "../components/ItemCard.astro";
+import PageHeader from "../components/PageHeader.astro";
+import SectionHeading from "../components/SectionHeading.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { WORK_GROUPS, getWorks } from "../lib/content";
+
+const works = await getWorks();
+const groups = WORK_GROUPS.map((g) => ({
+  ...g,
+  items: works.filter((w) => w.data.group === g.key),
+}));
+const [featured, ...rest] = groups;
+---
+
+<BaseLayout
+  title="Works"
+  description="久米 蒼輝の作品一覧。ハッカソンでのチーム開発、個人開発、技術を活かした創作。"
+  current="works"
+>
+  <div class="container">
+    <PageHeader title="Works" subtitle="作品">
+      <p class="sub-links">
+        <a href="/history?lane=dev">
+          時系列で見る <span aria-hidden="true">→</span>
+        </a>
+        <a href="/activities">
+          活動を見る <span aria-hidden="true">→</span>
+        </a>
+      </p>
+    </PageHeader>
+
+    {featured && (
+      <section aria-labelledby={featured.key} class="section">
+        <SectionHeading id={featured.key} title={featured.label} />
+        <div class="feature-grid">
+          {featured.items.map((item) => (
+            <ItemCard item={item} variant="feature" />
+          ))}
+        </div>
+      </section>
+    )}
+
+    {rest.map((g) => (
+      <section aria-labelledby={g.key} class="section">
+        <SectionHeading id={g.key} title={g.label} />
+        <div class="rows">
+          {g.items.map((item) => (
+            <ItemCard item={item} />
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+</BaseLayout>
+
+<style>
+  .sub-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    font-size: var(--text-sm);
+  }
+
+  .section {
+    margin-top: var(--space-8);
+  }
+
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-6) var(--space-5);
+  }
+
+  .rows {
+    margin-top: calc(var(--space-5) * -1);
+  }
+</style>

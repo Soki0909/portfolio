@@ -1,0 +1,69 @@
+---
+import { nav, site, type NavKey } from "../data/site";
+
+interface Props {
+  current?: NavKey | undefined;
+}
+
+const { current } = Astro.props;
+---
+
+<header class="site-header">
+  <div class="container inner">
+    <a class="brand" href="/home" aria-current={current === "home" ? "page" : undefined}>
+      {site.shortName}
+    </a>
+    <nav aria-label="メイン">
+      <ul>
+        {nav.map((item) => (
+          <li>
+            <a href={item.href} aria-current={current === item.key ? "page" : undefined}>
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    border-bottom: var(--border);
+  }
+
+  .inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-5);
+    padding-block: var(--space-4);
+  }
+
+  .brand {
+    font-weight: var(--weight-bold);
+    text-decoration: none;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  nav a {
+    display: inline-block;
+    padding-block: var(--space-1);
+    font-size: var(--text-sm);
+    text-decoration: none;
+  }
+
+  nav a:hover,
+  nav a[aria-current="page"] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+</style>

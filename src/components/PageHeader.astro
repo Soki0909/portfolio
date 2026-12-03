@@ -1,0 +1,49 @@
+---
+/**
+ * ページの見出し（h1）。英字の見出しと日本語の補足を併記する。
+ * 将来の見出しの遊び心（#19）はこのコンポーネントと SectionHeading に集約して加える。
+ */
+interface Props {
+  title: string;
+  /** 見出しの補足（例：作品） */
+  subtitle?: string | undefined;
+  lead?: string | undefined;
+}
+const { title, subtitle, lead } = Astro.props;
+---
+
+<header class="page-header">
+  <h1>
+    {title}
+    {subtitle && <span class="subtitle">{subtitle}</span>}
+  </h1>
+  {lead && <p class="lead">{lead}</p>}
+  <slot />
+</header>
+
+<style>
+  .page-header {
+    display: grid;
+    gap: var(--space-4);
+    padding-block: var(--space-8) var(--space-6);
+  }
+
+  h1 {
+    font-size: var(--text-3xl);
+    letter-spacing: -0.01em;
+  }
+
+  .subtitle {
+    display: block;
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: normal;
+    color: var(--color-muted);
+    letter-spacing: 0;
+  }
+
+  .lead {
+    max-width: var(--width-prose);
+    font-size: var(--text-lg);
+  }
+</style>

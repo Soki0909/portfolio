@@ -1,0 +1,176 @@
+---
+import EventList from "../components/EventList.astro";
+import ExternalLink from "../components/ExternalLink.astro";
+import ItemCard from "../components/ItemCard.astro";
+import SectionHeading from "../components/SectionHeading.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { primarySocialLabels, profile, socialLinks } from "../data/profile";
+import { formatPartialDate } from "../lib/dates";
+import { getActivities, getArticles, getEvents, getTargetMap, getWorks } from "../lib/content";
+
+const featured = (await getWorks()).filter((w) => w.data.group === "featured");
+const mainActivities = (await getActivities())
+  .filter((a) => a.data.homeOrder !== undefined)
+  .sort((a, b) => a.data.homeOrder! - b.data.homeOrder!);
+const recent = (await getEvents()).filter((e) => !e.data.planned).slice(0, 5);
+const articles = (await getArticles()).filter((a) => a.data.kind === "article").slice(0, 3);
+const targets = await getTargetMap();
+const links = socialLinks.filter((l) =>
+  (primarySocialLabels as readonly string[]).includes(l.label),
+);
+---
+
+<BaseLayout current="home">
+  <div class="container">
+    <section class="hero" aria-labelledby="name">
+      <h1 id="name">
+        {profile.name}
+        <span class="en" lang="en">
+          {profile.nameEn}
+        </span>
+      </h1>
+      <p class="affiliation">{profile.affiliation}</p>
+      <p class="intro">{profile.intro}</p>
+      <ul class="links">
+        <li>
+          <a href="/about">プロフィール</a>
+        </li>
+        {links.map((l) => (
+          <li>
+            <ExternalLink href={l.url}>{l.label}</ExternalLink>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="section" aria-labelledby="featured">
+      <SectionHeading
+        id="featured"
+        title="代表作品"
+        links={[
+          { label: "すべての作品", href: "/works" },
+          { label: "受賞・発表", href: "/about#awards" },
+        ]}
+      />
+      <div class="feature-grid">
+        {featured.map((item) => (
+          <ItemCard item={item} variant="feature" />
+        ))}
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="activities">
+      <SectionHeading
+        id="activities"
+        title="主な活動"
+        links={[{ label: "すべての活動", href: "/activities" }]}
+      />
+      <div class="rows">
+        {mainActivities.map((item) => (
+          <ItemCard item={item} note={item.data.achievements ?? item.data.highlight} />
+        ))}
+      </div>
+    </section>
+
+    <div class="split">
+      <section class="section" aria-labelledby="recent">
+        <SectionHeading
+          id="recent"
+          title="最近の出来事"
+          links={[{ label: "時系列で見る", href: "/history" }]}
+        />
+        <EventList events={recent} targets={targets} />
+      </section>
+
+      <section class="section" aria-labelledby="articles">
+        <SectionHeading
+          id="articles"
+          title="記事"
+          links={[{ label: "記事一覧", href: "/articles" }]}
+        />
+        <ul class="articles">
+          {articles.map((a) => (
+            <li>
+              <ExternalLink href={a.data.url}>{a.data.title}</ExternalLink>
+              <span class="meta">
+                {formatPartialDate(a.data.date)}・{a.data.venue}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .hero {
+    display: grid;
+    gap: var(--space-4);
+    padding-block: var(--space-8) var(--space-4);
+    max-width: var(--width-prose);
+  }
+
+  h1 {
+    font-size: var(--text-3xl);
+  }
+
+  .en {
+    display: block;
+    margin-top: var(--space-2);
+    font-size: var(--text-base);
+    font-weight: normal;
+    color: var(--color-muted);
+    letter-spacing: 0.08em;
+  }
+
+  .affiliation {
+    font-weight: var(--weight-bold);
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  .section {
+    margin-top: var(--space-8);
+  }
+
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-6) var(--space-5);
+  }
+
+  .rows {
+    margin-top: calc(var(--space-5) * -1);
+  }
+
+  .split {
+    display: grid;
+    gap: 0 var(--space-7);
+  }
+
+  @media (min-width: 56rem) {
+    .split {
+      grid-template-columns: 3fr 2fr;
+    }
+  }
+
+  .articles {
+    display: grid;
+    gap: var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .articles .meta {
+    display: block;
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+</style>

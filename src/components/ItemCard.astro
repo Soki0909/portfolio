@@ -1,0 +1,86 @@
+---
+/**
+ * 作品・活動のカード。カード全体がリンクの当たり判定になる（見出しのリンクを広げる）。
+ * variant="feature" は画像枠付きの大きなカード、"row" は一覧用の行。
+ */
+import { hrefOf, type Item } from "../lib/content";
+import Placeholder from "./Placeholder.astro";
+
+interface Props {
+  item: Item;
+  variant?: "feature" | "row";
+  /** 期間の横に出す一行（省略時は highlight） */
+  note?: string | undefined;
+  headingLevel?: 2 | 3 | 4;
+  showPeriod?: boolean;
+}
+const { item, variant = "row", note, headingLevel = 3, showPeriod = true } = Astro.props;
+const Heading = `h${headingLevel}` as "h3";
+const meta = [showPeriod ? item.data.period.label : undefined, note ?? item.data.highlight].filter(
+  Boolean,
+);
+---
+
+<article class:list={["card", variant]} data-ref={`${item.collection}/${item.id}`}>
+  {variant === "feature" && <Placeholder class="thumb" />}
+  <div class="body">
+    <Heading class="title">
+      <a href={hrefOf(item)}>{item.data.title}</a>
+    </Heading>
+    <p class="summary">{item.data.summary}</p>
+    {meta.length > 0 && <p class="meta">{meta.join(" ・ ")}</p>}
+  </div>
+</article>
+
+<style>
+  .card {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .card:hover .title a {
+    text-decoration-thickness: 2px;
+  }
+
+  .title {
+    font-size: var(--text-lg);
+  }
+
+  /* 見出しのリンクをカード全体に広げる */
+  .title a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .title a:focus-visible {
+    outline: none;
+  }
+
+  .card:has(.title a:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  .body {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+  }
+
+  .meta {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+
+  .row {
+    padding-block: var(--space-4);
+    border-bottom: var(--border);
+  }
+
+  .row .title {
+    font-size: var(--text-base);
+  }
+</style>

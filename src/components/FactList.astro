@@ -1,0 +1,50 @@
+---
+/** 期間・成果・役割などの定義リスト。値が空の項目は出さない */
+interface Props {
+  facts: { label: string; value?: string | undefined }[];
+}
+const facts = Astro.props.facts.filter((f) => f.value);
+---
+
+{facts.length > 0 && (
+  <dl class="facts">
+    {facts.map((f) => (
+      <div>
+        <dt>{f.label}</dt>
+        <dd>{f.value}</dd>
+      </div>
+    ))}
+    <slot />
+  </dl>
+)}
+
+<style>
+  .facts {
+    display: grid;
+    border-top: var(--border);
+  }
+
+  .facts :global(> div) {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    border-bottom: var(--border);
+  }
+
+  .facts :global(dt) {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+
+  .facts :global(dd) {
+    margin: 0;
+  }
+
+  @media (max-width: 30rem) {
+    .facts :global(> div) {
+      grid-template-columns: 1fr;
+      gap: var(--space-1);
+    }
+  }
+</style>

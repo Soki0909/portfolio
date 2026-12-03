@@ -1,0 +1,63 @@
+---
+/** 日付付きの出来事リスト（Home の最近の出来事、詳細ページの経緯） */
+import { formatRange } from "../lib/dates";
+import type { EventEntry } from "../lib/content";
+
+interface Props {
+  events: EventEntry[];
+  /** 出来事の対象（作品・活動）へのリンクを出す */
+  targets?: Map<string, { title: string; href: string }>;
+}
+const { events, targets } = Astro.props;
+---
+
+<ol class="events">
+  {events.map((e) => {
+    const target = e.data.ref ? targets?.get(e.data.ref) : undefined;
+    return (
+      <li>
+        <span class="date">{e.data.dateLabel ?? formatRange(e.data.start, e.data.end)}</span>
+        <span class="title">
+          {e.data.title}
+          {target && (
+            <>
+              {" — "}
+              <a href={target.href}>{target.title}</a>
+            </>
+          )}
+        </span>
+      </li>
+    );
+  })}
+</ol>
+
+<style>
+  .events {
+    display: grid;
+    padding: 0;
+    list-style: none;
+    border-top: var(--border);
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 8.5rem 1fr;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    border-bottom: var(--border);
+  }
+
+  .date {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 30rem) {
+    li {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+  }
+</style>
