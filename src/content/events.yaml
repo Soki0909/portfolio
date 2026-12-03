@@ -1,0 +1,174 @@
+# History の出来事。期間（作品・活動の取り組み期間）は各 Markdown の period から生成するため、ここには書かない。
+# award がある出来事は About の「受賞・発表」にも載る。
+# lane: dev 制作 / org 企画・組織 / award 受賞・発表 / output 発信 / edu 教育・学修 / career 経歴
+
+- id: highschool
+  start: "2020-04"
+  end: "2023-03"
+  lane: career
+  title: 滋賀県立瀬田工業高等学校 電気科
+  href: /about#education
+
+- id: college
+  start: "2023-04"
+  lane: career
+  title: 金沢工業大学 工学部 情報工学科に入学
+  href: /about#education
+
+- id: math16
+  start: "2024"
+  dateLabel: 2024年夏まで
+  lane: edu
+  title: 数理リテラシー特別講座 全16講座を受講
+  href: /about#academics
+
+- id: rcj2025
+  start: "2025-05"
+  lane: award
+  title: RoboCup Japan Open 2025 OPL総合3位・Open Challenge 2位
+  award: RoboCup Japan Open 2025 OPL総合3位、Open Challenge 2位
+  ref: activities/robocup-home
+
+- id: hackit25
+  start: "2025-08"
+  lane: award
+  title: Hackit 2025 最優秀賞
+  award: Hackit 2025 最優秀賞
+  ref: works/sleep-buster
+
+- id: jp25-hack
+  start: "2025-10"
+  lane: award
+  title: JPHACKS 2025 Best Hackday Award
+  award: JPHACKS 2025 Hack Day Best Hackday Award、Finalist
+  ref: works/4dx-home
+
+- id: jp25-award
+  start: "2025-11"
+  lane: award
+  title: JPHACKS 2025 審査委員特別賞・企業賞3社・Innovator認定
+  award: JPHACKS 2025 Award Day 審査委員特別賞、Innovator、企業賞3社（PLAY・東海理化・ULS）
+  ref: works/4dx-home
+
+- id: mathlog
+  start: "2026-01-06"
+  lane: output
+  title: 連続整数の和の数学記事を公開
+  ref: works/sum-equals-concat
+
+- id: geekhaku25
+  start: "2026-02-01"
+  lane: award
+  title: 技育博2025 Vol.6 展示
+  award: 技育博2025 Vol.6 展示
+  ref: works/4d-at-home-android
+
+- id: smpro
+  start: "2026-02-06"
+  lane: award
+  title: スマプロハッカソン2026 最優秀賞
+  award: スマプロハッカソン2026 最優秀賞
+  ref: works/encounter
+
+- id: interaction
+  start: "2026-02"
+  lane: award
+  title: インタラクション2026 共著発表
+  award: インタラクション2026 インタラクティブ発表、共著第3著者
+  ref: works/4dx-home
+
+- id: teaching
+  start: "2026-05-18"
+  end: "2026-06-09"
+  lane: edu
+  title: 母校で数学Ⅰの教育実習
+  ref: activities/teacher-education
+
+- id: hackit26
+  start: "2026-08-01"
+  end: "2026-08-03"
+  lane: org
+  title: Hackit 2026開催（運営）
+  ref: activities/hackit-2026
+
+- id: thehack
+  start: "2026-08-22"
+  lane: award
+  title: THE HACK 2026 大賞
+  award: THE HACK 2026 大賞・オンライン予選1位
+  ref: works/screact
+
+- id: tornado
+  start: "2026-09-05"
+  lane: award
+  title: Tornado 2026 企業賞
+  award: Tornado 2026 NTTレゾナントテクノロジー賞
+  ref: works/omoi
+
+- id: escape-lead
+  start: "2026-09-12"
+  lane: org
+  title: 7号館からの脱出 制作リーダー就任
+  ref: activities/escape-from-building-7
+
+- id: geekhaku26
+  start: "2026-09-19"
+  lane: award
+  title: 技育博2026 Vol.2 CARTA HOLDINGS賞
+  award: 技育博2026 Vol.2 CARTA HOLDINGS賞
+  ref: works/screact
+
+- id: escape
+  start: "2026-10-16"
+  end: "2026-10-18"
+  lane: org
+  title: 7号館からの脱出 全9公演
+  ref: activities/escape-from-building-7
+
+- id: yokogawa-live
+  start: "2026-10-16"
+  end: "2026-10-18"
+  lane: dev
+  title: 横川AI 本番使用
+  ref: works/yokogawa-ai
+
+- id: jp26-hack
+  start: "2026-10"
+  lane: award
+  title: JPHACKS 2026 Hack Day Audience Award
+  award: JPHACKS 2026 Hack Day Audience Award・Finalist
+  ref: works/recooplay
+
+- id: geekten-selection
+  start: "2026-10"
+  lane: award
+  title: 技育展2026 決勝進出
+  award: 技育展2026 オンライン予選通過・決勝進出
+  ref: works/screact
+
+- id: jp26-award
+  start: "2026-11"
+  lane: award
+  title: JPHACKS 2026 審査委員特別賞・DMM.com賞・Innovator認定
+  award: JPHACKS 2026 Award Day 審査委員特別賞・Innovator認定・合同会社DMM.com賞
+  ref: works/recooplay
+
+- id: shortcut-release
+  start: "2026-11-21"
+  lane: dev
+  title: Shortcut Manager v1.0.0公開
+  ref: works/shortcut-manager
+
+- id: geekten-final
+  start: "2026-11-28"
+  lane: award
+  title: 技育展2026 決勝 ウイングアーク１ｓｔ賞・SHIFT賞
+  award: 技育展2026 決勝 ウイングアーク１ｓｔ賞・SHIFT賞
+  ref: works/screact
+
+- id: graduate
+  start: "2027-04"
+  lane: career
+  title: 金沢工業大学大学院 工学研究科 情報工学専攻に進学予定
+  href: /about#education
+  planned: true

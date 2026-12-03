@@ -1,0 +1,19 @@
+/**
+ * History の分類（レーン）。表示順もこの順。
+ * キーは URL のクエリ（/history?lane=dev,award）にも使う。
+ */
+export const LANES = [
+  { key: "dev", label: "制作" },
+  { key: "org", label: "企画・組織" },
+  { key: "award", label: "受賞・発表" },
+  { key: "output", label: "発信" },
+  { key: "edu", label: "教育・学修" },
+  { key: "career", label: "経歴" },
+] as const;
+
+export type LaneKey = (typeof LANES)[number]["key"];
+export const LANE_KEYS = LANES.map((l) => l.key) as [LaneKey, ...LaneKey[]];
+
+export function laneLabel(key: LaneKey): string {
+  return LANES.find((l) => l.key === key)?.label ?? key;
+}
