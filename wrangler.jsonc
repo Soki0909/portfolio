@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // 静的アセットのみを配信する Worker。Worker スクリプトは持たない。
+  "name": "portfolio",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    // 存在しないパスは dist/404.html を 404 ステータスで返す
+    "not_found_handling": "404-page",
+    // /works → works.html、/works/ → /works へ正規化
+    "html_handling": "drop-trailing-slash",
+  },
+}

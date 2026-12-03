@@ -1,0 +1,7 @@
+dist
+.astro
+.wrangler
+pnpm-lock.yaml
+playwright-report
+test-results
+src/content/**/*.md
