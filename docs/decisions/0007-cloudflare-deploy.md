@@ -33,3 +33,13 @@
 - https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/
 - https://developers.cloudflare.com/workers/ci-cd/builds/build-image/
 - https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/
+
+## 実施結果（2026-12-03）
+
+- Worker：`portfolio`。サイト：https://portfolio.9me.workers.dev
+- workers.dev のアカウントサブドメインは、初期値が学籍番号と同じ文字列だったため、本人の指示で `9me` に変更した（Worker を公開する前に変更）。
+- GitHub App「Cloudflare Workers and Pages」：連携時に「All repositories」で入っていたため、「Only select repositories」→ `Soki0909/portfolio` のみに変更した。
+- ビルド設定：Build `pnpm run build`、Deploy `pnpm exec wrangler deploy`、Root `/`、Preview builds 無効、Build variables なし。Node 24.22.3 と pnpm 11.5.1 は `.node-version` と `packageManager` から自動で選ばれた。
+- Zero Trust：Free プラン（本人が選択）。Worker の Access は All traffic、ポリシー「Cloudflare account」（アカウントのメンバーのみ）、セッション 24 時間。
+- 自動デプロイ：PR #28 のマージで main へのビルド・デプロイが自動で実行されることを確認した。
+- 確認：未認証ではページ・旧 URL・404・動画・`_redirects` のすべてが Access のログインへ 302 で転送され、本文は返らない。認証後は全 32 ページ、サイト内リンク 71 件、旧 URL 9 件、404（3 件）、動画、History の絞り込み・URL 再現・`?focus=` が動作した。
