@@ -1,0 +1,41 @@
+/**
+ * 旧サイト（Soki0909.github.io）からの URL 移行表（v4 sitemap「URL移行」「v4 統合先」）。
+ * ここから dist/_redirects を生成する（integrations/redirects.ts）。未知の ID は 404 にする。
+ */
+
+/** 固定のパス */
+export const legacyPathRedirects: Record<string, string> = {
+  "/profile": "/about",
+  "/skills": "/about#skills",
+  "/experience": "/activities",
+  "/vision": "/about",
+  "/contact": "/about#links",
+  "/gallery": "/works/manim-videos",
+  // 旧 /docs/:id のうち ID が変わったもの
+  "/docs/ai-booth": "/activities/teacher-education",
+  "/docs/chrome-extension": "/works/chrome-extensions",
+};
+
+/**
+ * 統合・移動した ID → 新しい URL。
+ * /docs/:id、/works/:id、/activities/:id、/activity/:id のいずれの形でも転送する。
+ */
+export const mergedIds: Record<string, string> = {
+  "admission-support": "/activities/teacher-education",
+  "shugaku-kiso-b": "/activities/teacher-education",
+  "teaching-practice": "/activities/teacher-education",
+  "math-study": "/about#academics",
+  "media-learning": "/about#academics",
+  "sakamoto-lab": "/about#academics",
+  "audio-mixing": "/works/matlab-edm",
+};
+
+/** 旧サイトのハッシュ（入口ページのスクリプトで転送） */
+export const legacyHashRedirects: Record<string, string> = {
+  "#works": "/works",
+  "#gallery": "/works/manim-videos",
+  "#writings": "/articles",
+};
+
+/** 旧 URL で作品・活動の個別ページを指していた接頭辞 */
+export const legacyItemPrefixes = ["/docs", "/works", "/activities", "/activity"] as const;

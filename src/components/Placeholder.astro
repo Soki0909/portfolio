@@ -1,0 +1,44 @@
+---
+/**
+ * 画像の代わりの枠（白黒ワイヤーフレーム段階）。比率を保ってレイアウトを確認する。
+ * 実画像を用意したら <img> に置き換える。site.showImagePlaceholders=false で一括非表示。
+ */
+import { site } from "../data/site";
+
+interface Props {
+  label?: string;
+  ratio?: string;
+  class?: string;
+}
+const { label = "画像", ratio = "16 / 9", class: className } = Astro.props;
+---
+
+{site.showImagePlaceholders && (
+  <div class:list={["placeholder", className]} style={`aspect-ratio: ${ratio}`} aria-hidden="true">
+    <span>{label}</span>
+  </div>
+)}
+
+<style>
+  .placeholder {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    border: 1px dashed var(--color-line);
+    background:
+      linear-gradient(
+        to top right,
+        transparent calc(50% - 0.5px),
+        var(--color-line) 50%,
+        transparent calc(50% + 0.5px)
+      ),
+      var(--color-surface);
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+  }
+
+  span {
+    padding: var(--space-1) var(--space-2);
+    background: var(--color-surface);
+  }
+</style>

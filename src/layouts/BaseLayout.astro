@@ -1,0 +1,81 @@
+---
+import "../styles/global.css";
+import SiteFooter from "../components/SiteFooter.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import { site, type NavKey } from "../data/site";
+
+interface Props {
+  /** ページ名。省略時はサイト名のみ */
+  title?: string;
+  description?: string;
+  /** ヘッダーで現在地として示すナビ項目 */
+  current?: NavKey;
+  /** ヘッダー・フッターを出さない（入口ページ） */
+  bare?: boolean;
+}
+
+const { title, description = site.description, current, bare = false } = Astro.props;
+const fullTitle = title ? `${title} | ${site.shortName}` : site.name;
+---
+
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {!site.indexable && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <slot name="head" />
+  </head>
+  <body class:list={[bare && "is-bare"]}>
+    {!bare && (
+      <>
+        <a class="skip-link" href="#main">
+          本文へ移動
+        </a>
+        <SiteHeader current={current} />
+      </>
+    )}
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    {!bare && <SiteFooter />}
+  </body>
+</html>
+
+<style>
+  body:not(.is-bare) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  main {
+    flex: 1;
+  }
+
+  main:focus {
+    outline: none;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: var(--space-2);
+    top: var(--space-2);
+    z-index: 10;
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-fg);
+    color: var(--color-bg);
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus {
+    transform: none;
+  }
+</style>

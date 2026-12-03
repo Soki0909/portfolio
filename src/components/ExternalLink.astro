@@ -1,0 +1,24 @@
+---
+/** 外部リンク。新しいタブで開き、そのことを支援技術にも伝える */
+interface Props {
+  href: string;
+  class?: string;
+}
+const { href, class: className } = Astro.props;
+---
+
+<a href={href} class:list={["external", className]} target="_blank" rel="noopener noreferrer">
+  <slot />
+  <span class="mark" aria-hidden="true">
+    ↗
+  </span>
+  <span class="visually-hidden">（新しいタブで開く）</span>
+</a>
+
+<style>
+  .mark {
+    display: inline-block;
+    margin-left: 0.15em;
+    font-size: 0.85em;
+  }
+</style>

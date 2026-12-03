@@ -1,0 +1,87 @@
+import { expect, test } from "@playwright/test";
+
+test("入口：クリックで Home へ", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "ポートフォリオを見る" }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("久米 蒼輝");
+});
+
+test("入口：Enter キーで Home へ", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/home$/);
+});
+
+test("共通ナビで各ページへ移動し、現在地が示される", async ({ page }) => {
+  await page.goto("/home");
+  for (const [name, path] of [
+    ["Works", "/works"],
+    ["Activities", "/activities"],
+    ["About", "/about"],
+    ["Articles", "/articles"],
+    ["History", "/history"],
+  ] as const) {
+    await page.getByRole("navigation", { name: "メイン" }).getByRole("link", { name }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(
+      page.getByRole("navigation", { name: "メイン" }).getByRole("link", { name }),
+    ).toHaveAttribute("aria-current", "page");
+  }
+  await page.getByRole("link", { name: "久米 蒼輝" }).first().click();
+  await expect(page).toHaveURL(/\/home$/);
+});
+
+test("Home → 作品詳細 → 戻る", async ({ page }) => {
+  await page.goto("/home");
+  await page.getByRole("link", { name: "Screact" }).first().click();
+  await expect(page).toHaveURL(/\/works\/screact$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Screact");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/home$/);
+});
+
+test("作品一覧 → 詳細 → 関連する活動 → パンくずで一覧へ", async ({ page }) => {
+  await page.goto("/works");
+  await page.getByRole("link", { name: "横川AI（劇中システム）" }).click();
+  await expect(page).toHaveURL(/\/works\/yokogawa-ai$/);
+  await page
+    .getByRole("region", { name: "関連" })
+    .getByRole("link", { name: "7号館からの脱出" })
+    .click();
+  await expect(page).toHaveURL(/\/activities\/escape-from-building-7$/);
+  await page.getByRole("navigation", { name: "パンくずリスト" }).getByRole("link").click();
+  await expect(page).toHaveURL(/\/activities$/);
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/works\/yokogawa-ai$/);
+});
+
+test("詳細の直接アクセスでは入口を経由しない", async ({ page }) => {
+  await page.goto("/activities/hackit-2026");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hackit 2026の企画・運営");
+  await expect(page.getByRole("navigation", { name: "メイン" })).toBeVisible();
+});
+
+test("About のアンカーへ直接移動できる", async ({ page }) => {
+  for (const id of ["awards", "skills", "academics", "links", "education"]) {
+    await page.goto(`/about#${id}`);
+    await expect(page.locator(`#${id}`)).toBeInViewport();
+  }
+});
+
+test("Manim の動画は詳細ページ内で再生できる（自動では読み込まない）", async ({ page }) => {
+  await page.goto("/works/manim-videos");
+  const videos = page.locator("video");
+  await expect(videos).toHaveCount(12);
+  await expect(videos.first()).toHaveAttribute("preload", "none");
+  const res = await page.request.head((await videos.first().getAttribute("src"))!);
+  expect(res.status()).toBe(200);
+});
+
+test("外部リンクは新しいタブで開く", async ({ page }) => {
+  await page.goto("/works/recooplay");
+  const link = page.getByRole("link", { name: /GitHub: jphacks\/kz_2613/ });
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", /noopener/);
+});

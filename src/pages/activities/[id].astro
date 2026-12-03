@@ -1,0 +1,20 @@
+---
+import type { GetStaticPaths } from "astro";
+import ItemDetail from "../../components/ItemDetail.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getActivities, type Activity } from "../../lib/content";
+
+export const getStaticPaths = (async () => {
+  const activities = await getActivities();
+  return activities.map((item) => ({ params: { id: item.id }, props: { item } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  item: Activity;
+}
+const { item } = Astro.props;
+---
+
+<BaseLayout title={item.data.title} description={item.data.summary} current="activities">
+  <ItemDetail item={item} />
+</BaseLayout>

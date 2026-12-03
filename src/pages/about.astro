@@ -1,0 +1,271 @@
+---
+import ExternalLink from "../components/ExternalLink.astro";
+import PageHeader from "../components/PageHeader.astro";
+import SectionHeading from "../components/SectionHeading.astro";
+import TagList from "../components/TagList.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import {
+  academics,
+  education,
+  likes,
+  profile,
+  qualifications,
+  skills,
+  socialLinks,
+} from "../data/profile";
+import { getAwards, hrefOf } from "../lib/content";
+import { formatPartialDate } from "../lib/dates";
+
+const awards = await getAwards();
+
+const toc = [
+  { id: "profile", label: "自己紹介" },
+  { id: "approach", label: "開発で大切にしていること" },
+  { id: "education", label: "学歴" },
+  { id: "awards", label: "受賞・発表" },
+  { id: "skills", label: "使ってきた技術" },
+  { id: "academics", label: "学修・資格" },
+  { id: "likes", label: "好きなもの" },
+  { id: "links", label: "リンク" },
+];
+---
+
+<BaseLayout
+  title="About"
+  description="久米 蒼輝のプロフィール。開発で大切にしていること、学歴、受賞・発表、技術、学修・資格。"
+  current="about"
+>
+  <div class="container">
+    <PageHeader title="About" subtitle="プロフィール">
+      <nav aria-label="このページの目次" class="toc">
+        <ul>
+          {toc.map((t) => (
+            <li>
+              <a href={`#${t.id}`}>{t.label}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </PageHeader>
+
+    <section class="section" aria-labelledby="profile">
+      <SectionHeading id="profile" title="自己紹介" />
+      <div class="prose">
+        <p>
+          {profile.name}（{profile.nameEn}）。金沢工業大学 工学部
+          情報工学科4年です。2027年4月から同大学大学院 工学研究科 情報工学専攻へ進学予定です。
+        </p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="approach">
+      <SectionHeading id="approach" title="開発で大切にしていること" />
+      <div class="prose">
+        <p>
+          既存のものに新しい体験を加える開発が好きです。映像に身体感覚を加える
+          <a href="/works/4dx-home">4DX@HOME</a>、普通の画面を指で操作する
+          <a href="/works/screact">Screact</a>、一人用ゲームを協力プレイにする
+          <a href="/works/recooplay">Re:Cooplay</a>
+          を作ってきました。最近は、手元にあるスマートフォンとPCだけで使えるようにすることにもこだわっています。
+        </p>
+        <p>
+          チーム開発では、まず何を実現したいのかを整理し、システム全体を設計して、実際に動く体験を作ることを大切にしています。仕様書やREADMEを書き、開発の意図や使い方が伝わるようにすることも好きです。
+        </p>
+        <p>
+          興味があれば、まず挑戦する。チームで成果を目指すときも、誰かが置いてけぼりにならないように考えています。
+        </p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="education">
+      <SectionHeading
+        id="education"
+        title="学歴"
+        links={[{ label: "これまでの歩み", href: "/history" }]}
+      />
+      <dl class="rows">
+        {education.map((e) => (
+          <div>
+            <dt>{e.period}</dt>
+            <dd>{e.school}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section class="section" aria-labelledby="awards">
+      <SectionHeading
+        id="awards"
+        title="受賞・発表"
+        links={[{ label: "時系列で見る", href: "/history?lane=award" }]}
+      />
+      <table class="awards">
+        <thead>
+          <tr>
+            <th scope="col">時期</th>
+            <th scope="col">実績</th>
+            <th scope="col">作品・活動</th>
+          </tr>
+        </thead>
+        <tbody>
+          {awards.map((a) => (
+            <tr>
+              <td class="date">{formatPartialDate(a.data.start).slice(0, 7)}</td>
+              <td>{a.data.award}</td>
+              <td>{a.item && <a href={hrefOf(a.item)}>{a.item.data.title}</a>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section" aria-labelledby="skills">
+      <SectionHeading
+        id="skills"
+        title="使ってきた技術"
+        links={[
+          { label: "作品を見る", href: "/works" },
+          { label: "活動を見る", href: "/activities" },
+        ]}
+      />
+      <dl class="rows">
+        {skills.map((s) => (
+          <div>
+            <dt>{s.category}</dt>
+            <dd>
+              <TagList items={s.items} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section class="section" aria-labelledby="academics">
+      <SectionHeading id="academics" title="学修・資格" />
+      <div class="prose">
+        <ul>
+          {academics.map((a) => (
+            <li>{a}</li>
+          ))}
+          <li>資格・検定：{qualifications.join("、")}。</li>
+        </ul>
+        <p>
+          <a href="/activities/teacher-education">教職課程・教育活動</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="likes">
+      <SectionHeading id="likes" title="好きなもの" />
+      <p>{likes}</p>
+    </section>
+
+    <section class="section" aria-labelledby="links">
+      <SectionHeading id="links" title="リンク" />
+      <ul class="social">
+        {socialLinks.map((l) => (
+          <li>
+            <ExternalLink href={l.url}>{l.label}</ExternalLink>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .toc ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+
+  .section {
+    margin-top: var(--space-8);
+  }
+
+  .rows {
+    display: grid;
+    border-top: var(--border);
+  }
+
+  .rows > div {
+    display: grid;
+    grid-template-columns: 12rem 1fr;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    border-bottom: var(--border);
+  }
+
+  .rows dt {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+  }
+
+  .rows dd {
+    margin: 0;
+  }
+
+  .awards {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .awards th {
+    text-align: left;
+    font-size: var(--text-sm);
+    font-weight: normal;
+    color: var(--color-muted);
+  }
+
+  .awards th,
+  .awards td {
+    padding: var(--space-3) var(--space-4) var(--space-3) 0;
+    border-bottom: var(--border);
+    vertical-align: top;
+  }
+
+  .awards .date {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  .social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (max-width: 40rem) {
+    .rows > div {
+      grid-template-columns: 1fr;
+      gap: var(--space-1);
+    }
+
+    /* 狭い画面では表を行ごとのブロックにする */
+    .awards thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+
+    .awards tr {
+      display: grid;
+      padding-block: var(--space-3);
+      border-bottom: var(--border);
+    }
+
+    .awards td {
+      padding: 0;
+      border: 0;
+    }
+  }
+</style>
