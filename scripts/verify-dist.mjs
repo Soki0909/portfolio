@@ -1,6 +1,7 @@
 // 公開ビルド（dist/）の安全検査。
 // 1. 公開してはいけない情報（保留原稿の ID、内部用語、メールアドレス等）が含まれていないか
-// 2. サイト内リンク（href="/..."）とページ内アンカーの参照先が存在するか
+// 2. 全ページに noindex（正式公開まで）
+// 3. サイト内リンク（href="/..."）とページ内アンカーの参照先が存在するか
 // 問題があれば一覧を出力して終了コード 1 で終わる。
 import { readFile, readdir, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
@@ -30,6 +31,8 @@ const FORBIDDEN = [
   "drive.google.com",
   "docs.google.com",
 ];
+/** 学籍番号の形式（英字1文字＋数字7桁）。URL や画像名に紛れ込むのを防ぐ */
+const STUDENT_ID = /\b[A-Za-z]\d{7}\b/g;
 const EMAIL = /[A-Za-z0-9._%+-]+@(?!2x\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const TEXT_EXT = /\.(html|css|js|mjs|json|txt|xml|svg|webmanifest)$|(^|[\/])_(redirects|headers)$/;
 
@@ -43,6 +46,10 @@ async function walk(dir) {
   return out;
 }
 
+/** src/data/site.ts の indexable と揃える（正式公開時に true にする） */
+const INDEXABLE = /indexable:\s*true/.test(
+  await readFile(new URL("../src/data/site.ts", import.meta.url), "utf8"),
+);
 const files = await walk(DIST);
 const rel = (p) => relative(DIST, p).split(sep).join("/");
 const problems = [];
@@ -65,9 +72,15 @@ for (const f of files) {
   for (const word of FORBIDDEN) {
     if (text.includes(word)) problems.push(`${rel(f)}: 公開禁止の文字列「${word}」`);
   }
+  for (const m of text.matchAll(STUDENT_ID))
+    problems.push(`${rel(f)}: 学籍番号らしき文字列「${m[0]}」`);
   for (const m of text.matchAll(EMAIL))
     problems.push(`${rel(f)}: メールアドレスらしき文字列「${m[0]}」`);
-  if (f.endsWith(".html")) htmlById.set(rel(f), text);
+  if (f.endsWith(".html")) {
+    htmlById.set(rel(f), text);
+    if (INDEXABLE === false && !/<meta name="robots" content="noindex/.test(text))
+      problems.push(`${rel(f)}: noindex がない`);
+  }
 }
 
 const idsOf = (html) => new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));

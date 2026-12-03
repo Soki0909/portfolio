@@ -1,7 +1,7 @@
 # 0007 Cloudflare Workers Builds の初回設定と Access による保護
 
 - 日付：2026-12-03
-- 状態：採用
+- 状態：採用（Access による保護は ADR 0008 で解除）
 
 ## 判断
 
