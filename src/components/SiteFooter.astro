@@ -1,0 +1,58 @@
+---
+import { socialLinks } from "../data/profile";
+import { nav, site } from "../data/site";
+import ExternalLink from "./ExternalLink.astro";
+---
+
+<footer class="site-footer">
+  <div class="container inner">
+    <nav aria-label="フッター">
+      <ul>
+        <li>
+          <a href="/home">Home</a>
+        </li>
+        {nav.map((item) => (
+          <li>
+            <a href={item.href}>{item.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <ul class="social">
+      {socialLinks.map((l) => (
+        <li>
+          <ExternalLink href={l.url}>{l.label}</ExternalLink>
+        </li>
+      ))}
+    </ul>
+    <p class="copyright">
+      <small>© {site.name}</small>
+    </p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: var(--space-9);
+    border-top: var(--border);
+    font-size: var(--text-sm);
+  }
+
+  .inner {
+    display: grid;
+    gap: var(--space-4);
+    padding-block: var(--space-6);
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .copyright {
+    color: var(--color-muted);
+  }
+</style>

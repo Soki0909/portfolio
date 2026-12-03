@@ -1,0 +1,29 @@
+---
+import PageHeader from "../components/PageHeader.astro";
+import SectionHeading from "../components/SectionHeading.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { laneLabel } from "../data/lanes";
+import { getHistory } from "../lib/content";
+
+const history = await getHistory();
+---
+
+<BaseLayout title="History" description="久米 蒼輝のこれまでの歩み。" current="history">
+  <div class="container">
+    <PageHeader title="History" subtitle="これまでの歩み" />
+    {history.years.map((y) => (
+      <section aria-labelledby={`y${y}`}>
+        <SectionHeading id={`y${y}`} title={String(y)} />
+        <ol>
+          {history.entries
+            .filter((e) => e.year === y)
+            .map((e) => (
+              <li>
+                {e.dateText} {laneLabel(e.lane)} <a href={e.href}>{e.title}</a>
+              </li>
+            ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+</BaseLayout>

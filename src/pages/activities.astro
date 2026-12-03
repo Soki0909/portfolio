@@ -1,0 +1,70 @@
+---
+import ItemCard from "../components/ItemCard.astro";
+import PageHeader from "../components/PageHeader.astro";
+import SectionHeading from "../components/SectionHeading.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { ACTIVITY_GROUPS, getActivities } from "../lib/content";
+
+const activities = await getActivities();
+const groups = ACTIVITY_GROUPS.map((g) => ({
+  ...g,
+  items: activities.filter((a) => a.data.group === g.key),
+}));
+---
+
+<BaseLayout
+  title="Activities"
+  description="久米 蒼輝の活動一覧。ハッカソンや技術イベントの企画・運営、学生プロジェクト。"
+  current="activities"
+>
+  <div class="container">
+    <PageHeader title="Activities" subtitle="活動">
+      <p class="sub-links">
+        <a href="/history?lane=org">
+          時系列で見る <span aria-hidden="true">→</span>
+        </a>
+        <a href="/works">
+          作品を見る <span aria-hidden="true">→</span>
+        </a>
+      </p>
+    </PageHeader>
+
+    {groups.map((g) => (
+      <section aria-labelledby={g.key} class="section">
+        <SectionHeading id={g.key} title={g.label} />
+        <div class="rows">
+          {g.items.map((item) => (
+            <ItemCard item={item} />
+          ))}
+        </div>
+        {g.key === "other" && (
+          <p class="note">
+            <a href="/about#academics">学修・資格について</a>
+          </p>
+        )}
+      </section>
+    ))}
+  </div>
+</BaseLayout>
+
+<style>
+  .sub-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    font-size: var(--text-sm);
+  }
+
+  .section {
+    margin-top: var(--space-8);
+  }
+
+  .rows {
+    margin-top: calc(var(--space-5) * -1);
+  }
+
+  .note {
+    margin-top: var(--space-4);
+    font-size: var(--text-sm);
+  }
+</style>

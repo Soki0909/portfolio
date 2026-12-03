@@ -1,0 +1,121 @@
+---
+import ExternalLink from "../components/ExternalLink.astro";
+import PageHeader from "../components/PageHeader.astro";
+import SectionHeading from "../components/SectionHeading.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { socialLinks } from "../data/profile";
+import { getArticles, getTargetMap } from "../lib/content";
+import { formatPartialDate, yearOf } from "../lib/dates";
+
+const all = await getArticles();
+const targets = await getTargetMap();
+const articles = all.filter((a) => a.data.kind === "article");
+const years = [...new Set(articles.map((a) => yearOf(a.data.date)))];
+const presentations = all.filter((a) => a.data.kind === "presentation");
+const platforms = socialLinks.filter((l) => l.label === "note" || l.label === "Mathlog");
+---
+
+<BaseLayout title="Articles" description="久米 蒼輝の記事と発表。" current="articles">
+  <div class="container">
+    <PageHeader title="Articles" subtitle="記事・発表">
+      <ul class="platforms">
+        {platforms.map((l) => (
+          <li>
+            <ExternalLink href={l.url}>{l.label}</ExternalLink>
+          </li>
+        ))}
+      </ul>
+    </PageHeader>
+
+    {years.map((y) => (
+      <section class="section" aria-labelledby={`y${y}`}>
+        <SectionHeading id={`y${y}`} title={String(y)} />
+        <ul class="list">
+          {articles
+            .filter((a) => yearOf(a.data.date) === y)
+            .map((a) => (
+              <li>
+                <ExternalLink href={a.data.url} class="title">
+                  {a.data.title}
+                </ExternalLink>
+                <p class="meta">
+                  {formatPartialDate(a.data.date)}・{a.data.venue}
+                </p>
+                {a.data.related.map((r) => {
+                  const t = targets.get(r);
+                  return (
+                    t && (
+                      <p class="related">
+                        関連作品：<a href={t.href}>{t.title}</a>
+                      </p>
+                    )
+                  );
+                })}
+              </li>
+            ))}
+        </ul>
+      </section>
+    ))}
+
+    <section class="section" aria-labelledby="presentations">
+      <SectionHeading id="presentations" title="発表" />
+      <ul class="list">
+        {presentations.map((a) => (
+          <li>
+            <ExternalLink href={a.data.url} class="title">
+              {a.data.title}
+            </ExternalLink>
+            <p class="meta">
+              {formatPartialDate(a.data.date)}・{a.data.venue}
+              {a.data.note && `・${a.data.note}`}
+            </p>
+            {a.data.related.map((r) => {
+              const t = targets.get(r);
+              return (
+                t && (
+                  <p class="related">
+                    関連作品：<a href={t.href}>{t.title}</a>
+                  </p>
+                )
+              );
+            })}
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .platforms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+
+  .section {
+    margin-top: var(--space-8);
+  }
+
+  .list {
+    display: grid;
+    gap: var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  .list :global(.title) {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+  }
+
+  .meta,
+  .related {
+    margin-top: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+</style>
