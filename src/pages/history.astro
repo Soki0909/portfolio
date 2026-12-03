@@ -1,29 +1,533 @@
 ---
+/**
+ * History：作品・活動の期間と出来事を時系列で横断する。
+ * - 期間チャート（年軸）と、年ごとの年表を同じデータから描く
+ * - 絞り込み・関連項目の強調・?focus= は src/scripts/history.ts（JS なしでも全項目を閲覧できる）
+ */
 import PageHeader from "../components/PageHeader.astro";
 import SectionHeading from "../components/SectionHeading.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { laneLabel } from "../data/lanes";
+import { LANES, laneLabel } from "../data/lanes";
 import { getHistory } from "../lib/content";
 
 const history = await getHistory();
+const { chart } = history;
+
+const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
+const yearTicks = Array.from(
+  { length: chart.endYear - chart.startYear + 1 },
+  (_, i) => chart.startYear + i,
+);
+const yearSpan = chart.endYear - chart.startYear + 1;
+
+const chartLanes = LANES.map((lane) => ({
+  ...lane,
+  bars: chart.bars.filter((b) => b.lane === lane.key),
+  marks: chart.marks.filter((m) => m.lane === lane.key),
+})).filter((l) => l.bars.length > 0 || l.marks.length > 0);
+
+const laneCounts = Object.fromEntries(
+  LANES.map((l) => [l.key, history.entries.filter((e) => e.lane === l.key).length]),
+);
 ---
 
-<BaseLayout title="History" description="久米 蒼輝のこれまでの歩み。" current="history">
+<BaseLayout
+  title="History"
+  description="久米 蒼輝のこれまでの歩み。作品と活動の期間、受賞や公開などの出来事を時系列で。"
+  current="history"
+>
   <div class="container">
-    <PageHeader title="History" subtitle="これまでの歩み" />
+    <PageHeader title="History" subtitle="これまでの歩み">
+      <nav aria-label="年へ移動" class="years">
+        <ul>
+          {history.years.map((y) => (
+            <li>
+              <a href={`#y${y}`}>{y}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </PageHeader>
+
+    <form class="filters" data-history-filters hidden>
+      <fieldset>
+        <legend>分類で絞り込む</legend>
+        <div class="options">
+          {LANES.map((l) => (
+            <label>
+              <input type="checkbox" name="lane" value={l.key} checked />
+              {l.label}
+              <span class="count">{laneCounts[l.key]}</span>
+            </label>
+          ))}
+        </div>
+        <p class="actions">
+          <button type="button" data-history-reset>
+            すべて表示
+          </button>
+          <span class="status" role="status" aria-live="polite" data-history-status></span>
+        </p>
+      </fieldset>
+    </form>
+
+    <p class="focus-banner" data-history-focus hidden>
+      <span data-history-focus-text></span>
+      <button type="button" data-history-focus-clear>
+        強調を解除
+      </button>
+    </p>
+
+    <details class="chart-wrap" open data-history-chart>
+      <summary>期間チャート</summary>
+      <div class="chart-scroll" tabindex="0" aria-label="期間チャート（横にスクロールできます）">
+        <div class="chart" style={`--years: ${yearSpan}`}>
+          <div class="axis" aria-hidden="true">
+            <span class="axis-label"></span>
+            <div class="track">
+              {yearTicks.map((y) => (
+                <span class="tick" style={`left: ${pct((y - chart.startYear) / yearSpan)}`}>
+                  {y}
+                </span>
+              ))}
+            </div>
+          </div>
+          {chartLanes.map((lane) => (
+            <div class="lane" data-lane={lane.key} role="group" aria-label={lane.label}>
+              <p class="lane-name">{lane.label}</p>
+              {lane.bars.map((b) => (
+                <div class="row" data-lane={b.lane} data-ref={b.ref} data-key={b.key}>
+                  <a class="row-label" href={b.href}>
+                    {b.title}
+                  </a>
+                  <div class="track">
+                    <a
+                      class:list={[
+                        "bar",
+                        b.approximate && "is-approx",
+                        b.ongoing && "is-ongoing",
+                        b.clippedStart && "is-clipped",
+                      ]}
+                      href={b.href}
+                      style={`left: ${pct(b.left)}; width: max(${pct(b.width)}, 4px)`}
+                      title={`${b.title}（${b.label}）`}
+                      tabindex="-1"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
+              ))}
+              {lane.marks.length > 0 && (
+                <div class="row marks" data-lane={lane.key}>
+                  <span class="row-label muted">出来事</span>
+                  <div class="track">
+                    {lane.marks.map((m) => (
+                      <span
+                        class:list={["mark", m.width > 0 && "is-range", m.planned && "is-planned"]}
+                        style={`left: ${pct(m.left)}; width: ${m.width > 0 ? pct(m.width) : "auto"}`}
+                        title={`${m.dateText} ${m.title}`}
+                        data-ref={m.ref}
+                        data-key={m.key}
+                        aria-hidden="true"
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+          <div class="today" style={`--today: ${chart.todayLeft}`} aria-hidden="true">
+            <span>現在</span>
+          </div>
+        </div>
+      </div>
+      <p class="legend">
+        棒は取り組んだ期間、点は出来事。破線の端は時期が学期単位などの目安、右端の▸は継続中。
+      </p>
+    </details>
+
     {history.years.map((y) => (
-      <section aria-labelledby={`y${y}`}>
+      <section class="year" aria-labelledby={`y${y}`} data-year={y}>
         <SectionHeading id={`y${y}`} title={String(y)} />
-        <ol>
+        <ol class="entries">
           {history.entries
             .filter((e) => e.year === y)
             .map((e) => (
-              <li>
-                {e.dateText} {laneLabel(e.lane)} <a href={e.href}>{e.title}</a>
+              <li
+                class:list={["entry", `is-${e.kind}`, e.planned && "is-planned"]}
+                data-lane={e.lane}
+                data-ref={e.ref}
+                data-key={e.key}
+              >
+                <span class="date">{e.dateText}</span>
+                <span class="lane-tag">
+                  {e.kind === "period" ? "期間" : "出来事"}・{laneLabel(e.lane)}
+                </span>
+                <span class="what">
+                  {e.kind === "period" ? (
+                    <a href={e.href}>{e.title}</a>
+                  ) : (
+                    <>
+                      {e.title}
+                      {e.planned && "（予定）"}
+                      <span class="target">
+                        {" — "}
+                        <a href={e.href}>{e.targetTitle}</a>
+                      </span>
+                    </>
+                  )}
+                </span>
               </li>
             ))}
         </ol>
       </section>
     ))}
+    <p class="empty" data-history-empty hidden>
+      該当する項目はありません。
+    </p>
   </div>
 </BaseLayout>
+
+<script>
+  import { initHistory } from "../scripts/history";
+  initHistory();
+</script>
+
+<style>
+  .years ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+
+  /* 絞り込み */
+  .filters fieldset {
+    margin: 0;
+    padding: var(--space-4);
+    border: var(--border);
+  }
+
+  .filters legend {
+    padding-inline: var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+  }
+
+  .options label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+
+  .options input {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0;
+    accent-color: var(--color-fg);
+  }
+
+  .count {
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    margin-top: var(--space-3);
+  }
+
+  button {
+    min-height: 2.75rem;
+    padding: var(--space-1) var(--space-4);
+    border: var(--border-strong);
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: var(--color-surface);
+  }
+
+  .status {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+
+  .focus-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-highlight);
+  }
+
+  .focus-banner[hidden] {
+    display: none;
+  }
+
+  /* 期間チャート */
+  .chart-wrap {
+    margin-top: var(--space-6);
+  }
+
+  .chart-wrap summary {
+    cursor: pointer;
+    font-weight: var(--weight-bold);
+    padding-block: var(--space-2);
+  }
+
+  .chart-scroll {
+    overflow-x: auto;
+    border: var(--border);
+    margin-top: var(--space-2);
+    overscroll-behavior-x: contain;
+  }
+
+  .chart {
+    --label-width: 13rem;
+    position: relative;
+    min-width: 46rem;
+    padding: var(--space-3) var(--space-4) var(--space-4) 0;
+    font-size: var(--text-xs);
+  }
+
+  .axis,
+  .row {
+    display: grid;
+    grid-template-columns: var(--label-width) 1fr;
+    align-items: center;
+  }
+
+  .axis {
+    position: sticky;
+    top: 0;
+    height: 1.5rem;
+  }
+
+  .axis-label,
+  .row-label,
+  .lane-name {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    padding-inline: var(--space-3);
+    background: var(--color-bg);
+  }
+
+  .track {
+    position: relative;
+    height: 100%;
+    min-height: 1.5rem;
+    /* 年の区切り線 */
+    background-image: linear-gradient(to right, var(--color-line) 1px, transparent 1px);
+    background-size: calc(100% / var(--years)) 100%;
+  }
+
+  .tick {
+    position: absolute;
+    top: 0;
+    padding-left: var(--space-1);
+    font-family: var(--font-mono);
+    color: var(--color-muted);
+  }
+
+  .lane {
+    margin-top: var(--space-3);
+  }
+
+  .lane-name {
+    font-weight: var(--weight-bold);
+    padding-block: var(--space-1);
+  }
+
+  .row-label {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    line-height: 1.5rem;
+    text-decoration: none;
+  }
+
+  a.row-label:hover {
+    text-decoration: underline;
+  }
+
+  .muted {
+    color: var(--color-muted);
+  }
+
+  .bar {
+    position: absolute;
+    top: 0.35rem;
+    height: 0.8rem;
+    background: var(--color-fg);
+  }
+
+  .bar.is-approx {
+    background: repeating-linear-gradient(90deg, var(--color-fg) 0 6px, var(--color-muted) 6px 8px);
+  }
+
+  .bar.is-ongoing::after {
+    content: "▸";
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    padding-left: 2px;
+    line-height: 1;
+  }
+
+  .bar.is-clipped::before {
+    content: "◂";
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    line-height: 1;
+  }
+
+  .mark {
+    position: absolute;
+    top: 0.45rem;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-left: -0.3rem;
+    border-radius: 50%;
+    background: var(--color-fg);
+  }
+
+  .mark.is-range {
+    margin-left: 0;
+    min-width: 0.6rem;
+    border-radius: 0.3rem;
+  }
+
+  .mark.is-planned {
+    background: var(--color-bg);
+    border: 1px solid var(--color-fg);
+  }
+
+  .today {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--label-width) + (100% - var(--label-width) - var(--space-4)) * var(--today));
+    border-left: 1px dashed var(--color-fg);
+    pointer-events: none;
+  }
+
+  .today span {
+    position: absolute;
+    bottom: 0;
+    left: 2px;
+    white-space: nowrap;
+    color: var(--color-muted);
+    background: var(--color-bg);
+  }
+
+  .legend {
+    margin-top: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+  }
+
+  /* 年表 */
+  .year {
+    margin-top: var(--space-8);
+  }
+
+  .entries {
+    display: grid;
+    padding: 0;
+    list-style: none;
+    margin-top: calc(var(--space-5) * -1);
+  }
+
+  .entry {
+    display: grid;
+    grid-template-columns: 10rem 9rem 1fr;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    border-bottom: var(--border);
+  }
+
+  .date {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lane-tag {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+
+  .is-period .what a {
+    font-weight: var(--weight-bold);
+  }
+
+  .is-planned {
+    color: var(--color-muted);
+  }
+
+  .empty {
+    margin-top: var(--space-6);
+  }
+
+  /* 関連項目の強調（ホバー・フォーカス・?focus=） */
+  .is-related,
+  .is-focused {
+    background: var(--color-highlight);
+  }
+
+  .row.is-related .bar,
+  .row.is-focused .bar {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 2px;
+  }
+
+  .mark.is-related,
+  .mark.is-focused {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 2px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  @media (max-width: 40rem) {
+    .chart {
+      --label-width: 8.5rem;
+    }
+
+    .entry {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+
+    .lane-tag {
+      order: -1;
+      font-size: var(--text-xs);
+    }
+  }
+</style>
