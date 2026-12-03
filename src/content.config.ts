@@ -1,0 +1,108 @@
+import { defineCollection } from "astro:content";
+import { file, glob } from "astro/loaders";
+import { z } from "astro/zod";
+import { LANE_KEYS } from "./data/lanes";
+
+/** "2026"、"2026-08"、"2026-08-22" のいずれか */
+const partialDate = z.string().regex(/^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/, {
+  message: "日付は YYYY、YYYY-MM、YYYY-MM-DD のいずれか",
+});
+
+/** 作品・活動から History の期間を作るための情報。表示には label を使う。 */
+const period = z.object({
+  /** 表示用の文言（例：2026年8月〜） */
+  label: z.string(),
+  start: partialDate,
+  /** null は継続中 */
+  end: partialDate.nullable(),
+  /** start / end が表示用の文言より粗い・推定である（学期など）。History で端をぼかして示す */
+  approximate: z.boolean().default(false),
+});
+
+const link = z.object({
+  label: z.string(),
+  url: z.url(),
+});
+
+/** "works/{id}" または "activities/{id}" */
+const itemRef = z.string().regex(/^(works|activities)\/[a-z0-9-]+$/);
+
+const itemBase = z.object({
+  title: z.string(),
+  /** 一覧と詳細の冒頭に出す一文 */
+  summary: z.string(),
+  /** 同じグループ内の並び順（小さいほど先） */
+  order: z.number().int(),
+  period,
+  /** 一覧で期間の横に出す一行の成果 */
+  highlight: z.string().optional(),
+  /** 詳細の「成果」 */
+  achievements: z.string().optional(),
+  /** 詳細の「役割」 */
+  role: z.string().optional(),
+  tech: z.array(z.string()).default([]),
+  links: z.array(link).default([]),
+  related: z.array(itemRef).default([]),
+  /** 作品・活動以外のサイト内参照（例：About の学修・資格） */
+  seeAlso: z.array(z.object({ label: z.string(), href: z.string().startsWith("/") })).default([]),
+  /** History 上の表示。省略時は title とコレクションの既定レーン */
+  history: z
+    .object({
+      title: z.string().optional(),
+      lane: z.enum(LANE_KEYS).optional(),
+    })
+    .default({}),
+});
+
+const works = defineCollection({
+  loader: glob({ pattern: "*.md", base: "./src/content/works" }),
+  schema: itemBase.extend({
+    group: z.enum(["featured", "team", "solo", "creative", "learning"]),
+    videos: z.array(z.object({ title: z.string(), src: z.string().startsWith("/") })).default([]),
+  }),
+});
+
+const activities = defineCollection({
+  loader: glob({ pattern: "*.md", base: "./src/content/activities" }),
+  schema: itemBase.extend({
+    group: z.enum(["community", "other"]),
+    /** Home の「主な活動」に出す順（省略時は出さない） */
+    homeOrder: z.number().int().optional(),
+  }),
+});
+
+/** History の出来事。受賞・発表は About の表にも使う。 */
+const events = defineCollection({
+  loader: file("./src/content/events.yaml"),
+  schema: z.object({
+    start: partialDate,
+    end: partialDate.optional(),
+    /** 日付の表示を上書きする（例：2024年夏まで） */
+    dateLabel: z.string().optional(),
+    lane: z.enum(LANE_KEYS),
+    /** History での見出し */
+    title: z.string(),
+    /** 関連する作品・活動 */
+    ref: itemRef.optional(),
+    /** 作品・活動以外の参照先（例：/about#academics） */
+    href: z.string().startsWith("/").optional(),
+    /** About の「受賞・発表」に載せる場合の正式な表記 */
+    award: z.string().optional(),
+    planned: z.boolean().default(false),
+  }),
+});
+
+const articles = defineCollection({
+  loader: file("./src/content/articles.yaml"),
+  schema: z.object({
+    kind: z.enum(["article", "presentation"]),
+    title: z.string(),
+    date: partialDate,
+    venue: z.string(),
+    note: z.string().optional(),
+    url: z.url(),
+    related: z.array(itemRef).default([]),
+  }),
+});
+
+export const collections = { works, activities, events, articles };
