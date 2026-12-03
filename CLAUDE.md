@@ -90,7 +90,7 @@ pnpm format         # 整形
 ## 現在の状態（2026-12-03）
 
 - 白黒ワイヤーフレーム版が完成（Issue #1）。全 33 ページ、History の絞り込み・強調、旧 URL の転送。
-- 配信：https://portfolio.9me.workers.dev （Cloudflare Access で保護、main へのマージで自動デプロイ。ADR 0007）。
+- 配信：https://portfolio.9me.workers.dev （認証なしで公開・noindex、main へのマージで自動デプロイ。ADR 0007・0008）。main に入れたものはすぐ公開されるので、公開してよい内容だけをマージする。
 - 未着手：ビジュアル・インタラクション（#19）、公開前の確認（#20）。
 
 ## 参照資料（Google Drive、非公開）
