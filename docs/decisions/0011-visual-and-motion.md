@@ -1,6 +1,6 @@
 # 0011 ビジュアル・インタラクション・モーションの統合設計
 
-- 状態：提案（本人の確認待ち、ブランチ `design/integrated-visual`）
+- 状態：提案（本人の確認待ち、ブランチ `design/integrated-visual`）。一部を 0012 で置換
 - 関連：#19（子 #47〜#58）、`docs/design/worklog.md`
 
 ## 背景

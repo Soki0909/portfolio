@@ -47,7 +47,7 @@ src/
   components/         共通部品（PageHeader / SectionHeading / ItemCard / ItemDetail など）
   layouts/            BaseLayout（head・ヘッダー・フッター）
   pages/              ルーティング（index=入口、home、works、activities、about、articles、history、404）
-  scripts/            クライアント JS：site.ts（出現・ロゴ・眼鏡・マス）、entrance.ts（入口）、
+  scripts/            クライアント JS：site.ts（出現・ロゴと眼鏡の組み上がり・見出し）、entrance.ts（入口）、
                       transitions.inline.js（ページ間遷移。head に直接埋め込む）、history.ts（History）
   styles/             tokens.css（デザイントークン）、global.css
 integrations/         ビルド後に dist/_redirects を生成
@@ -61,12 +61,13 @@ docs/decisions/       ADR
 
 - 色・文字・余白は `src/styles/tokens.css` を差し替える。
 - 見出しの遊び心は `PageHeader` / `SectionHeading` に集約して加える（全ページの h1/h2 がここを通る）。キャラクター等は装飾として `aria-hidden` のインライン SVG + CSS。
-- 入口の演出は `src/pages/index.astro` の枠内に加える。ワンタップ / Enter で `/home` へ進む挙動と、直接アクセスで入口を強制しないことは維持する。
-- 作品カードの反応は `ItemCard`、History の表現は `history.astro` と `scripts/history.ts`。
-- 画像は `Placeholder` を実画像に置き換える（`site.showImagePlaceholders` で枠を一括非表示）。
+- 入口の演出は `src/pages/index.astro` の枠内に加える。画面のどこを押しても / Enter で `/home` へ進む挙動（JS なしでも押せる）と、直接アクセスで入口を強制しないことは維持する。ロゴがヘッダーへ移る動きは View Transitions の `entrance` 型と共有名 `kume-logo`（`global.css`、`transitions.inline.js`）。
+- 作品カードの反応は `ItemCard`。ホバーの表現は `@media (hover: hover)` の中に書き、タッチでは押した跡を残さない。
+- History は縦の時間軸（期間はレール、出来事は点）。行とレールの組み立ては `src/lib/history.ts`、表示は `history.astro`、絞り込みは `scripts/history.ts`。
+- 作品・活動の画像は `src/assets/items/<ref>/NN.webp` に置き、`src/data/media.json` に代替テキストと出典を書く（`ItemCover`・`ItemDetail` が読む）。画像のない作品は一覧で作品名の組版、詳細では画像を出さない。
 - 動きは transform / opacity 中心、`prefers-reduced-motion` を尊重し、情報の順序と配置は変えない。
 - 動きの時間とイージングは `tokens.css` の `--dur-*` / `--ease-*` だけを使う。弾み（オーバーシュート）は使わない。
-- 装飾の部品（棒・四分円環・L 字など）は `src/lib/modules.ts` と `src/lib/kume.ts`。カバーは `Cover`、眼鏡は `Glasses`。
+- ロゴは `Logo`（正方形グリッドの字形）、眼鏡は `Glasses`。意味のない幾何学装飾は置かない。セクション見出しは通し番号（CSS カウンター）。
 
 ## コマンド
 
@@ -103,7 +104,7 @@ pnpm format         # 整形
 - 掲載内容と分類の見直し（#43、ADR 0010）：受賞名を主催者の表記に統一、「開発の歩み」と状態（現在）、関連の基準、4D@HOME Android の統合、授業での制作の分類、History の点のタップ表示。
 - 配信：https://portfolio.9me.workers.dev （認証なしで公開・noindex、main へのマージで自動デプロイ。ADR 0007・0008）。main に入れたものはすぐ公開されるので、公開してよい内容だけをマージする。
 - 本人確認の反映（#45）：THE HACK キックオフ 7/5、4DX@HOME は 2026年3月から保守・運用、Hack Day の賞名は「HackDay Audience Award」、CNN の演習と音響ミックスは掲載しない、Screact のリポジトリは非公開のため載せない。
-- ビジュアル・インタラクション（#19）：ブランチ `design/integrated-visual` で実装済み・本人確認待ち（ADR 0011、`docs/design/worklog.md`）。本人の承認前に main へマージしない。
+- ビジュアル・インタラクション（#19）：ブランチ `design/integrated-visual`。初版の評価を受けて第2版（#60、子 #61〜#69）に作り直し、本人確認待ち（ADR 0011・0012、`docs/design/worklog.md`）。本人の承認前に main へマージしない。
 - 未着手：公開前の確認（#20）。
 
 ## 参照資料（Google Drive、非公開）
