@@ -102,3 +102,29 @@ test("外部リンクは新しいタブで開く", async ({ page }) => {
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", /noopener/);
 });
+
+test("タッチで押して戻っても、行の背景やリンクの反応が残らない", async ({ page }) => {
+  test.skip(!test.info().project.use.hasTouch, "タッチ端末だけの確認");
+  await page.goto("/works");
+  const row = page.locator(".card.row").first();
+  await row.scrollIntoViewIfNeeded();
+  const box = await row.boundingBox();
+  if (!box) throw new Error("行が見つからない");
+  await page.touchscreen.tap(box.x + 8, box.y + 8);
+  await page.waitForURL(/\/works\/.+/);
+  await page.goBack();
+  await page.waitForURL(/\/works$/);
+  await page.waitForTimeout(800);
+  const state = await page
+    .locator(".card.row")
+    .first()
+    .evaluate((el) => ({
+      hover: matchMedia("(hover: hover)").matches,
+      background: getComputedStyle(el, "::before").transform,
+      underline: getComputedStyle(el.querySelector(".title-text")!).backgroundSize,
+    }));
+  expect(state.hover).toBe(false);
+  expect(state.background).not.toBe("none");
+  expect(state.background).not.toBe("matrix(1, 0, 0, 1, 0, 0)");
+  expect(state.underline.startsWith("0")).toBe(true);
+});

@@ -85,8 +85,10 @@ const { current } = Astro.props;
     transition: color var(--dur-hover) var(--ease-out);
   }
 
-  .brand:hover .brand-name {
-    color: var(--color-fg);
+  @media (hover: hover) {
+    .brand:hover .brand-name {
+      color: var(--color-fg);
+    }
   }
 
   ul {
@@ -111,7 +113,12 @@ const { current } = Astro.props;
     transition: color var(--dur-hover) var(--ease-out);
   }
 
-  nav a:hover,
+  @media (hover: hover) {
+    nav a:hover {
+      color: var(--color-fg);
+    }
+  }
+
   nav a[aria-current="page"] {
     color: var(--color-fg);
   }
@@ -130,7 +137,14 @@ const { current } = Astro.props;
       rotate var(--dur-state) var(--ease-turn);
   }
 
-  nav a:hover .mark,
+  @media (hover: hover) {
+    nav a:hover .mark {
+      opacity: 1;
+      scale: 1;
+      rotate: 0deg;
+    }
+  }
+
   nav a:focus-visible .mark {
     opacity: 1;
     scale: 1;

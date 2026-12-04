@@ -14,6 +14,7 @@ html {
   text-size-adjust: 100%;
   background: var(--color-bg);
   scrollbar-gutter: stable;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -83,14 +84,19 @@ a {
     text-decoration-color var(--dur-hover) var(--ease-out);
 }
 
-a:hover {
-  background-size: 100% var(--line-bold);
-  text-decoration-color: transparent;
+@media (hover: hover) {
+  a:hover {
+    background-size: 100% var(--line-bold);
+    text-decoration-color: transparent;
+  }
 }
 
-a:active {
-  opacity: 0.6;
-  transition-duration: var(--dur-press);
+/* 押した瞬間の反応はポインターのある環境だけ（タッチでは押した跡を残さない） */
+@media (hover: hover) {
+  a:active {
+    opacity: 0.6;
+    transition-duration: var(--dur-press);
+  }
 }
 
 :focus-visible {

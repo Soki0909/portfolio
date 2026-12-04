@@ -269,8 +269,10 @@ const slug = refOf(item).replace("/", "-");
     object-fit: contain;
   }
 
-  .gallery-link:hover :global(img) {
-    scale: 1.03;
+  @media (hover: hover) {
+    .gallery-link:hover :global(img) {
+      scale: 1.03;
+    }
   }
 
   .gallery figcaption,
@@ -352,8 +354,10 @@ const slug = refOf(item).replace("/", "-");
     font-size: var(--text-sm);
   }
 
-  .actions :global(.button:hover) {
-    background: var(--color-surface);
+  @media (hover: hover) {
+    .actions :global(.button:hover) {
+      background: var(--color-surface);
+    }
   }
 
   .actions :global(.button.primary) {

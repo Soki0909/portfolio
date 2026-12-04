@@ -117,7 +117,12 @@ const hasMedia = mediaOf(ref) !== undefined;
     transition: background-size var(--dur-state) var(--ease-out);
   }
 
-  .card:hover .title-text,
+  @media (hover: hover) {
+    .card:hover .title-text {
+      background-size: 100% var(--line-bold);
+    }
+  }
+
   .title a:focus-visible .title-text {
     background-size: 100% var(--line-bold);
   }
@@ -136,7 +141,13 @@ const hasMedia = mediaOf(ref) !== undefined;
       translate var(--dur-state) var(--ease-out);
   }
 
-  .card:hover .arrow,
+  @media (hover: hover) {
+    .card:hover .arrow {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
   .title a:focus-visible .arrow {
     opacity: 1;
     translate: 0 0;
@@ -239,8 +250,10 @@ const hasMedia = mediaOf(ref) !== undefined;
     transition: transform var(--dur-state) var(--ease-out);
   }
 
-  .row:hover::before {
-    transform: scaleX(1);
+  @media (hover: hover) {
+    .row:hover::before {
+      transform: scaleX(1);
+    }
   }
 
   .row .title {

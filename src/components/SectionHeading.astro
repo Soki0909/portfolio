@@ -93,8 +93,10 @@ const { id, title, links = [] } = Astro.props;
     transition: translate var(--dur-state) var(--ease-out);
   }
 
-  .links a:hover .arrow {
-    translate: 0.2em 0;
+  @media (hover: hover) {
+    .links a:hover .arrow {
+      translate: 0.2em 0;
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {

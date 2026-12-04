@@ -278,9 +278,11 @@ const gapHeight = (months: number) => Math.min(6 + months * 5, 64);
     rotate: 0deg;
   }
 
-  .options label:hover input:not(:checked)::after {
-    scale: 0.4;
-    rotate: 0deg;
+  @media (hover: hover) {
+    .options label:hover input:not(:checked)::after {
+      scale: 0.4;
+      rotate: 0deg;
+    }
   }
 
   .count {
@@ -313,12 +315,16 @@ const gapHeight = (months: number) => Math.min(6 + months * 5, 64);
       color var(--dur-hover) var(--ease-out);
   }
 
-  button:hover {
-    background: var(--color-surface);
+  @media (hover: hover) {
+    button:hover {
+      background: var(--color-surface);
+    }
   }
 
-  button:active {
-    scale: 0.97;
+  @media (hover: hover) {
+    button:active {
+      scale: 0.97;
+    }
   }
 
   .status {
