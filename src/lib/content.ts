@@ -183,7 +183,6 @@ export async function getHistory(today: Date = new Date()): Promise<HistoryData>
   }));
   return buildHistory(periods, await Promise.all(events.map(toEventInput)), {
     today: toIsoDay(today),
-    chartStartYear: 2023,
   });
 }
 

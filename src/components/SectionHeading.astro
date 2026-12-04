@@ -1,8 +1,7 @@
 ---
 /**
  * セクションの見出し（h2）と、一覧などへの導線。
- * 見出しの前にロゴと同じ部品（四分円環）を置く。画面に入ると回りながら現れ、下の線が左から引かれる。
- * 見出しの行にポインターが乗ると、部品が 90° 回る。
+ * 見出しの前にページ内の通し番号（01, 02…）を等幅で置く。画面に入ると下の線が左から引かれる。
  */
 interface Props {
   id?: string | undefined;
@@ -14,7 +13,7 @@ const { id, title, links = [] } = Astro.props;
 
 <div class="section-heading" data-reveal>
   <h2 id={id}>
-    <span class="glyph" aria-hidden="true"></span>
+    <span class="index" aria-hidden="true"></span>
     {title}
   </h2>
   {links.length > 0 && (
@@ -63,19 +62,23 @@ const { id, title, links = [] } = Astro.props;
     scroll-margin-top: calc(var(--u) * 10);
   }
 
-  .glyph {
-    flex: none;
-    width: 0.66em;
-    height: 0.66em;
-    background: currentColor;
-    -webkit-mask: var(--glyph-arc) center / contain no-repeat;
-    mask: var(--glyph-arc) center / contain no-repeat;
-    translate: 0 0.04em;
-    transition: rotate var(--dur-turn) var(--ease-turn);
+  /* 通し番号（BaseLayout の main で数え始める） */
+  .section-heading {
+    counter-increment: section;
   }
 
-  .section-heading:hover .glyph {
-    rotate: 90deg;
+  .index::before {
+    content: counter(section, decimal-leading-zero);
+  }
+
+  .index {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 400;
+    color: var(--color-muted);
+    letter-spacing: 0.04em;
+    translate: 0 -0.3em;
   }
 
   .links {
@@ -97,17 +100,6 @@ const { id, title, links = [] } = Astro.props;
   @media (prefers-reduced-motion: no-preference) {
     :global(.js) .section-heading:not(:global(.is-in))::after {
       transform: scaleX(0);
-    }
-
-    :global(.js) .section-heading:not(:global(.is-in)) .glyph {
-      rotate: -180deg;
-      scale: 0.3;
-    }
-
-    .glyph {
-      transition:
-        rotate var(--dur-turn) var(--ease-turn),
-        scale var(--dur-turn) var(--ease-turn);
     }
   }
 </style>

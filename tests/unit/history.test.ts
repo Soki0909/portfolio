@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
-import { buildHistory, type EventInput, type PeriodInput } from "../../src/lib/history";
+import {
+  buildHistory,
+  type EventInput,
+  type GraphRow,
+  type PeriodInput,
+} from "../../src/lib/history";
 
 const periods: PeriodInput[] = [
   {
@@ -45,7 +50,10 @@ const events: EventInput[] = [
   },
 ];
 
-const data = buildHistory(periods, events, { today: "2026-12-03", chartStartYear: 2023 });
+const data = buildHistory(periods, events, { today: "2026-12-03" });
+const rows = data.graph.rows;
+const label = (r: GraphRow) =>
+  r.type === "entry" ? r.entry.key : r.type === "year" ? `year:${r.year}` : r.type;
 
 test("年表は新しい順で、年の一覧を持つ", () => {
   expect(data.entries.map((e) => e.key)).toEqual([
@@ -57,46 +65,105 @@ test("年表は新しい順で、年の一覧を持つ", () => {
   expect(data.years).toEqual([2027, 2026, 2022]);
 });
 
-test("継続中の期間は今日まで、軸より前の開始は切る", () => {
-  const a = data.chart.bars.find((b) => b.ref === "works/a")!;
-  const b = data.chart.bars.find((b) => b.ref === "activities/b")!;
-  expect(a.ongoing).toBe(true);
-  expect(a.left + a.width).toBeCloseTo(data.chart.todayLeft);
-  expect(b.clippedStart).toBe(true);
-  expect(b.left).toBe(0);
-});
-
-test("軸は予定の年まで含む", () => {
-  expect(data.chart.endYear).toBe(2027);
-  for (const m of data.chart.marks) {
-    expect(m.left).toBeGreaterThanOrEqual(0);
-    expect(m.left).toBeLessThanOrEqual(1);
-  }
-});
-
-test("表示範囲：全期間・前年から・今年。位置は軸の起点からの月数", () => {
-  const { ranges, span, today, ticks } = data.chart;
-  expect(ranges.map((r) => r.key)).toEqual(["all", "2025-", "2026"]);
-  // 軸は 2023 年 1 月から 2027 年末まで
-  expect(span).toBe(5 * 12);
-  expect(ranges[2]).toMatchObject({ start: 36, end: 48 });
-  expect(today).toBeGreaterThan(46);
-  expect(ticks.filter((t) => t.month === 1).map((t) => t.year)).toEqual([
-    2023, 2024, 2025, 2026, 2027,
+test("行：年の見出し、現在、項目の順に並び、空いた月は空白に詰める", () => {
+  expect(rows.map(label)).toEqual([
+    "year:2027",
+    "event:e2",
+    "gap",
+    "year:2026",
+    "now",
+    "gap",
+    "event:e1",
+    "period:works/a",
+    "gap",
+    "year:2022",
+    "period:activities/b",
   ]);
-  const a = data.chart.bars.find((b) => b.ref === "works/a")!;
-  expect(a.s).toBe(3 * 12 + 7);
-  expect(a.e).toBeCloseTo(today);
+  // 2026年11月〜8月の間（9〜11月の 3 か月）
+  const gap = rows[5]!;
+  expect(gap.type === "gap" && gap.months).toBe(3);
+  // 2026年8月から2023年1月の手前まで（2023〜2026年7月の 43 か月。年の見出しのない年も含む）
+  const long = rows[8]!;
+  expect(long.type === "gap" && long.months).toBe(43);
 });
 
-test("保守・運用に移った位置を棒の中の割合で持つ", () => {
-  const withMaintenance = buildHistory(
-    [{ ...periods[0]!, start: "2026-01", maintenanceFrom: "2026-07" }],
+test("期間はレール（列 1 以上）になり、出来事はそのレールの上に置く", () => {
+  expect(data.graph.columns).toBe(2);
+  const a = rows.find((r) => r.type === "entry" && r.entry.key === "period:works/a")!;
+  const e1 = rows.find((r) => r.type === "entry" && r.entry.key === "event:e1")!;
+  const e2 = rows.find((r) => r.type === "entry" && r.entry.key === "event:e2")!;
+  expect(a.type === "entry" && a.col).toBe(1);
+  expect(e1.type === "entry" && [e1.col, e1.glyph]).toEqual([1, "award"]);
+  // 作品・活動に結び付かない出来事は軸（列 0）
+  expect(e2.type === "entry" && [e2.col, e2.glyph]).toEqual([0, "planned"]);
+  expect(a.type === "entry" && a.awards).toBe(1);
+});
+
+test("継続中のレールは開始の行から「現在」の行まで通り、上端は矢印", () => {
+  const segsOf = (ref: string) =>
+    rows.map((r) => r.segments.find((s) => s.ref === ref)).map((s) => s && s);
+  const a = segsOf("works/a");
+  const iNow = rows.findIndex((r) => r.type === "now");
+  const iStart = rows.findIndex((r) => r.type === "entry" && r.entry.key === "period:works/a");
+  rows.forEach((_, i) => expect(Boolean(a[i])).toBe(i >= iNow && i <= iStart));
+  expect(a[iNow]!.arrow).toBe(true);
+  expect(a[iStart]!.start).toBe(true);
+  // 2027 年の行・見出しには伸びない
+  expect(a[0]).toBeUndefined();
+});
+
+test("終わった期間のレールは終わりで止まり、上端に横棒", () => {
+  const segs = rows.map((r) => r.segments.find((s) => s.ref === "activities/b"));
+  const iStart = rows.findIndex((r) => r.type === "entry" && r.entry.key === "period:activities/b");
+  // 2022〜2024 年：2022 年の見出しまでは通らない（見出しの位置は 2022 年末）。開始の行だけ
+  expect(segs[iStart]!.start).toBe(true);
+  expect(segs[iStart]!.approximate).toBe(true);
+  expect(segs.filter(Boolean).length).toBeGreaterThan(1);
+  const top = segs.findIndex(Boolean);
+  expect(segs[top]!.cap).toBe(true);
+  expect(segs[top]!.arrow).toBe(false);
+});
+
+test("1 か月以内の期間はレールを引かず、軸の上の点にする", () => {
+  const short = buildHistory(
+    [{ ...periods[0]!, ref: "works/s", start: "2026-03", end: "2026-03" }],
     [],
-    { today: "2026-12-31", chartStartYear: 2023 },
+    { today: "2026-12-31" },
   );
-  const bar = withMaintenance.chart.bars[0]!;
-  // 2026年1月〜12月末の12か月のうち、7月の始まり（6か月目）で切り替わる
-  expect(bar.maintenanceSplit).toBeCloseTo(0.5);
-  expect(data.chart.bars.every((b) => b.maintenanceSplit === undefined)).toBe(true);
+  expect(short.graph.columns).toBe(1);
+  const r = short.graph.rows.find((x) => x.type === "entry")!;
+  expect(r.type === "entry" && r.col).toBe(0);
+});
+
+test("並行する期間は別の列、終わった列は後の期間で使い回す", () => {
+  const p = (ref: string, start: string, end: string | null): PeriodInput => ({
+    ...periods[0]!,
+    ref,
+    start,
+    end,
+  });
+  const g = buildHistory(
+    [
+      p("works/x", "2024-01", "2024-06"),
+      p("works/y", "2024-03", null),
+      p("works/z", "2024-08", null),
+    ],
+    [],
+    { today: "2026-12-31" },
+  );
+  const col = (ref: string) => {
+    const r = g.graph.rows.find((x) => x.type === "entry" && x.entry.ref === ref)!;
+    return r.type === "entry" ? r.col : -1;
+  };
+  expect([col("works/x"), col("works/y"), col("works/z")]).toEqual([1, 2, 1]);
+  expect(g.graph.columns).toBe(3);
+});
+
+test("保守・運用に移ってからの区間を印す", () => {
+  const m = buildHistory([{ ...periods[0]!, start: "2025-10", maintenanceFrom: "2026-03" }], [], {
+    today: "2026-12-31",
+  });
+  const segs = m.graph.rows.flatMap((r) => r.segments);
+  expect(segs.some((s) => s.maintenance)).toBe(true);
+  expect(segs.some((s) => !s.maintenance)).toBe(true);
 });

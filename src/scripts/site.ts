@@ -36,23 +36,8 @@ function initReveal() {
   targets.forEach((el) => io.observe(el));
 }
 
-/* ---------- ロゴの回転 ---------- */
-/** 部品をその場で回す。弧と角は 1 周、棒は半周（見た目が元に戻る角度） */
-export function spinPieces(svg: Element, { delay = 0, stagger = 22 } = {}) {
-  if (reduce.matches) return [];
-  const pieces = Array.from(svg.querySelectorAll<SVGPathElement>("[data-piece]"));
-  return pieces.map((p, i) => {
-    const turn = p.dataset.piece === "bar" ? 180 : 360;
-    return p.animate([{ rotate: "0deg" }, { rotate: `${turn}deg` }], {
-      duration: 720,
-      delay: delay + i * stagger,
-      easing: "cubic-bezier(0.7, 0, 0.18, 1)",
-    });
-  });
-}
-
 /** 決まった値を返す疑似乱数（毎回同じ散らばり方にする） */
-export function seeded(seed: number) {
+function seeded(seed: number) {
   let t = seed >>> 0;
   return () => {
     t = (t + 0x6d2b79f5) >>> 0;
@@ -113,21 +98,6 @@ function initAssemble() {
     { threshold: 0.6 },
   );
   svgs.forEach((s) => io.observe(s));
-}
-
-/* ---------- 押すと回るマス ---------- */
-function initTiles() {
-  for (const box of document.querySelectorAll<HTMLElement>("[data-tiles]")) {
-    box.addEventListener("click", (e) => {
-      const g = (e.target as Element).closest("g");
-      if (!g || !box.contains(g)) return;
-      const el = g as SVGGElement;
-      const n = Number(el.style.getPropertyValue("--spin") || 0) + 1;
-      // 押したマスはすぐ回す（順番の遅れをなくす）
-      el.style.transitionDelay = "0ms";
-      el.style.setProperty("--spin", String(n));
-    });
-  }
 }
 
 /* ---------- 既存アイコン（眼鏡） ---------- */
@@ -208,5 +178,4 @@ function initHeader() {
 initHeader();
 initReveal();
 initAssemble();
-initTiles();
 initGlasses();
