@@ -239,9 +239,19 @@ button {
     animation: none;
   }
 
-  /* 片方にしかない共有要素（現在地の印が初めて現れる等）は、回りながら現れる・消える */
-  ::view-transition-new(*):only-child {
+  /* 現在地の印が初めて現れるときは、回りながら現れる */
+  ::view-transition-new(nav-mark):only-child {
     animation: vt-turn-in var(--dur-state) var(--ease-turn) both;
+  }
+
+  ::view-transition-new(*.hx):only-child {
+    animation: vt-fade-in var(--dur-state) var(--ease-out) 120ms both;
+  }
+
+  /* ページ内の切り替え（History の絞り込み）では、ページ全体は動かさない */
+  html:active-view-transition-type(filter)::view-transition-old(root),
+  html:active-view-transition-type(filter)::view-transition-new(root) {
+    animation: none;
   }
 
   ::view-transition-old(*):only-child {
@@ -276,6 +286,12 @@ button {
     opacity: 0;
     rotate: -90deg;
     scale: 0.4;
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
   }
 }
 

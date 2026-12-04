@@ -87,7 +87,12 @@ const laneCounts = Object.fromEntries(
           </button>
         ))}
       </div>
-      <div class="chart-scroll" tabindex="0" aria-label="期間チャート（横にスクロールできます）">
+      <div
+        class="chart-scroll"
+        data-reveal
+        tabindex="0"
+        aria-label="期間チャート（横にスクロールできます）"
+      >
         <div
           class="chart"
           data-zoom="all"
@@ -242,6 +247,18 @@ const laneCounts = Object.fromEntries(
 </script>
 
 <style>
+  @property --v0 {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+  }
+
+  @property --vspan {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 1;
+  }
+
   .years ul {
     display: flex;
     flex-wrap: wrap;
@@ -253,15 +270,23 @@ const laneCounts = Object.fromEntries(
   }
 
   /* 絞り込み */
+  .filters {
+    padding-top: var(--space-4);
+    border-top: var(--border);
+  }
+
   .filters fieldset {
     margin: 0;
-    padding: var(--space-4);
-    border: var(--border);
+    padding: 0;
+    border: 0;
+    min-width: 0;
   }
 
   .filters legend {
-    padding-inline: var(--space-2);
-    font-size: var(--text-sm);
+    padding: 0;
+    margin-bottom: var(--space-1);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
   }
 
   .options {
@@ -278,11 +303,40 @@ const laneCounts = Object.fromEntries(
     cursor: pointer;
   }
 
+  /* チェックボックス：正方形の枠。選ぶと中の正方形が回りながら現れる */
   .options input {
-    width: 1.1rem;
-    height: 1.1rem;
+    appearance: none;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 1rem;
+    height: 1rem;
     margin: 0;
-    accent-color: var(--color-fg);
+    border: var(--line-bold) solid var(--color-fg);
+    background: var(--color-bg);
+    cursor: pointer;
+  }
+
+  .options input::after {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    background: var(--color-fg);
+    scale: 0;
+    rotate: -90deg;
+    transition:
+      scale var(--dur-state) var(--ease-turn),
+      rotate var(--dur-state) var(--ease-turn);
+  }
+
+  .options input:checked::after {
+    scale: 1;
+    rotate: 0deg;
+  }
+
+  .options label:hover input:not(:checked)::after {
+    scale: 0.4;
+    rotate: 0deg;
   }
 
   .count {
@@ -309,8 +363,18 @@ const laneCounts = Object.fromEntries(
     cursor: pointer;
   }
 
+  button {
+    transition:
+      background-color var(--dur-hover) var(--ease-out),
+      color var(--dur-hover) var(--ease-out);
+  }
+
   button:hover {
     background: var(--color-surface);
+  }
+
+  button:active {
+    scale: 0.97;
   }
 
   .status {
@@ -356,6 +420,10 @@ const laneCounts = Object.fromEntries(
    * 範囲の切り替えは scripts/history.ts がこの2つの変数を書き換えるだけ。
    */
   .chart {
+    /* 表示範囲の切り替えで、範囲そのものを補間する（棒と目盛りが連続して伸び縮みする） */
+    transition:
+      --v0 var(--dur-turn) var(--ease-turn),
+      --vspan var(--dur-turn) var(--ease-turn);
     --label-width: 13rem;
     --pad-right: var(--space-5);
     position: relative;
@@ -367,8 +435,12 @@ const laneCounts = Object.fromEntries(
   .ranges {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
+    gap: 0;
+    margin-top: var(--space-3);
+  }
+
+  .ranges button + button {
+    margin-left: calc(var(--line-bold) * -1);
   }
 
   .ranges[hidden] {
@@ -376,6 +448,7 @@ const laneCounts = Object.fromEntries(
   }
 
   .ranges button[aria-pressed="true"] {
+    position: relative;
     background: var(--color-fg);
     color: var(--color-bg);
   }
@@ -533,6 +606,32 @@ const laneCounts = Object.fromEntries(
   .mark {
     position: absolute;
     left: calc((var(--s) - var(--v0)) / var(--vspan) * 100%);
+  }
+
+  /* チャートが画面に入ると、棒が左から引かれる */
+  @media (prefers-reduced-motion: no-preference) {
+    .bar {
+      transform-origin: left;
+      transition: scale var(--dur-scene) var(--ease-out);
+    }
+
+    :global(.js) .chart-scroll:not(:global(.is-in)) .bar {
+      scale: 0 1;
+    }
+
+    .mark {
+      transition:
+        scale var(--dur-state) var(--ease-turn),
+        outline-offset var(--dur-hover) var(--ease-out);
+    }
+
+    :global(.js) .chart-scroll:not(:global(.is-in)) .mark {
+      scale: 0;
+    }
+
+    .mark:hover {
+      scale: 1.35;
+    }
   }
 
   .bar {
@@ -725,6 +824,14 @@ const laneCounts = Object.fromEntries(
 
   [hidden] {
     display: none !important;
+  }
+
+  /* 絞り込みの切り替え中だけ、各項目を View Transitions の対象にする */
+  :global(html.is-filtering) .lane,
+  :global(html.is-filtering) .entry,
+  :global(html.is-filtering) .year > :global(.section-heading) {
+    view-transition-name: match-element;
+    view-transition-class: hx;
   }
 
   @media (max-width: 40rem) {

@@ -13,14 +13,17 @@ interface Props {
   lead?: string | undefined;
 }
 const { title, subtitle, lead } = Astro.props;
-const chars = Array.from(title);
+/** 和文の見出しは欧文の大見出しより一段小さくする（字面が大きく、詰まって見えるため） */
+const ja = /[^\u0000-\u007f]/.test(title);
+/** 欧文は1文字ずつ現れる。和文は文節で折り返せるよう、まとめて現れる */
+const chars = ja ? [title] : Array.from(title);
 ---
 
 <header class="page-header">
   <div class="title-row">
     <h1>
       <span class="visually-hidden">{title}</span>
-      <span class="title" aria-hidden="true">
+      <span class:list={["title", ja && "is-ja"]} aria-hidden="true">
         {chars.map((c, i) => (
           <span class="char" style={`--ci: ${i}`}>
             {c === " " ? " " : c}
@@ -73,6 +76,12 @@ const chars = Array.from(title);
     overflow: hidden;
     padding-bottom: 0.06em;
     margin-bottom: -0.06em;
+  }
+
+  .title.is-ja {
+    font-size: var(--text-3xl);
+    line-height: 1.25;
+    letter-spacing: 0.02em;
   }
 
   .char {

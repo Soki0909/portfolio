@@ -1,5 +1,6 @@
 ---
 import ExternalLink from "../components/ExternalLink.astro";
+import Glasses from "../components/Glasses.astro";
 import PageHeader from "../components/PageHeader.astro";
 import SectionHeading from "../components/SectionHeading.astro";
 import TagList from "../components/TagList.astro";
@@ -65,11 +66,14 @@ const toc = [
 
     <section class="section" aria-labelledby="profile">
       <SectionHeading id="profile" title="自己紹介" />
-      <div class="prose">
-        <p>
-          {profile.name}（{profile.nameEn}）。金沢工業大学 工学部
-          情報工学科4年です。2027年4月から同大学大学院 工学研究科 情報工学専攻へ進学予定です。
-        </p>
+      <div class="profile">
+        <Glasses class="profile-icon" label="久米 蒼輝のアイコン（眼鏡）" />
+        <div class="prose">
+          <p>
+            {profile.name}（{profile.nameEn}）。金沢工業大学 工学部
+            情報工学科4年です。2027年4月から同大学大学院 工学研究科 情報工学専攻へ進学予定です。
+          </p>
+        </div>
       </div>
     </section>
 
@@ -203,6 +207,24 @@ const toc = [
 </BaseLayout>
 
 <style>
+  .profile {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: center;
+  }
+
+  .profile :global(.profile-icon) {
+    width: 100%;
+  }
+
+  @media (max-width: 30rem) {
+    .profile {
+      grid-template-columns: 5rem minmax(0, 1fr);
+      gap: var(--space-4);
+    }
+  }
+
   .toc ul {
     display: flex;
     flex-wrap: wrap;

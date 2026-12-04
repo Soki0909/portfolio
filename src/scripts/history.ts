@@ -23,6 +23,32 @@ function cssEscape(value: string): string {
   return typeof CSS !== "undefined" && CSS.escape ? CSS.escape(value) : value.replace(/"/g, '\\"');
 }
 
+/**
+ * 絞り込みの切り替えを View Transitions でつなぐ（残る項目は新しい位置へ滑り、現れる項目は薄く現れる）。
+ * 対応していないブラウザや、動きを減らす設定ではそのまま切り替える。
+ */
+function withTransition(update: () => void): void {
+  const doc = document as Document & {
+    startViewTransition?: (arg: { update: () => void; types: string[] }) => {
+      finished: Promise<void>;
+    };
+  };
+  if (!doc.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    update();
+    return;
+  }
+  const root = document.documentElement;
+  root.classList.add("is-filtering");
+  try {
+    doc
+      .startViewTransition({ update, types: ["filter"] })
+      .finished.finally(() => root.classList.remove("is-filtering"));
+  } catch {
+    root.classList.remove("is-filtering");
+    update();
+  }
+}
+
 /** 期間チャートの表示範囲。位置は CSS 変数（--v0, --vspan）で計算する */
 function initRanges(): void {
   const group = document.querySelector<HTMLElement>("[data-history-ranges]");
@@ -167,12 +193,12 @@ export function initHistory(): void {
   form.addEventListener("change", () => {
     const lanes = new Set(checkboxes.filter((c) => c.checked).map((c) => c.value as LaneKey));
     const next = lanes.size > 0 ? lanes : new Set(LANE_KEYS);
-    apply(next);
+    withTransition(() => apply(next));
     writeUrl(next);
   });
   form.querySelector("[data-history-reset]")?.addEventListener("click", () => {
     const all = new Set(LANE_KEYS);
-    apply(all);
+    withTransition(() => apply(all));
     writeUrl(all);
   });
   form.addEventListener("submit", (e) => e.preventDefault());
