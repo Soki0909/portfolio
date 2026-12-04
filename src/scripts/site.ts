@@ -135,7 +135,6 @@ function initTiles() {
 function initGlasses() {
   for (const box of document.querySelectorAll<HTMLElement>("[data-glasses]")) {
     const svg = box.querySelector("svg");
-    const plug = box.querySelector<SVGPathElement>('[data-part="plug"]');
     if (!svg) continue;
     const parts = Array.from(svg.querySelectorAll<SVGPathElement>("[data-part]"));
 
@@ -198,24 +197,6 @@ function initGlasses() {
       );
     }
 
-    // プラグを一度抜いて差し直す（斜め上へ抜ける向き）
-    const replug = () => {
-      if (!plug || reduce.matches || plug.getAnimations().some((a) => a.id === "replug")) return;
-      const a = plug.animate(
-        [
-          { transform: "translate(0, 0)" },
-          { transform: "translate(46px, -28px)", offset: 0.4 },
-          { transform: "translate(46px, -28px)", offset: 0.55 },
-          { transform: "translate(0, 0)" },
-        ],
-        { duration: 1100, easing: "cubic-bezier(0.65, 0, 0.35, 1)" },
-      );
-      a.id = "replug";
-    };
-    box.addEventListener("pointerenter", (e) => {
-      if (e.pointerType === "mouse") replug();
-    });
-    box.addEventListener("click", replug);
   }
 }
 
