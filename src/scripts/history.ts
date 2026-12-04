@@ -4,6 +4,7 @@
  * - ?focus=works/screact：その作品・活動の項目を強調して年表の位置へ移動する
  * - ホバー・フォーカスで同じ作品・活動の項目（期間・出来事・チャート）を強調する
  * - 期間チャートの表示範囲（全期間／前年から／今年）：URL（?range=2026）に保持する
+ * - 期間チャートの点（出来事）を押す・タップすると、チャートの下に内容を表示する（ホバーに頼らない）
  * JS が動かない場合は絞り込み UI・範囲の切り替えを出さず、全項目・全期間を表示したままにする。
  */
 import { LANE_KEYS, type LaneKey } from "../data/lanes";
@@ -69,8 +70,62 @@ function initRanges(): void {
   apply(new URLSearchParams(location.search).get("range") ?? "all");
 }
 
+/**
+ * 出来事の点を押したときの表示。点が近くに重なる場合に備え、同じ分類の行で
+ * 押した点と1か月以内にある出来事をまとめて出す。もう一度押すか「閉じる」で消す。
+ */
+function initMarks(): void {
+  const panel = document.querySelector<HTMLElement>("[data-history-mark-info]");
+  const list = panel?.querySelector<HTMLElement>("[data-history-mark-list]");
+  if (!panel || !list) return;
+  let selected: HTMLButtonElement | undefined;
+
+  const close = (): void => {
+    selected?.setAttribute("aria-pressed", "false");
+    selected = undefined;
+    panel.hidden = true;
+  };
+
+  const show = (mark: HTMLButtonElement): void => {
+    selected?.setAttribute("aria-pressed", "false");
+    selected = mark;
+    mark.setAttribute("aria-pressed", "true");
+    const s = Number(mark.dataset["s"]);
+    const row = mark.closest(".track");
+    const near = [...(row?.querySelectorAll<HTMLButtonElement>("button.mark") ?? [mark])].filter(
+      (m) => Math.abs(Number(m.dataset["s"]) - s) < 1,
+    );
+    list.replaceChildren(
+      ...near.map((m) => {
+        const li = document.createElement("li");
+        const date = document.createElement("span");
+        date.className = "mark-date";
+        date.textContent = m.dataset["date"] ?? "";
+        const link = document.createElement("a");
+        link.href = m.dataset["href"] ?? "#";
+        link.textContent = m.dataset["title"] ?? "";
+        li.append(date, link);
+        return li;
+      }),
+    );
+    panel.hidden = false;
+  };
+
+  document.addEventListener("click", (event) => {
+    const mark =
+      event.target instanceof Element
+        ? event.target.closest<HTMLButtonElement>("button.mark")
+        : null;
+    if (!mark) return;
+    if (mark === selected) close();
+    else show(mark);
+  });
+  panel.querySelector("[data-history-mark-close]")?.addEventListener("click", close);
+}
+
 export function initHistory(): void {
   initRanges();
+  initMarks();
   const form = document.querySelector<HTMLFormElement>("[data-history-filters]");
   if (!form) return;
   const checkboxes = [...form.querySelectorAll<HTMLInputElement>('input[name="lane"]')];

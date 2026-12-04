@@ -1,6 +1,7 @@
 # History の出来事。期間（作品・活動の取り組み期間）は各 Markdown の period から生成するため、ここには書かない。
 # award がある出来事は About の「受賞・発表」にも載る。
-# lane: dev 制作 / org 企画・組織 / award 受賞・発表 / output 発信 / edu 教育・学修 / career 経歴
+# lane: dev 制作 / org 企画運営・課外活動 / award 受賞・発表 / output 発信 / other その他 / career 経歴
+# 受賞名・企業名は主催者の表記に合わせる（略さない）。
 
 - id: highschool
   start: "2020-04"
@@ -18,7 +19,7 @@
 - id: math16
   start: "2024"
   dateLabel: 2024年夏まで
-  lane: edu
+  lane: other
   title: 数理リテラシー特別講座 全16講座を受講
   href: /about#academics
 
@@ -30,24 +31,25 @@
   ref: activities/robocup-home
 
 - id: hackit25
-  start: "2025-08"
+  start: "2025-08-04"
   lane: award
   title: Hackit 2025 最優秀賞
   award: Hackit 2025 最優秀賞
   ref: works/sleep-buster
 
 - id: jp25-hack
-  start: "2025-10"
+  start: "2025-10-11"
+  end: "2025-10-12"
   lane: award
-  title: JPHACKS 2025 Best Hackday Award
-  award: JPHACKS 2025 Hack Day Best Hackday Award、Finalist
+  title: JPHACKS 2025 Hack Day（金沢会場）HackDay Audience Award
+  award: JPHACKS 2025 Hack Day（金沢会場）HackDay Audience Award・Award Day Finalist
   ref: works/4dx-home
 
 - id: jp25-award
-  start: "2025-11"
+  start: "2025-11-09"
   lane: award
-  title: JPHACKS 2025 審査委員特別賞・企業賞3社・Innovator認定
-  award: JPHACKS 2025 Award Day 審査委員特別賞、Innovator、企業賞3社（PLAY・東海理化・ULS）
+  title: JPHACKS 2025 Award Day 審査委員特別賞・JPHACKS Innovator認定・企業賞3社
+  award: JPHACKS 2025 Award Day 審査委員特別賞・JPHACKS Innovator認定・企業賞（株式会社PLAY賞、株式会社東海理化賞、ULSコンサルティング株式会社賞）
   ref: works/4dx-home
   highlight: 3
 
@@ -57,12 +59,20 @@
   title: 連続整数の和の数学記事を公開
   ref: works/sum-equals-concat
 
+- id: dx-android
+  start: "2026-01"
+  end: "2026-02-01"
+  dateLabel: 2026.01末〜02.01
+  lane: dev
+  title: 4DX@HOMEをAndroid版へ作り直す（BLEで装置を直接制御）
+  ref: works/4dx-home
+
 - id: geekhaku25
   start: "2026-02-01"
   lane: award
-  title: 技育博2025 Vol.6 展示
-  award: 技育博2025 Vol.6 展示
-  ref: works/4d-at-home-android
+  title: 技育博2025 Vol.6 で4DX@HOME（Android版）を展示
+  award: 技育博2025 Vol.6 展示（Android版）
+  ref: works/4dx-home
 
 - id: smpro
   start: "2026-02-06"
@@ -72,38 +82,59 @@
   ref: works/encounter
 
 - id: interaction
-  start: "2026-02"
+  start: "2026-03-03"
+  end: "2026-03-05"
   lane: award
-  title: インタラクション2026 共著発表
-  award: インタラクション2026 インタラクティブ発表、共著第3著者
+  title: インタラクション2026 インタラクティブ発表（共著）
+  award: インタラクション2026 インタラクティブ発表（共著・第3著者）
   ref: works/4dx-home
 
 - id: teaching
   start: "2026-05-18"
   end: "2026-06-09"
-  lane: edu
+  lane: other
   title: 母校で数学Ⅰの教育実習
   ref: activities/teacher-education
+
+- id: screact-kickoff
+  start: "2026-07-05"
+  lane: dev
+  title: THE HACK 2026 キックオフ（オンラインブロック）でScreactの開発を始める
+  ref: works/screact
 
 - id: hackit26
   start: "2026-08-01"
   end: "2026-08-03"
   lane: org
-  title: Hackit 2026開催（運営）
+  title: Hackit 2026開催（企画運営）
   ref: activities/hackit-2026
+
+- id: thehack-qualifier
+  start: "2026-08-09"
+  lane: award
+  title: THE HACK 2026 オンラインブロック予選 1位
+  award: THE HACK 2026 オンラインブロック予選 1位
+  ref: works/screact
+
+- id: omoi-kickoff
+  start: "2026-08-17"
+  end: "2026-08-18"
+  lane: dev
+  title: Tornado 2026（大阪会場）キックオフでomoiの開発を始める
+  ref: works/omoi
 
 - id: thehack
   start: "2026-08-22"
   lane: award
-  title: THE HACK 2026 大賞
-  award: THE HACK 2026 大賞・オンライン予選1位
+  title: THE HACK 2026 本戦 大賞
+  award: THE HACK 2026 本戦 大賞（45チーム）
   ref: works/screact
   highlight: 1
 
 - id: tornado
   start: "2026-09-05"
   lane: award
-  title: Tornado 2026 企業賞
+  title: Tornado 2026 NTTレゾナントテクノロジー賞
   award: Tornado 2026 NTTレゾナントテクノロジー賞
   ref: works/omoi
 
@@ -135,26 +166,34 @@
   ref: works/yokogawa-ai
 
 - id: jp26-hack
-  start: "2026-10"
+  start: "2026-10-24"
+  end: "2026-10-25"
   lane: award
-  title: JPHACKS 2026 Hack Day Audience Award
-  award: JPHACKS 2026 Hack Day Audience Award・Finalist
+  title: JPHACKS 2026 Hack Day（金沢会場）Hack Day Audience Award
+  award: JPHACKS 2026 Hack Day（金沢会場）Hack Day Audience Award・Award Day Finalist
   ref: works/recooplay
 
 - id: geekten-selection
-  start: "2026-10"
+  start: "2026-10-31"
   lane: award
   title: 技育展2026 決勝進出
   award: 技育展2026 オンライン予選通過・決勝進出
   ref: works/screact
 
 - id: jp26-award
-  start: "2026-11"
+  start: "2026-11-15"
   lane: award
-  title: JPHACKS 2026 審査委員特別賞・DMM.com賞・Innovator認定
-  award: JPHACKS 2026 Award Day 審査委員特別賞・Innovator認定・合同会社DMM.com賞
+  title: JPHACKS 2026 Award Day 審査委員特別賞・JPHACKS Innovator認定・合同会社DMM.com賞
+  award: JPHACKS 2026 Award Day 審査委員特別賞・JPHACKS Innovator認定・合同会社DMM.com賞
   ref: works/recooplay
   highlight: 2
+
+- id: recooplay-readme
+  start: "2026-11-20"
+  end: "2026-11-22"
+  lane: dev
+  title: Re:CooplayのREADMEを、図と実画面の録画で伝わる構成に作り直す
+  ref: works/recooplay
 
 - id: shortcut-release
   start: "2026-11-21"
@@ -165,8 +204,8 @@
 - id: geekten-final
   start: "2026-11-28"
   lane: award
-  title: 技育展2026 決勝 ウイングアーク１ｓｔ賞・SHIFT賞
-  award: 技育展2026 決勝 ウイングアーク１ｓｔ賞・SHIFT賞
+  title: 技育展2026 決勝 ウイングアーク１ｓｔ株式会社 スポンサー賞・株式会社SHIFT スポンサー賞
+  award: 技育展2026 決勝 ウイングアーク１ｓｔ株式会社 スポンサー賞・株式会社SHIFT スポンサー賞
   ref: works/screact
 
 - id: graduate

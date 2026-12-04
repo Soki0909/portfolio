@@ -12,9 +12,8 @@ tech: [C#, .NET, WPF, JavaScript, Chrome拡張]
 links:
   - { label: v1.0.0を入手, url: "https://github.com/Soki0909/windows-shortcut-manager/releases/tag/v1.0.0", kind: download }
   - { label: "GitHub: Soki0909/windows-shortcut-manager", url: "https://github.com/Soki0909/windows-shortcut-manager", kind: repo }
-related: [works/chrome-extensions]
 ---
 
-## 制作メモ
+## 作品について
 
 WindowsのショートカットファイルのHotKeyを利用し、常駐アプリなしで設定を管理できるようにしました。Chromeのタブグループ操作は拡張機能と連携します。

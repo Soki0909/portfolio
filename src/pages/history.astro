@@ -136,10 +136,15 @@ const laneCounts = Object.fromEntries(
                         b.approximate && "is-approx",
                         b.ongoing && "is-ongoing",
                         b.clippedStart && "is-clipped",
+                        b.maintenanceSplit !== undefined && "has-maintenance",
                       ]}
                       href={b.href}
-                      style={`--s: ${b.s.toFixed(3)}; --e: ${b.e.toFixed(3)}`}
-                      title={`${b.title}（${b.label}）`}
+                      style={`--s: ${b.s.toFixed(3)}; --e: ${b.e.toFixed(3)}${
+                        b.maintenanceSplit !== undefined
+                          ? `; --split: ${(b.maintenanceSplit * 100).toFixed(1)}%`
+                          : ""
+                      }`}
+                      title={`${b.title}（${b.label}${b.maintenanceSplit !== undefined ? "。斜線は保守・運用の期間" : ""}）`}
                       tabindex="-1"
                       aria-hidden="true"
                     />
@@ -150,14 +155,21 @@ const laneCounts = Object.fromEntries(
                 <div class="row marks" data-lane={lane.key}>
                   <span class="row-label muted">出来事</span>
                   <div class="track">
+                    {/* 点はボタン。押すと（スマホではタップで）チャートの下に出来事を表示する */}
                     {lane.marks.map((m) => (
-                      <span
+                      <button
+                        type="button"
                         class:list={["mark", m.e > m.s && "is-range", m.planned && "is-planned"]}
                         style={`--s: ${m.s.toFixed(3)}; --e: ${m.e.toFixed(3)}`}
                         title={`${m.dateText} ${m.title}`}
+                        aria-label={`${m.dateText} ${m.title}`}
+                        aria-pressed="false"
                         data-ref={m.ref}
                         data-key={m.key}
-                        aria-hidden="true"
+                        data-s={m.s.toFixed(3)}
+                        data-date={m.dateText}
+                        data-title={m.title}
+                        data-href={m.href}
                       />
                     ))}
                   </div>
@@ -167,8 +179,14 @@ const laneCounts = Object.fromEntries(
           ))}
         </div>
       </div>
+      <div class="mark-info" data-history-mark-info aria-live="polite" hidden>
+        <ul data-history-mark-list></ul>
+        <button type="button" data-history-mark-close>
+          閉じる
+        </button>
+      </div>
       <p class="legend">
-        黒い棒は取り組んだ期間、点は出来事。点線の棒は時期が学期単位などの目安、右端の▸は継続中。
+        黒い棒は取り組んだ期間、点は出来事（押すと内容を表示）。点線の棒は時期が学期単位などの目安、斜線は保守・運用の期間、右端の▸は継続中。
       </p>
     </details>
 
@@ -529,6 +547,14 @@ const laneCounts = Object.fromEntries(
     background: var(--color-highlight);
   }
 
+  /* 開発の期間は黒、保守・運用に移ってからは斜線 */
+  .bar.has-maintenance {
+    background:
+      linear-gradient(to right, var(--color-fg) var(--split), transparent var(--split)),
+      repeating-linear-gradient(-45deg, var(--color-fg) 0 2px, var(--color-bg) 2px 5px);
+    box-shadow: inset 0 0 0 1px var(--color-fg);
+  }
+
   .bar.is-ongoing::after {
     content: "▸";
     position: absolute;
@@ -553,8 +579,63 @@ const laneCounts = Object.fromEntries(
     width: 0.6rem;
     height: 0.6rem;
     margin-left: -0.3rem;
+    min-height: 0;
+    padding: 0;
+    border: 0;
     border-radius: 50%;
     background: var(--color-fg);
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 見た目は小さい点のまま、指で押せる大きさの当たり判定を持たせる */
+  .mark::before {
+    content: "";
+    position: absolute;
+    inset: -0.6rem -0.45rem;
+  }
+
+  .mark[aria-pressed="true"] {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 3px;
+  }
+
+  .mark-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+    border: var(--border-strong);
+    font-size: var(--text-sm);
+  }
+
+  .mark-info ul {
+    display: grid;
+    gap: var(--space-1);
+    padding: 0;
+    list-style: none;
+  }
+
+  /* 項目はスクリプトで作るため、スコープ外のクラスとして指定する */
+  .mark-info :global(.mark-date) {
+    margin-right: var(--space-2);
+    font-family: var(--font-mono);
+    color: var(--color-muted);
+  }
+
+  .mark-info button {
+    min-height: 2.75rem;
+    padding: 0 var(--space-3);
+    border: var(--border);
+    background: var(--color-bg);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
   }
 
   .mark.is-range {

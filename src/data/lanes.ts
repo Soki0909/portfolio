@@ -4,10 +4,10 @@
  */
 export const LANES = [
   { key: "dev", label: "制作" },
-  { key: "org", label: "企画・組織" },
+  { key: "org", label: "企画運営・課外活動" },
   { key: "award", label: "受賞・発表" },
   { key: "output", label: "発信" },
-  { key: "edu", label: "教育・学修" },
+  { key: "other", label: "その他" },
   { key: "career", label: "経歴" },
 ] as const;
 

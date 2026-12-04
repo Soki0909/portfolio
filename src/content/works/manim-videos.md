@@ -26,6 +26,6 @@ related: [activities/teacher-education]
 seeAlso: [{ label: 学修・資格, href: "/about#academics" }]
 ---
 
-## 制作メモ
+## 作品について
 
 軌跡、ソート、定積分と微分の関係、三平方の定理を動画にしました。軌跡は授業で使いやすいよう白背景と黒背景を用意しています。

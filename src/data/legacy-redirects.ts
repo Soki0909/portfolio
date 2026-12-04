@@ -28,6 +28,9 @@ export const mergedIds: Record<string, string> = {
   "media-learning": "/about#academics",
   "sakamoto-lab": "/about#academics",
   "audio-mixing": "/works/matlab-edm",
+  // 2026-12：Android版を4DX@HOMEに統合、学習・試作の記録を授業の演習と個人開発に分割
+  "4d-at-home-android": "/works/4dx-home",
+  "learning-records": "/works/class-exercises",
 };
 
 /** 旧サイトのハッシュ（入口ページのスクリプトで転送） */

@@ -88,3 +88,15 @@ test("表示範囲：全期間・前年から・今年。位置は軸の起点�
   expect(a.s).toBe(3 * 12 + 7);
   expect(a.e).toBeCloseTo(today);
 });
+
+test("保守・運用に移った位置を棒の中の割合で持つ", () => {
+  const withMaintenance = buildHistory(
+    [{ ...periods[0]!, start: "2026-01", maintenanceFrom: "2026-07" }],
+    [],
+    { today: "2026-12-31", chartStartYear: 2023 },
+  );
+  const bar = withMaintenance.chart.bars[0]!;
+  // 2026年1月〜12月末の12か月のうち、7月の始まり（6か月目）で切り替わる
+  expect(bar.maintenanceSplit).toBeCloseTo(0.5);
+  expect(data.chart.bars.every((b) => b.maintenanceSplit === undefined)).toBe(true);
+});
