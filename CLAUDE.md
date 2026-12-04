@@ -90,14 +90,16 @@ pnpm format         # 整形
 - 依存と Actions の更新は Dependabot が週次で PR を出す。CI が通れば取り込む。
 - 表示の検証は PC の実ブラウザ（Claude in Chrome 等）を使わず、Playwright のヘッドレスブラウザで行う。画面幅は E2E の desktop・mobile プロジェクトに加え、`tests/e2e/responsive.spec.ts` で 320〜1920px を確認する。新しいページや幅に依存する部品を追加したら、ここに含める。本番の確認も新しいブラウザコンテキスト（Cookie なし）のスクリプトで行う。
 - 表示に関わる変更では、スクリーンショットでの目視確認を必ず行う。`pnpm build` → `pnpm preview` のあと `pnpm screenshots`（既定 375・768・1280px × 主要ページ。`--pages` `--widths` `--base` で指定可）を実行し、`screenshots/sheets/` の一覧画像をすべて見て、はみ出し・重なり・不自然な折り返し・情報の重複がないかを確かめる。自動テストは目視の代わりにならない。
+- Git Bash では `pnpm screenshots` のパス引数（`/home` など）が Windows パスに変換される。`MSYS_NO_PATHCONV=1 node scripts/screenshots.mjs --pages /home,/works` のように直接実行する。
 - E2E は `wrangler dev`（ポート 8787）に対して実行する。手元で既に起動していれば再利用する。CI だけで落ちる場合は、ポインター位置やタイミングの差を疑う（History の強調で実例あり）。
 
-## 現在の状態（2026-12-03）
+## 現在の状態（2026-12-05）
 
 - 白黒ワイヤーフレーム版が完成（Issue #1）。全 33 ページ、History の絞り込み・強調、旧 URL の転送。
 - cp20.dev との比較に基づく情報設計の改善（#31、ADR 0009）：Home 冒頭の主な実績、カードの開発形態・担当・直接リンク、詳細冒頭の主リンク、About の技術と作品の対応、History の表示範囲（月単位）。
 - 掲載内容と分類の見直し（#43、ADR 0010）：受賞名を主催者の表記に統一、「開発の歩み」と状態（現在）、関連の基準、4D@HOME Android の統合、授業での制作の分類、History の点のタップ表示。
 - 配信：https://portfolio.9me.workers.dev （認証なしで公開・noindex、main へのマージで自動デプロイ。ADR 0007・0008）。main に入れたものはすぐ公開されるので、公開してよい内容だけをマージする。
+- 本人確認の反映（#45）：THE HACK キックオフ 7/5、4DX@HOME は 2026年3月から保守・運用、Hack Day の賞名は「HackDay Audience Award」、CNN の演習と音響ミックスは掲載しない、Screact のリポジトリは非公開のため載せない。
 - 未着手：ビジュアル・インタラクション（#19）、公開前の確認（#20）。
 
 ## 参照資料（Google Drive、非公開）
