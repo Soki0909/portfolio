@@ -573,7 +573,7 @@ const gapHeight = (months: number) => Math.min(6 + months * 5, 64);
     align-self: center;
     padding: 0;
     font-size: var(--text-2xs);
-    color: var(--color-faint);
+    color: var(--color-muted);
   }
 
   .now .date {
@@ -618,26 +618,20 @@ const gapHeight = (months: number) => Math.min(6 + months * 5, 64);
     display: none !important;
   }
 
-  /* 絞り込みで隠した分類のレールは、場所を残したまま消す */
+  /* 絞り込みで隠した分類のレールは薄くする（その上の受賞などの点が宙に浮かないよう、線は残す） */
   .tl[data-hide~="dev"] .seg[data-lane="dev"],
   .tl[data-hide~="org"] .seg[data-lane="org"],
   .tl[data-hide~="award"] .seg[data-lane="award"],
   .tl[data-hide~="output"] .seg[data-lane="output"],
   .tl[data-hide~="other"] .seg[data-lane="other"],
   .tl[data-hide~="career"] .seg[data-lane="career"] {
-    visibility: hidden;
-  }
-
-  /* 絞り込みの切り替え中だけ、各行を View Transitions の対象にする */
-  :global(html.is-filtering) .tl > li:not(.gap) {
-    view-transition-name: match-element;
-    view-transition-class: hx;
+    opacity: 0.2;
   }
 
   /* スマホ：日付は本文の上に置き、列の間隔を詰める */
   @media (max-width: 40rem) {
     .tl {
-      --gap: 9px;
+      --gap: 7px;
       --lh: 1.25rem;
       --ny: calc(var(--pad) + 0.6rem);
     }

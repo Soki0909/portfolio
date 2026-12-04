@@ -16,8 +16,6 @@ async function overflowOf(page: Page) {
         const r = el.getBoundingClientRect();
         return r.width > 0 && (r.right > doc.clientWidth + 1 || r.left < -1);
       })
-      // 横スクロールを許した領域の中身は除く
-      .filter((el) => !el.closest(".chart-scroll"))
       .slice(0, 5)
       .map((el) => `${el.tagName.toLowerCase()}.${el.className}`);
     return { overflow: doc.scrollWidth - doc.clientWidth, wide };
@@ -40,16 +38,10 @@ for (const width of widths) {
       });
     }
 
-    test("History の表示範囲を切り替えてもはみ出さない", async ({ page }) => {
+    test("History で分類を絞り込んでもはみ出さない", async ({ page }) => {
       await page.goto("/history");
-      const chart = page.locator("details.chart-wrap");
-      if (!(await chart.evaluate((d: HTMLDetailsElement) => d.open))) {
-        await chart.locator("summary").click();
-      }
-      for (const button of await page.locator("[data-history-ranges] button").all()) {
-        await button.click();
-        expect((await overflowOf(page)).overflow).toBeLessThanOrEqual(0);
-      }
+      await page.getByRole("checkbox", { name: /^制作/ }).uncheck();
+      expect((await overflowOf(page)).overflow).toBeLessThanOrEqual(0);
     });
   });
 }

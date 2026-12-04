@@ -309,22 +309,22 @@ button {
     animation: vt-turn-in var(--dur-state) var(--ease-turn) both;
   }
 
-  ::view-transition-new(*.hx):only-child {
-    animation: vt-fade-in var(--dur-state) var(--ease-out) 120ms both;
-  }
-
   ::view-transition-old(*):only-child {
     animation: vt-fade-out 160ms var(--ease-in) both;
   }
 
-  /* ページ内の切り替え（History の絞り込み）では、ページ全体は動かさない */
+  /* ページ内の切り替え（History の絞り込み）では、ページは動かさず重ねて切り替える */
   html:active-view-transition-type(filter)::view-transition {
     background: none;
   }
 
-  html:active-view-transition-type(filter)::view-transition-old(root),
+  /* 行ごとに動かすとレールが途中で途切れて見えるため、図全体を短く重ねて切り替える */
+  html:active-view-transition-type(filter)::view-transition-old(root) {
+    animation: vt-fade-out var(--dur-hover) var(--ease-in) both;
+  }
+
   html:active-view-transition-type(filter)::view-transition-new(root) {
-    animation: none;
+    animation: vt-fade-in var(--dur-hover) var(--ease-out) both;
   }
 }
 
