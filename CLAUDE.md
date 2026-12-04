@@ -89,6 +89,7 @@ pnpm format         # 整形
 - `@astrojs/check` は TypeScript 6 系までの対応のため、TypeScript 7 へは対応後に上げる。
 - 依存と Actions の更新は Dependabot が週次で PR を出す。CI が通れば取り込む。
 - 表示の検証は PC の実ブラウザ（Claude in Chrome 等）を使わず、Playwright のヘッドレスブラウザで行う。画面幅は E2E の desktop・mobile プロジェクトに加え、`tests/e2e/responsive.spec.ts` で 320〜1920px を確認する。新しいページや幅に依存する部品を追加したら、ここに含める。本番の確認も新しいブラウザコンテキスト（Cookie なし）のスクリプトで行う。
+- 表示に関わる変更では、スクリーンショットでの目視確認を必ず行う。`pnpm build` → `pnpm preview` のあと `pnpm screenshots`（既定 375・768・1280px × 主要ページ。`--pages` `--widths` `--base` で指定可）を実行し、`screenshots/sheets/` の一覧画像をすべて見て、はみ出し・重なり・不自然な折り返し・情報の重複がないかを確かめる。自動テストは目視の代わりにならない。
 - E2E は `wrangler dev`（ポート 8787）に対して実行する。手元で既に起動していれば再利用する。CI だけで落ちる場合は、ポインター位置やタイミングの差を疑う（History の強調で実例あり）。
 
 ## 現在の状態（2026-12-03）

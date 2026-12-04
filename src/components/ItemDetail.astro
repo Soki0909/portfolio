@@ -189,6 +189,13 @@ const role = data.role === form ? undefined : data.role;
     padding-top: var(--space-6);
   }
 
+  /* 1列のときは画像が本文を押し下げすぎないよう、幅を抑える */
+  @media (max-width: 55.99rem) {
+    .hero :global(.visual) {
+      max-width: 32rem;
+    }
+  }
+
   @media (min-width: 56rem) {
     .hero.has-visual {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

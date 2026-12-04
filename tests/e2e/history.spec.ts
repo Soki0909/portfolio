@@ -95,7 +95,16 @@ test("期間チャートの表示範囲を切り替え、URL に保持する", a
   await expect(page.locator('.row[data-ref="works/screact"]')).toBeVisible();
   // 1年の表示では月の目盛りを出す
   await expect(page.locator("[data-history-chart-body]")).toHaveAttribute("data-zoom", "year");
-  await expect(page.locator(".tick.is-month").first()).toHaveCSS("display", "block");
+  // 2026年6月（軸の起点 2023年1月から 41 か月）
+  await expect(page.locator('.tick.is-month[data-p="41"]')).toHaveCSS("display", "block");
+  // 表示範囲より前の目盛り（2025年12月）は出さない
+  await expect(page.locator('.tick[data-p="35"]')).toBeHidden();
+
+  // 複数年の表示では、年の数字に1月の数字を重ねない
+  await page.getByRole("button", { name: "2025年〜" }).click();
+  await expect(page.locator("[data-history-chart-body]")).toHaveAttribute("data-zoom", "multi");
+  await expect(page.locator('.tick[data-p="24"] .tick-jan')).toBeHidden();
+  await page.getByRole("button", { name: "2026年" }).click();
 
   await page.reload();
   if (isMobile) await page.getByText("期間チャート", { exact: true }).click();

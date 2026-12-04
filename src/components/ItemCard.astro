@@ -41,10 +41,12 @@ const {
 const Heading = `h${headingLevel}` as "h3";
 const form = formOf(item);
 const meta = note ? [note] : showMeta ? [item.data.period.label, form].filter(Boolean) : [];
-const achievement = showHighlight ? (highlight ?? item.data.highlight) : undefined;
 /** 個人での制作は形態だけで担当が分かるので、担当の行を出さない */
 const solo = form?.includes("個人") ?? false;
 const role = showRole && !solo ? item.data.role : undefined;
+const shownHighlight = showHighlight ? (highlight ?? item.data.highlight) : undefined;
+/** 原稿で一言紹介と役割が同じ文のときは、役割として1回だけ出す */
+const achievement = shownHighlight === role ? undefined : shownHighlight;
 const roleLabel = item.collection === "works" ? "担当" : "役割";
 const links = showLinks ? actionLinks(item) : [];
 ---
