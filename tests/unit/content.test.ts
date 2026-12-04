@@ -1,5 +1,5 @@
 /**
- * 原稿の件数と参照の整合性。v4 の公開範囲（作品19・活動6・出来事25）から外れたら失敗する。
+ * 原稿の件数と参照の整合性。公開範囲（作品19・活動6・出来事30）から外れたら失敗する。
  * Astro のビルドとは独立に、ファイルを直接読む。
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -38,7 +38,7 @@ describe("v4 の公開範囲", () => {
   test("件数", () => {
     expect(works).toHaveLength(19);
     expect(activities).toHaveLength(6);
-    expect(events).toHaveLength(25);
+    expect(events).toHaveLength(30);
   });
   test("公開保留の原稿を含まない", () => {
     const pending = [
@@ -59,6 +59,8 @@ describe("v4 の公開範囲", () => {
       "media-learning",
       "sakamoto-lab",
       "audio-mixing",
+      "4d-at-home-android",
+      "learning-records",
     ];
     for (const id of merged) expect([...works, ...activities]).not.toContain(id);
   });

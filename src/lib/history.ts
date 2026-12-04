@@ -14,6 +14,8 @@ export interface PeriodInput {
   start: string;
   end: string | null;
   approximate: boolean;
+  /** この時期から保守・運用（新しい開発はしていない） */
+  maintenanceFrom?: string | undefined;
 }
 
 export interface EventInput {
@@ -63,6 +65,8 @@ export interface ChartBar {
   approximate: boolean;
   ongoing: boolean;
   clippedStart: boolean;
+  /** 保守・運用に移った位置（棒の左端からの割合 0〜1）。なければ undefined */
+  maintenanceSplit?: number | undefined;
 }
 
 export interface ChartMark {
@@ -184,6 +188,13 @@ export function buildHistory(
       const startPos = toMonthPosition(p.start, "start");
       const endPos = p.end === null ? todayPos : toMonthPosition(p.end, "end");
       const left = ratio(startPos);
+      const maintenancePos = p.maintenanceFrom
+        ? toMonthPosition(p.maintenanceFrom, "start")
+        : undefined;
+      const maintenanceSplit =
+        maintenancePos !== undefined && endPos > startPos
+          ? Math.min(1, Math.max(0, (maintenancePos - startPos) / (endPos - startPos)))
+          : undefined;
       return {
         key: `period:${p.ref}`,
         ref: p.ref,
@@ -198,6 +209,7 @@ export function buildHistory(
         approximate: p.approximate,
         ongoing: p.end === null,
         clippedStart: startPos < axisStart,
+        maintenanceSplit,
       };
     });
 

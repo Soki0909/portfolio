@@ -59,7 +59,7 @@ test("作品一覧 → 詳細 → 関連する活動 → パンくずで一覧�
 
 test("詳細の直接アクセスでは入口を経由しない", async ({ page }) => {
   await page.goto("/activities/hackit-2026");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hackit 2026の企画・運営");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hackit 2026の企画運営");
   await expect(page.getByRole("navigation", { name: "メイン" })).toBeVisible();
 });
 
