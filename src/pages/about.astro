@@ -103,7 +103,9 @@ const toc = [
           <tr>
             <th scope="col">時期</th>
             <th scope="col">実績</th>
-            <th scope="col">作品・活動</th>
+            <th scope="col" class="work">
+              作品・活動
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -111,7 +113,7 @@ const toc = [
             <tr>
               <td class="date">{formatPartialDate(a.data.start).slice(0, 7)}</td>
               <td>{a.data.award}</td>
-              <td>{a.item && <a href={hrefOf(a.item)}>{a.item.data.title}</a>}</td>
+              <td class="work">{a.item && <a href={hrefOf(a.item)}>{a.item.data.title}</a>}</td>
             </tr>
           ))}
         </tbody>
@@ -238,6 +240,7 @@ const toc = [
   .used-in {
     margin-top: var(--space-2);
     font-size: var(--text-sm);
+    word-break: auto-phrase;
   }
 
   .used-in .label {
@@ -265,6 +268,13 @@ const toc = [
     padding: var(--space-3) var(--space-4) var(--space-3) 0;
     border-bottom: var(--border);
     vertical-align: top;
+  }
+
+  /* 作品名が「（リコープレ / イ）」のように途中で切れないよう、幅を確保して文節で折り返す */
+  .awards .work {
+    width: 30%;
+    min-width: 11rem;
+    word-break: auto-phrase;
   }
 
   .awards .date {
@@ -305,6 +315,11 @@ const toc = [
     .awards td {
       padding: 0;
       border: 0;
+    }
+
+    .awards .work {
+      width: auto;
+      min-width: 0;
     }
   }
 </style>

@@ -29,6 +29,7 @@ function initRanges(): void {
   if (!group || !chart) return;
   const buttons = [...group.querySelectorAll<HTMLButtonElement>("button[data-range]")];
   const rows = [...chart.querySelectorAll<HTMLElement>(".row[data-s]")];
+  const ticks = [...chart.querySelectorAll<HTMLElement>(".tick[data-p]")];
 
   const apply = (key: string): void => {
     const button = buttons.find((b) => b.dataset["range"] === key) ?? buttons[0];
@@ -44,6 +45,10 @@ function initRanges(): void {
       const s = Number(row.dataset["s"]);
       const e = Number(row.dataset["e"]);
       row.classList.toggle("is-out", e <= start || s >= end);
+    }
+    for (const tick of ticks) {
+      const p = Number(tick.dataset["p"]);
+      tick.classList.toggle("is-out", p < start || p >= end);
     }
   };
 
