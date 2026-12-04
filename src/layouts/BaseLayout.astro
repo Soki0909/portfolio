@@ -53,6 +53,26 @@ const fullTitle = title ? `${title} | ${site.shortName}` : site.name;
       <slot />
     </main>
     {!bare && <SiteFooter />}
+    {/*
+     * 最初の画面に入っている要素は、描画の前に表示済みにする（遷移のあとに要素ごとの出現が
+     * もう一度走ると、二重に動いて見えるため）。画面より下の要素だけがスクロールで現れる。
+     */}
+    <script is:inline>
+      (() => {
+        const h = innerHeight;
+        const els = document.querySelectorAll("[data-reveal]");
+        for (const el of els) {
+          if (el.getBoundingClientRect().top < h) el.classList.add("is-in", "is-instant");
+        }
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            document
+              .querySelectorAll(".is-instant")
+              .forEach((el) => el.classList.remove("is-instant")),
+          ),
+        );
+      })();
+    </script>
     <span id="page-end" hidden></span>
   </body>
 </html>

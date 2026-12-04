@@ -1,4 +1,4 @@
-// ページ間遷移の方向（戻る）と、一覧→詳細の共有要素の名前付け。
+// ページ間遷移の種類（戻る・詳細へ・入口から）と、一覧→詳細で共有するカバーの名前付け。
 // pagereveal は最初の描画の前に発火するため、head でブロッキングに読み込む。
 (() => {
   const refOf = (url) => {
@@ -6,14 +6,15 @@
     const m = new URL(url, location.href).pathname.match(/^\/(works|activities)\/([^/]+)$/);
     return m ? m[1] + "/" + m[2] : null;
   };
-  const nameCard = (ref, on) => {
+  const pathOf = (url) => (url ? new URL(url, location.href).pathname : "");
+  /** 一覧のカードのカバーに、詳細の画像と同じ名前を付ける（付いたら true） */
+  const nameCover = (ref, on) => {
     const card = document.querySelector('[data-card][data-ref="' + CSS.escape(ref) + '"]');
-    if (!card) return;
-    const slug = ref.replace("/", "-");
-    const title = card.querySelector("[data-card-title]");
-    const cover = card.querySelector("[data-cover]");
-    if (title) title.style.viewTransitionName = on ? "title-" + slug : "";
-    if (cover) cover.style.viewTransitionName = on ? "cover-" + slug : "";
+    const cover = card && card.querySelector("[data-cover]");
+    if (!cover) return false;
+    cover.style.viewTransitionName = on ? "cover-" + ref.replace("/", "-") : "";
+    cover.style.viewTransitionClass = on ? "cover" : "";
+    return true;
   };
   const isBack = (act) =>
     !!act &&
@@ -24,25 +25,36 @@
     act.entry.index >= 0 &&
     act.entry.index < act.from.index;
 
+  const addTypes = (vt, from, to, back) => {
+    if (back) vt.types.add("back");
+    if (pathOf(from) === "/") vt.types.add("entrance");
+  };
+
+  // 古いページ側（一覧から詳細へ移る直前）
   addEventListener("pageswap", (e) => {
     if (!e.viewTransition || !e.activation) return;
-    const ref = refOf(e.activation.entry && e.activation.entry.url);
-    if (ref) nameCard(ref, true);
-    if (isBack(e.activation)) e.viewTransition.types.add("back");
+    const to = e.activation.entry && e.activation.entry.url;
+    addTypes(e.viewTransition, location.href, to, isBack(e.activation));
+    const ref = refOf(to);
+    if (ref && nameCover(ref, true)) e.viewTransition.types.add("detail");
   });
 
+  // 新しいページ側。render-blocking（#page-end）のため、ここでは DOM がそろっている
   addEventListener("pagereveal", (e) => {
     if (!e.viewTransition) return;
     const act = window.navigation && navigation.activation;
-    if (isBack(act)) e.viewTransition.types.add("back");
-    const ref = refOf(act && act.from && act.from.url);
-    if (ref) {
-      // 新しいページの DOM がそろってから名前を付ける
-      const apply = () => nameCard(ref, true);
-      if (document.readyState === "loading")
-        document.addEventListener("DOMContentLoaded", apply, { once: true });
-      else apply();
-      e.viewTransition.finished.finally(() => nameCard(ref, false));
+    const from = act && act.from && act.from.url;
+    addTypes(e.viewTransition, from, location.href, isBack(act));
+    // 詳細の画像が最初の画面の外（スマホなど）にあるときは、カバーを移さず画面ごと切り替える
+    const dc = document.querySelector("[data-detail-cover]");
+    if (dc) {
+      if (dc.getBoundingClientRect().top > innerHeight * 0.85) dc.style.viewTransitionName = "none";
+      else e.viewTransition.types.add("detail");
+    }
+    const ref = refOf(from);
+    if (ref && nameCover(ref, true)) {
+      e.viewTransition.types.add("detail");
+      e.viewTransition.finished.finally(() => nameCover(ref, false));
     }
   });
 })();

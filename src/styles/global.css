@@ -204,39 +204,76 @@ button {
     opacity: 1;
     translate: none;
   }
+
+  /* 最初の画面にある要素は、動かさずにそのまま見せる（BaseLayout の末尾で付く） */
+  .js .is-instant,
+  .js .is-instant *,
+  .js .is-instant::after {
+    transition: none !important;
+  }
 }
 
 /*
- * ページ間の遷移（クロスドキュメント View Transitions）。
- * - ヘッダーは動かさない。現在地の印（nav-mark）とロゴ、一覧→詳細の作品名・カバーは位置と大きさを補間する
- * - 前のページは短く消え、新しいページは中身が自分で出現する（data-reveal）。
- *   View Transitions がないブラウザでも同じ出現になる
+ * ページ間の遷移（クロスドキュメント View Transitions）。一度で画面が切り替わる動きにする。
+ * - 前のページは少し持ち上がって暗くなり、新しいページが下から覆うように現れる（戻るときは逆向き）
+ * - ヘッダーは動かさない。現在地の印だけが新しい位置へ移る
+ * - 一覧→詳細では、押したカードのカバーが詳細の画像の位置へ広がる
+ * - 入口から本編へは、入口側でロゴを移し終えているため、短く重ねるだけにする
+ * 要素ごとの出現は最初の画面では走らせない（BaseLayout の末尾）。見出しの文字だけが現れる
  */
 @view-transition {
   navigation: auto;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  ::view-transition {
+    background: var(--color-fg);
+  }
+
   ::view-transition-group(*) {
     animation-duration: var(--dur-turn);
     animation-timing-function: var(--ease-turn);
   }
 
   ::view-transition-old(root) {
-    animation: vt-leave 180ms var(--ease-in) both;
+    animation: vt-lift var(--dur-turn) var(--ease-turn) both;
   }
 
   ::view-transition-new(root) {
-    animation: none;
+    animation: vt-cover var(--dur-turn) var(--ease-turn) both;
   }
 
   html:active-view-transition-type(back)::view-transition-old(root) {
-    animation-name: vt-leave-back;
+    animation-name: vt-lift-back;
+  }
+
+  html:active-view-transition-type(back)::view-transition-new(root) {
+    animation-name: vt-cover-back;
+  }
+
+  /* 入口から：ロゴは入口側で移し終えているので、背景を出さずに短く重ねる */
+  html:active-view-transition-type(entrance)::view-transition {
+    background: none;
+  }
+
+  html:active-view-transition-type(entrance)::view-transition-old(root) {
+    animation: vt-fade-out 200ms var(--ease-in) both;
+  }
+
+  html:active-view-transition-type(entrance)::view-transition-new(root) {
+    animation: none;
   }
 
   ::view-transition-old(site-header),
   ::view-transition-new(site-header) {
     animation: none;
+  }
+
+  /* カバーが広がる・縮むあいだは、新旧の絵をそのまま重ねず、新しい方を見せる */
+  ::view-transition-old(*.cover),
+  ::view-transition-new(*.cover) {
+    height: 100%;
+    object-fit: cover;
   }
 
   /* 現在地の印が初めて現れるときは、回りながら現れる */
@@ -248,14 +285,18 @@ button {
     animation: vt-fade-in var(--dur-state) var(--ease-out) 120ms both;
   }
 
+  ::view-transition-old(*):only-child {
+    animation: vt-fade-out 160ms var(--ease-in) both;
+  }
+
   /* ページ内の切り替え（History の絞り込み）では、ページ全体は動かさない */
+  html:active-view-transition-type(filter)::view-transition {
+    background: none;
+  }
+
   html:active-view-transition-type(filter)::view-transition-old(root),
   html:active-view-transition-type(filter)::view-transition-new(root) {
     animation: none;
-  }
-
-  ::view-transition-old(*):only-child {
-    animation: vt-fade-out 160ms var(--ease-in) both;
   }
 }
 
@@ -267,17 +308,44 @@ button {
   }
 }
 
-@keyframes vt-leave {
+/* 前のページ：少し持ち上がって暗くなる（背景の黒が透ける） */
+@keyframes vt-lift {
   to {
-    opacity: 0;
-    translate: 0 calc(var(--u) * -1.5);
+    translate: 0 -8vh;
+    opacity: 0.35;
   }
 }
 
-@keyframes vt-leave-back {
+@keyframes vt-lift-back {
   to {
-    opacity: 0;
-    translate: 0 calc(var(--u) * 1.5);
+    translate: 0 8vh;
+    opacity: 0.35;
+  }
+}
+
+/* 新しいページ：下から覆う */
+/* clip-path は終わりの値も明示する（none とは補間できず、途中で切り替わってしまう） */
+@keyframes vt-cover {
+  from {
+    clip-path: inset(100% 0 0 0);
+    translate: 0 6vh;
+  }
+
+  to {
+    clip-path: inset(0);
+    translate: 0 0;
+  }
+}
+
+@keyframes vt-cover-back {
+  from {
+    clip-path: inset(0 0 100% 0);
+    translate: 0 -6vh;
+  }
+
+  to {
+    clip-path: inset(0);
+    translate: 0 0;
   }
 }
 

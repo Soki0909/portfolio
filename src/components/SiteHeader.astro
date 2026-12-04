@@ -22,7 +22,7 @@ const { current } = Astro.props;
       aria-current={current === "home" ? "page" : undefined}
       data-kume-spin
     >
-      <Logo class="brand-logo" gap={0.16} label="" vtName="kume-logo" />
+      <Logo class="brand-logo" gap={0.16} label="" />
       <span class="brand-name">{site.shortName}</span>
     </a>
     <nav aria-label="メイン">
@@ -45,9 +45,8 @@ const { current } = Astro.props;
     position: sticky;
     top: 0;
     z-index: 20;
-    background: color-mix(in srgb, var(--color-bg) 92%, transparent);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    /* 遷移中の黒い背景が透けないよう、不透明にする */
+    background: var(--color-bg);
     border-bottom: var(--line) solid transparent;
     view-transition-name: site-header;
     transition: border-color var(--dur-state) var(--ease-out);

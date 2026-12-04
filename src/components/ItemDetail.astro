@@ -66,7 +66,7 @@ const slug = refOf(item).replace("/", "-");
         <p class="kind">
           {kindLabel(item)}｜{groupLabel(item)}
         </p>
-        <h1 style={`view-transition-name: title-${slug}`}>{data.title}</h1>
+        <h1>{data.title}</h1>
         <p class="lead">{data.summary}</p>
       </header>
 
@@ -106,7 +106,11 @@ const slug = refOf(item).replace("/", "-");
     </div>
 
     {visual && site.showImagePlaceholders && (
-      <div class="visual" style={`view-transition-name: cover-${slug}`}>
+      <div
+        class="visual"
+        style={`view-transition-name: cover-${slug}; view-transition-class: cover`}
+        data-detail-cover
+      >
         <Cover seed={refOf(item)} />
       </div>
     )}
