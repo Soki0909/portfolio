@@ -4,7 +4,7 @@ summary: ブラウザ操作や大学の履修情報の閲覧を便利にする6�
 group: solo
 form: 個人開発
 order: 2
-period: { label: 2025〜2026年, start: "2025", end: "2026" }
+period: { label: 2025年10月〜, start: "2025-10", end: null }
 highlight: KITナビ向け2種類を知人計5人が手動導入
 achievements: KITナビ向け2種類を知人計5人が手動導入
 role: 個人開発
@@ -16,10 +16,9 @@ links:
   - { label: "GitHub: Soki0909/quick-tab-mover", url: "https://github.com/Soki0909/quick-tab-mover", kind: repo }
   - { label: "GitHub: Soki0909/shortcut-newtab", url: "https://github.com/Soki0909/shortcut-newtab", kind: repo }
   - { label: "GitHub: Soki0909/focus-escape", url: "https://github.com/Soki0909/focus-escape", kind: repo }
-related: [works/shortcut-manager]
 ---
 
-## 制作メモ
+## 作品について
 
 - subject_semester_sorter：履修科目を年度・学期別に整理
 - kit_navi_autofocus：KITナビのフォーカス操作を改善

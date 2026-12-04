@@ -17,12 +17,13 @@ export const WORK_GROUPS = [
   { key: "featured", label: "代表作品" },
   { key: "team", label: "チーム開発・共同制作" },
   { key: "solo", label: "個人開発" },
-  { key: "creative", label: "技術を活かした動画・創作・数理" },
-  { key: "learning", label: "学習・試作" },
+  { key: "creative", label: "動画・数理探索" },
+  { key: "class", label: "授業での制作" },
 ] as const satisfies readonly { key: Work["data"]["group"]; label: string }[];
 
 export const ACTIVITY_GROUPS = [
-  { key: "community", label: "開発コミュニティ・企画運営" },
+  { key: "event", label: "イベントの企画運営" },
+  { key: "project", label: "学生プロジェクト・スタッフ活動" },
   { key: "other", label: "その他の活動" },
 ] as const satisfies readonly { key: Activity["data"]["group"]; label: string }[];
 
@@ -43,6 +44,13 @@ export function laneOf(item: Item): LaneKey {
 
 export function kindLabel(item: Item): string {
   return item.collection === "works" ? "作品" : "活動";
+}
+
+/** 作品・活動の分類名（一覧の見出しと同じ） */
+export function groupLabel(item: Item): string {
+  const groups: readonly { key: string; label: string }[] =
+    item.collection === "works" ? WORK_GROUPS : ACTIVITY_GROUPS;
+  return groups.find((g) => g.key === item.data.group)?.label ?? "";
 }
 
 interface Store {
@@ -171,6 +179,7 @@ export async function getHistory(today: Date = new Date()): Promise<HistoryData>
     start: item.data.period.start,
     end: item.data.period.end,
     approximate: item.data.period.approximate,
+    maintenanceFrom: item.data.period.maintenanceFrom,
   }));
   return buildHistory(periods, await Promise.all(events.map(toEventInput)), {
     today: toIsoDay(today),

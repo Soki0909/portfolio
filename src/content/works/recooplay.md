@@ -5,19 +5,31 @@ group: featured
 form: チーム開発
 order: 2
 period: { label: 2026年10月〜, start: "2026-10", end: null }
+status: 継続開発中
 highlight: JPHACKS 2026 審査委員特別賞・DMM.com賞
-achievements: JPHACKS 2026 Hack Day Audience Award／審査委員特別賞／合同会社DMM.com賞／Innovator認定
+achievements: JPHACKS 2026 Hack Day（金沢会場）Hack Day Audience Award・Award Day Finalist／JPHACKS 2026 Award Day 審査委員特別賞・JPHACKS Innovator認定・合同会社DMM.com賞
 role: 発案、全体設計、スマホ向け画面の実装、レビュー、README・仕様書
 tech: [Rust, Tauri, React, TypeScript, WebSocket, WebRTC, Windows API, SVG, CSS]
 links:
   - { label: "GitHub: jphacks/kz_2613", url: "https://github.com/jphacks/kz_2613", kind: repo }
   - { label: 紹介動画, url: "https://youtu.be/FlAFLxX7QEQ", kind: video }
-  - { label: 大会情報, url: "https://jphacks.com/information/award-finalists2026/", kind: info }
-related: [works/screact, works/4dx-home]
+  - { label: 大会情報, url: "https://jphacks.com/2026/result/", kind: info }
 ---
 
-## 制作メモ
+## 作品について
 
-ゲームの操作を移動や視点、攻撃などに分け、各プレイヤーのスマートフォンに担当操作を表示します。PC側で入力を統合することで、既存ゲームを協力プレイに変えます。Minecraftで実演しました。
+一人用のPCゲームを改造せずに、一つのキャラクターの操作（移動・視点・攻撃など）を2〜4人で分担して遊べるようにするシステムです。参加者は自分のスマートフォンのブラウザから参加し、担当する操作だけが並んだ画面をコントローラーとして使います。PC側で全員の入力をまとめてゲームへ送ります。
 
-操作を分けると一人ではできることが減りますが、その不自由さが協力する面白さになります。通信は状態共有にWebSocket、操作入力にWebRTCを使い分けました。READMEの見出しにもキャラクターのアニメーションを組み込みました。
+ゲームの操作名とキー設定を読み取り、独自のAIが操作の意味のつながりと負担の釣り合いを見て、参加人数に合わせた分担を作ります。特定のタイトルに限らず、さまざまなジャンルのゲームで遊べます。
+
+操作を分けると一人でできることは減りますが、その不自由さが、声を掛け合って協力する面白さになります。通信は、確実に届けたい状態の共有にWebSocket、遅延を抑えたい操作入力にWebRTCを使い分けています。
+
+## 担当したこと
+
+発案と全体設計に関わり、スマートフォン側の画面の実装とレビューを担当しました。スマホの操作画面の作りを統一し、ホストが準備完了を示してから役割ごとの操作に移る流れを決めました。README、総合仕様書、通信仕様書も書いています。
+
+## README
+
+READMEは「READMEらしくないREADME」を目指して作り込みました。作品名の見出しではキャラクターが文字の上で遊び、受賞結果は金沢から東京への路線図で表しています。図と実際の画面の録画で、読み進めるだけで遊び方と仕組みが分かる構成です。ぜひ見てください。
+
+[READMEを見る（GitHub）](https://github.com/jphacks/kz_2613#readme)

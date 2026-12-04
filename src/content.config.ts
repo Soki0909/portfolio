@@ -17,6 +17,8 @@ const period = z.object({
   end: partialDate.nullable(),
   /** start / end が表示用の文言より粗い・推定である（学期など）。History で端をぼかして示す */
   approximate: z.boolean().default(false),
+  /** この時期から新しい開発をせず、保守・運用している（History で棒の後半を斜線で示す） */
+  maintenanceFrom: partialDate.optional(),
 });
 
 const link = z.object({
@@ -46,6 +48,8 @@ const itemBase = z.object({
   achievements: z.string().optional(),
   /** 詳細の「役割」 */
   role: z.string().optional(),
+  /** 詳細の「現在」：継続開発中・保守・運用中・準備中など、期間だけでは分からない状態 */
+  status: z.string().optional(),
   tech: z.array(z.string()).default([]),
   links: z.array(link).default([]),
   related: z.array(itemRef).default([]),
@@ -63,7 +67,7 @@ const itemBase = z.object({
 const works = defineCollection({
   loader: glob({ pattern: "*.md", base: "./src/content/works" }),
   schema: itemBase.extend({
-    group: z.enum(["featured", "team", "solo", "creative", "learning"]),
+    group: z.enum(["featured", "team", "solo", "creative", "class"]),
     /** 開発形態（チーム開発・個人開発など）。原稿に根拠があるものだけ書く */
     form: z.string().optional(),
     videos: z.array(z.object({ title: z.string(), src: z.string().startsWith("/") })).default([]),
@@ -73,7 +77,7 @@ const works = defineCollection({
 const activities = defineCollection({
   loader: glob({ pattern: "*.md", base: "./src/content/activities" }),
   schema: itemBase.extend({
-    group: z.enum(["community", "other"]),
+    group: z.enum(["event", "project", "other"]),
     /** Home の「主な活動」に出す順（省略時は出さない） */
     homeOrder: z.number().int().optional(),
   }),

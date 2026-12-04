@@ -1,12 +1,12 @@
 ---
 title: 学生ステーションの運営スタッフ
 summary: 学生支援窓口での案内や、大学内のイベント企画・運営。
-group: community
+group: project
 order: 5
 period: { label: 2023年5月〜, start: "2023-05", end: null }
 highlight: 企画責任者
 role: 学生スタッフ、企画責任者
-related: [activities/teacher-education]
+history: { lane: other }
 ---
 
 ## 活動内容

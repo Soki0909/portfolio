@@ -1,7 +1,7 @@
 ---
 title: 夢考房 RoboCup@Homeプロジェクト
 summary: 生活支援ロボットの開発と大会出場を行う、約70人規模の学生プロジェクト。
-group: community
+group: project
 order: 2
 homeOrder: 2
 period: { label: 2023年4月〜2025年10月, start: "2023-04", end: "2025-10" }
@@ -11,7 +11,6 @@ role: 新入生教育、会計、サブリーダー、安全活動リーダー�
 links:
   - { label: 大会結果, url: "https://sites.google.com/site/robocuphomejapan/japanopen2025/results", kind: info }
   - { label: 大学公式ページ, url: "https://www.kanazawa-it.ac.jp/yumekobo/project/news_11robocuphome.html", kind: info }
-related: [activities/hackit-2026]
 ---
 
 ## 活動内容

@@ -62,11 +62,19 @@ test.describe("詳細", () => {
     await expect(page.locator("dl.facts")).toContainText("発案、全体設計");
   });
 
-  test("出来事が2件以上なら経緯を出し、1件なら出さない", async ({ page }) => {
+  test("出来事が2件以上なら開発の歩みを出し、1件なら出さない", async ({ page }) => {
     await page.goto("/works/screact");
-    await expect(page.getByRole("heading", { name: "経緯" })).toBeVisible();
-    await page.goto("/works/omoi");
-    await expect(page.getByRole("heading", { name: "経緯" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "開発の歩み" })).toBeVisible();
+    await page.goto("/works/encounter");
+    await expect(page.getByRole("heading", { name: "開発の歩み" })).toHaveCount(0);
+  });
+
+  test("状態（現在）と分類を冒頭に示す", async ({ page }) => {
+    await page.goto("/works/4dx-home");
+    await expect(page.locator("dl.facts")).toContainText("保守・運用中");
+    await expect(page.locator(".kind")).toHaveText("作品｜代表作品");
+    await page.goto("/works/piano-app");
+    await expect(page.locator(".kind")).toHaveText("作品｜授業での制作");
   });
 
   test("関連がない作品からはほかの作品へ進める", async ({ page }) => {

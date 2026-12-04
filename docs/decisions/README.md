@@ -13,3 +13,4 @@
 | [0007](0007-cloudflare-deploy.md)        | Workers Builds の初回設定と Access による保護                    | 一部置換（0008）   |
 | [0008](0008-public-preview.md)           | 開発版を認証なしで公開する                                       | 採用               |
 | [0009](0009-ia-refinement.md)            | 情報設計の改善（参考サイト との比較に基づく）                      | 採用               |
+| [0010](0010-content-review.md)           | 掲載内容と分類の見直し（事実の正確さ・歩み・分類）               | 採用               |

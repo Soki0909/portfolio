@@ -2,7 +2,7 @@
 /**
  * 作品・活動の詳細ページ本体。
  * 冒頭（PC は画像と横並び）で「何か・何を達成したか・本人が何をしたか・どこで見られるか」を伝え、
- * 本文（制作メモ・活動内容）、動画、経緯、関連・ほかの作品へと深掘りできるようにする。
+ * 本文（作品について・担当したこと／活動内容）、動画、歩み、関連・ほかの作品へと深掘りできるようにする。
  */
 import { render } from "astro:content";
 import {
@@ -10,6 +10,7 @@ import {
   getEventsFor,
   getItems,
   getSiblings,
+  groupLabel,
   hasVisual,
   kindLabel,
   refOf,
@@ -38,7 +39,7 @@ const related = await getItems(data.related);
 /** 関連が書かれていなければ、同じ分類のほかの作品・活動へつなぐ */
 const others = related.length === 0 ? await getSiblings(item) : [];
 const events = await getEventsFor(item);
-/** 出来事が1件だけなら「成果」と同じ内容になるため、2件以上のときだけ経緯を出す */
+/** 出来事が1件だけなら「成果」と同じ内容になるため、2件以上のときだけ歩みを出す */
 const showTimeline = events.length >= 2;
 const videos = "videos" in data ? data.videos : [];
 const historyHref = `/history?focus=${encodeURIComponent(refOf(item))}`;
@@ -59,7 +60,9 @@ const role = data.role === form ? undefined : data.role;
   <div class:list={["hero", visual && "has-visual"]}>
     <div class="info">
       <header class="head">
-        <p class="kind">{kindLabel(item)}</p>
+        <p class="kind">
+          {kindLabel(item)}｜{groupLabel(item)}
+        </p>
         <h1>{data.title}</h1>
         <p class="lead">{data.summary}</p>
       </header>
@@ -83,6 +86,7 @@ const role = data.role === form ? undefined : data.role;
           { label: isWork ? "担当" : "役割", value: role },
           { label: "開発形態", value: form },
           { label: "期間", value: data.period.label },
+          { label: "現在", value: data.status },
           { label: "使用技術", value: data.tech, tags: true },
         ]}
       />
@@ -130,7 +134,7 @@ const role = data.role === form ? undefined : data.role;
       <section aria-labelledby="timeline">
         <SectionHeading
           id="timeline"
-          title="経緯"
+          title={isWork ? "開発の歩み" : "活動の歩み"}
           links={[{ label: "History で前後を見る", href: historyHref }]}
         />
         <EventList events={events} />
