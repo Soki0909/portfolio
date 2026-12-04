@@ -23,7 +23,7 @@ function cssEscape(value: string): string {
 }
 
 /**
- * 絞り込みの切り替えを View Transitions でつなぐ（残る項目は新しい位置へ滑り、現れる項目は薄く現れる）。
+ * 絞り込みの切り替えを View Transitions でつなぐ（図全体を短く重ねて切り替える）。
  * 対応していないブラウザや、動きを減らす設定ではそのまま切り替える。
  */
 function withTransition(update: () => void): void {
