@@ -47,7 +47,8 @@ src/
   components/         共通部品（PageHeader / SectionHeading / ItemCard / ItemDetail など）
   layouts/            BaseLayout（head・ヘッダー・フッター）
   pages/              ルーティング（index=入口、home、works、activities、about、articles、history、404）
-  scripts/history.ts  History の絞り込み・強調（唯一のクライアント JS。入口の Enter 操作は index.astro 内）
+  scripts/            クライアント JS：site.ts（出現・ロゴ・眼鏡・マス）、entrance.ts（入口）、
+                      transitions.inline.js（ページ間遷移。head に直接埋め込む）、history.ts（History）
   styles/             tokens.css（デザイントークン）、global.css
 integrations/         ビルド後に dist/_redirects を生成
 scripts/verify-dist.mjs  公開物の安全検査
@@ -64,6 +65,8 @@ docs/decisions/       ADR
 - 作品カードの反応は `ItemCard`、History の表現は `history.astro` と `scripts/history.ts`。
 - 画像は `Placeholder` を実画像に置き換える（`site.showImagePlaceholders` で枠を一括非表示）。
 - 動きは transform / opacity 中心、`prefers-reduced-motion` を尊重し、情報の順序と配置は変えない。
+- 動きの時間とイージングは `tokens.css` の `--dur-*` / `--ease-*` だけを使う。弾み（オーバーシュート）は使わない。
+- 装飾の部品（棒・四分円環・L 字など）は `src/lib/modules.ts` と `src/lib/kume.ts`。カバーは `Cover`、眼鏡は `Glasses`。
 
 ## コマンド
 
@@ -100,7 +103,8 @@ pnpm format         # 整形
 - 掲載内容と分類の見直し（#43、ADR 0010）：受賞名を主催者の表記に統一、「開発の歩み」と状態（現在）、関連の基準、4D@HOME Android の統合、授業での制作の分類、History の点のタップ表示。
 - 配信：https://portfolio.9me.workers.dev （認証なしで公開・noindex、main へのマージで自動デプロイ。ADR 0007・0008）。main に入れたものはすぐ公開されるので、公開してよい内容だけをマージする。
 - 本人確認の反映（#45）：THE HACK キックオフ 7/5、4DX@HOME は 2026年3月から保守・運用、Hack Day の賞名は「HackDay Audience Award」、CNN の演習と音響ミックスは掲載しない、Screact のリポジトリは非公開のため載せない。
-- 未着手：ビジュアル・インタラクション（#19）、公開前の確認（#20）。
+- ビジュアル・インタラクション（#19）：ブランチ `design/integrated-visual` で実装済み・本人確認待ち（ADR 0011、`docs/design/worklog.md`）。本人の承認前に main へマージしない。
+- 未着手：公開前の確認（#20）。
 
 ## 参照資料（Google Drive、非公開）
 
