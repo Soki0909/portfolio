@@ -12,6 +12,8 @@ import { getHistory } from "../lib/content";
 
 const history = await getHistory();
 const { chart } = history;
+// 日付は「〜」の後ろと「（」の前で折り返す（「8 / 月」のような途中での折り返しを避ける）
+const dateParts = (text: string) => text.split(/(?<=〜)|(?=（)/);
 
 const chartLanes = LANES.map((lane) => ({
   ...lane,
@@ -101,6 +103,7 @@ const laneCounts = Object.fromEntries(
                   t.month % 3 === 1 && "is-quarter",
                 ]}
                 style={`--p: ${t.pos}`}
+                data-p={t.pos}
               >
                 <span class="tick-label">{t.month === 1 ? t.year : t.month}</span>
                 {t.month === 1 && <span class="tick-label tick-jan">1</span>}
@@ -182,7 +185,11 @@ const laneCounts = Object.fromEntries(
                 data-ref={e.ref}
                 data-key={e.key}
               >
-                <span class="date">{e.dateText}</span>
+                <span class="date">
+                  {dateParts(e.dateText).map((part) => (
+                    <span>{part}</span>
+                  ))}
+                </span>
                 <span class="lane-tag">
                   {e.kind === "period" ? "期間" : "出来事"}・{laneLabel(e.lane)}
                 </span>
@@ -403,6 +410,11 @@ const laneCounts = Object.fromEntries(
     left: calc((var(--p) - var(--v0)) / var(--vspan) * 100%);
   }
 
+  /* 目盛りは1か月分の幅を持つ（1年の表示では数字をその月の中央に置く） */
+  .tick {
+    width: calc(100% / var(--vspan));
+  }
+
   .tick.is-year {
     border-left: 1px solid var(--color-line);
   }
@@ -431,7 +443,7 @@ const laneCounts = Object.fromEntries(
     display: block;
   }
 
-  .chart[data-zoom="multi"] .tick.is-quarter .tick-label,
+  .chart[data-zoom="multi"] .tick.is-quarter .tick-label:not(.tick-jan),
   .chart[data-zoom="year"] .tick.is-month .tick-label {
     display: block;
   }
@@ -446,7 +458,21 @@ const laneCounts = Object.fromEntries(
     display: block;
   }
 
+  .chart[data-zoom="year"] .tick-label {
+    left: 0;
+    right: 0;
+    padding-left: 0;
+    text-align: center;
+  }
+
+  /* 表示範囲より前の目盛りは出さない（数字の端が左端に残るため） */
+  .chart[data-zoom] .tick.is-out {
+    display: none;
+  }
+
+  /* 「現在」の線は目盛りの数字と重ならないよう、軸の下から引く */
   .today {
+    top: 2rem;
     border-left: 1px dashed var(--color-fg);
   }
 
@@ -574,6 +600,8 @@ const laneCounts = Object.fromEntries(
   }
 
   .date {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;

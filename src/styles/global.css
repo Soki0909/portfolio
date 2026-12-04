@@ -29,6 +29,9 @@ h4 {
   margin: 0;
   line-height: var(--leading-tight);
   font-weight: var(--weight-bold);
+  /* 見出しは文節で折り返し、行の長さを揃える（1文字だけ次の行に落ちるのを防ぐ） */
+  word-break: auto-phrase;
+  text-wrap: balance;
 }
 
 p,

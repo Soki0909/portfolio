@@ -32,6 +32,7 @@ pnpm test                # 単体テスト
 pnpm build
 pnpm verify:dist         # 公開物の安全検査（公開禁止語・内部リンク切れ）
 pnpm test:e2e            # E2E（初回は pnpm exec playwright install chromium）
+pnpm screenshots         # 目視確認用のスクリーンショット（pnpm preview の起動中に。screenshots/sheets/ に一覧）
 ```
 
 GitHub Actions（`.github/workflows/ci.yml`）が PR と main への push で同じ検証を行う。
