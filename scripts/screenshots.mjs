@@ -24,7 +24,7 @@ const { values } = parseArgs({
   },
 });
 
-// `?open` を付けると、閉じた details（スマホの期間チャートなど）を開いてから撮る
+// `?open` を付けると、閉じた details を開いてから撮る
 const DEFAULT_PAGES = [
   "/",
   "/home",
@@ -36,7 +36,6 @@ const DEFAULT_PAGES = [
   "/about",
   "/articles",
   "/history",
-  "/history?range=2026&open",
   "/no-such-page",
 ];
 
