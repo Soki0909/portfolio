@@ -22,7 +22,8 @@ import EventList from "./EventList.astro";
 import ExternalLink from "./ExternalLink.astro";
 import FactList from "./FactList.astro";
 import ItemCard from "./ItemCard.astro";
-import Placeholder from "./Placeholder.astro";
+import Cover from "./Cover.astro";
+import { site } from "../data/site";
 import SectionHeading from "./SectionHeading.astro";
 
 interface Props {
@@ -52,6 +53,8 @@ const visual = hasVisual(item);
 const form = formOf(item);
 /** 個人での制作で役割が形態と同じなら、重ねて出さない */
 const role = data.role === form ? undefined : data.role;
+/** 一覧のカードから移るときの共有要素の名前（scripts/transitions.inline.js と対応） */
+const slug = refOf(item).replace("/", "-");
 ---
 
 <article class="detail container">
@@ -63,7 +66,7 @@ const role = data.role === form ? undefined : data.role;
         <p class="kind">
           {kindLabel(item)}｜{groupLabel(item)}
         </p>
-        <h1>{data.title}</h1>
+        <h1 style={`view-transition-name: title-${slug}`}>{data.title}</h1>
         <p class="lead">{data.summary}</p>
       </header>
 
@@ -102,7 +105,11 @@ const role = data.role === form ? undefined : data.role;
       )}
     </div>
 
-    {visual && <Placeholder class="visual" ratio="4 / 3" />}
+    {visual && site.showImagePlaceholders && (
+      <div class="visual" style={`view-transition-name: cover-${slug}`}>
+        <Cover seed={refOf(item)} />
+      </div>
+    )}
   </div>
 
   <div class="main">

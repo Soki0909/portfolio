@@ -1,0 +1,61 @@
+---
+/**
+ * 既存アイコン（眼鏡）。本人の原画をトレースした SVG を、形を変えずに部品ごとに分けて描く。
+ * - 画面に入ると、ブリッジから外側へ部品が組み上がる
+ * - ポインターの位置に合わせて、部品がわずかにずれる（奥行き）
+ * - ポインターが乗る・押すと、プラグが一度抜けて差し直される
+ */
+import raw from "../assets/icon/glasses.svg?raw";
+
+interface Props {
+  class?: string;
+  /** 読み上げ用の説明。装飾として使うときは空 */
+  label?: string;
+}
+const { class: className, label = "" } = Astro.props;
+// 同じページに複数置いても id が重ならないよう、部品名は data 属性にする
+const svg = raw
+  .replace(/ id="([a-z-]+)"/g, ' data-part="$1"')
+  .replace(
+    "<svg ",
+    `<svg ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'} class="glasses-svg" `,
+  );
+---
+
+<div class:list={["glasses", className]} data-glasses set:html={svg} />
+
+<style>
+  .glasses {
+    color: var(--color-fg);
+    cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .glasses :global(svg) {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .glasses :global([data-part]) {
+    translate: calc(var(--px, 0) * var(--depth, 1) * 1px) calc(var(--py, 0) * var(--depth, 1) * 1px);
+    transition: translate 600ms var(--ease-out);
+  }
+
+  .glasses :global([data-part="bridge"]) {
+    --depth: 0.4;
+  }
+
+  .glasses :global([data-part="lens-left"]),
+  .glasses :global([data-part="lens-right"]) {
+    --depth: 0.8;
+  }
+
+  .glasses :global([data-part="temple-top"]) {
+    --depth: 1.6;
+  }
+
+  .glasses :global([data-part="plug"]) {
+    --depth: 2;
+  }
+</style>

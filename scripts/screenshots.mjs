@@ -85,6 +85,19 @@ for (const width of widths) {
         document.querySelectorAll("details").forEach((d) => (d.open = true)),
       );
     await page.evaluate(() => document.fonts.ready);
+    // 画面に入ってから現れる要素（data-reveal）を、読者がスクロールしたときと同じ状態にする
+    await page.evaluate(async () => {
+      const step = Math.max(200, innerHeight * 0.6);
+      for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+        scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 60));
+      }
+      scrollTo(0, 0);
+    });
+    await page.waitForTimeout(1600);
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))),
+    );
     const file = join(out, "full", `${slug(entry)}@${width}.png`);
     await page.screenshot({ path: file, fullPage: true });
     const height = await page.evaluate(() => document.documentElement.scrollHeight);

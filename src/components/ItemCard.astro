@@ -3,11 +3,14 @@
  * 作品・活動のカード。
  * - タイトルのリンクをカード全体に広げる（どこを押しても詳細へ）
  * - 直接リンク（GitHub・動画など）はカード全体のリンクより手前に置き、入れ子にしない
- * variant="feature" は画像枠付きの大きなカード、"row" は一覧用の行。
+ * - ポインター・フォーカスでカバーの各マスが回り、タイトルの矢印が伸びる
+ * - 詳細へ移るとき、作品名とカバーが詳細ページの見出しと画像へ移る（View Transitions）
+ * variant="feature" はカバー付きの大きなカード、"row" は一覧用の行。
  */
 import { actionLinks, formOf, hrefOf, refOf, type Item } from "../lib/content";
+import Cover from "./Cover.astro";
 import ExternalLink from "./ExternalLink.astro";
-import Placeholder from "./Placeholder.astro";
+import { site } from "../data/site";
 
 interface Props {
   item: Item;
@@ -49,13 +52,23 @@ const shownHighlight = showHighlight ? (highlight ?? item.data.highlight) : unde
 const achievement = shownHighlight === role ? undefined : shownHighlight;
 const roleLabel = item.collection === "works" ? "担当" : "役割";
 const links = showLinks ? actionLinks(item) : [];
+const ref = refOf(item);
 ---
 
-<article class:list={["card", variant]} data-ref={refOf(item)}>
-  {variant === "feature" && <Placeholder class="thumb" />}
+<article class:list={["card", variant]} data-card data-ref={ref} data-reveal>
+  {variant === "feature" && site.showImagePlaceholders && <Cover seed={ref} class="thumb" />}
+  {variant === "row" && <span class="mark" aria-hidden="true" />}
   <div class="body">
     <Heading class="title">
-      <a href={hrefOf(item)}>{item.data.title}</a>
+      <a href={hrefOf(item)}>
+        <span class="title-text" data-card-title>
+          {item.data.title}
+        </span>
+        <svg class="arrow" viewBox="0 0 16 10" aria-hidden="true">
+          <path d="M0 4.4h13v1.2H0z" />
+          <path d="M10.6 0.6 14.6 5l-4 4.4" fill="none" stroke="currentColor" stroke-width="1.2" />
+        </svg>
+      </a>
     </Heading>
     <p class="summary">{item.data.summary}</p>
     {meta.length > 0 && <p class="meta">{meta.join(" ・ ")}</p>}
@@ -84,15 +97,49 @@ const links = showLinks ? actionLinks(item) : [];
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    gap: var(--space-3);
-  }
-
-  .card:hover .title a {
-    text-decoration-thickness: 2px;
+    gap: var(--space-4);
   }
 
   .title {
     font-size: var(--text-lg);
+    letter-spacing: -0.005em;
+  }
+
+  .title a {
+    background: none;
+    text-decoration: none;
+  }
+
+  .title-text {
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 var(--line-bold);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition: background-size var(--dur-state) var(--ease-out);
+  }
+
+  .card:hover .title-text,
+  .title a:focus-visible .title-text {
+    background-size: 100% var(--line-bold);
+  }
+
+  /* 矢印は普段は短く、ポインターが乗ると伸びる */
+  .arrow {
+    display: inline-block;
+    width: 0.9em;
+    margin-left: 0.35em;
+    fill: currentColor;
+    vertical-align: -0.02em;
+    opacity: 0;
+    translate: -0.4em 0;
+    transition:
+      opacity var(--dur-hover) var(--ease-out),
+      translate var(--dur-state) var(--ease-out);
+  }
+
+  .card:hover .arrow,
+  .title a:focus-visible .arrow {
+    opacity: 1;
+    translate: 0 0;
   }
 
   /* 見出しのリンクをカード全体に広げる */
@@ -100,6 +147,7 @@ const links = showLinks ? actionLinks(item) : [];
     content: "";
     position: absolute;
     inset: 0;
+    z-index: 1;
   }
 
   .title a:focus-visible {
@@ -107,8 +155,8 @@ const links = showLinks ? actionLinks(item) : [];
   }
 
   .card:has(.title a:focus-visible) {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 4px;
+    outline: var(--line-bold) solid var(--color-focus);
+    outline-offset: 6px;
   }
 
   .body {
@@ -117,32 +165,45 @@ const links = showLinks ? actionLinks(item) : [];
     align-content: start;
   }
 
-  .meta {
+  .summary {
     font-size: var(--text-sm);
+    line-height: 1.8;
+  }
+
+  .meta {
+    font-size: var(--text-xs);
     color: var(--color-muted);
+    letter-spacing: 0.02em;
   }
 
   .achievement {
+    padding-left: var(--space-3);
+    border-left: var(--line-bold) solid var(--color-fg);
     font-size: var(--text-sm);
     font-weight: var(--weight-bold);
+    line-height: 1.6;
   }
 
   .role {
     font-size: var(--text-sm);
+    line-height: 1.7;
   }
 
   .label {
+    display: inline-block;
     margin-right: var(--space-2);
     padding: 0 var(--space-1);
     border: var(--border);
-    font-size: var(--text-xs);
+    font-size: var(--text-2xs);
+    line-height: 1.6;
     color: var(--color-muted);
+    vertical-align: 0.1em;
   }
 
   /* 直接リンクはカード全体のリンクより手前に置く */
   .links {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-4);
@@ -157,12 +218,76 @@ const links = showLinks ? actionLinks(item) : [];
     padding-block: var(--space-1);
   }
 
+  /* ---------- 行 ---------- */
   .row {
-    padding-block: var(--space-4);
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-block: var(--space-5);
     border-bottom: var(--border);
+    isolation: isolate;
+  }
+
+  /* 行の背景が左から伸びる */
+  .row::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--space-3) * -1);
+    z-index: -1;
+    background: var(--color-surface);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--dur-state) var(--ease-out);
+  }
+
+  .row:hover::before {
+    transform: scaleX(1);
+  }
+
+  /* 行頭の印：ロゴと同じ四分円環。ポインターが乗ると 90° 回る */
+  .mark {
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-top: 0.4rem;
+    background: currentColor;
+    -webkit-mask: var(--glyph-arc) center / contain no-repeat;
+    mask: var(--glyph-arc) center / contain no-repeat;
+    transition: rotate var(--dur-turn) var(--ease-turn);
+  }
+
+  .row:hover .mark,
+  .row:focus-within .mark {
+    rotate: 90deg;
   }
 
   .row .title {
     font-size: var(--text-base);
+  }
+
+  @media (min-width: 48rem) {
+    .row .body {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: var(--space-6);
+    }
+
+    .row .title,
+    .row .summary {
+      grid-column: 1;
+    }
+
+    .row .meta,
+    .row .achievement,
+    .row .role,
+    .row .links {
+      grid-column: 2;
+    }
+
+    .row .meta {
+      grid-row: 1;
+      align-self: center;
+    }
+
+    .row .achievement {
+      align-self: start;
+    }
   }
 </style>

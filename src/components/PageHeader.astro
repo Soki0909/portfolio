@@ -1,8 +1,11 @@
 ---
 /**
- * ページの見出し（h1）。英字の見出しと日本語の補足を併記する。
- * 将来の見出しの遊び心（#19）はこのコンポーネントと SectionHeading に集約して加える。
+ * ページの見出し（h1）。大きな欧文の見出しと日本語の補足、右にページごとに決まった部品の組み合わせ。
+ * - 読み込み時、見出しの文字が下から 1 文字ずつ現れ、部品が回りながら収まる
+ * - 部品は押すと 90° ずつ回る（遊べるが、情報には関係しない）
  */
+import Cover from "./Cover.astro";
+
 interface Props {
   title: string;
   /** 見出しの補足（例：作品） */
@@ -10,40 +13,110 @@ interface Props {
   lead?: string | undefined;
 }
 const { title, subtitle, lead } = Astro.props;
+const chars = Array.from(title);
 ---
 
 <header class="page-header">
-  <h1>
-    {title}
-    {subtitle && <span class="subtitle">{subtitle}</span>}
-  </h1>
-  {lead && <p class="lead">{lead}</p>}
-  <slot />
+  <div class="title-row">
+    <h1>
+      <span class="visually-hidden">{title}</span>
+      <span class="title" aria-hidden="true">
+        {chars.map((c, i) => (
+          <span class="char" style={`--ci: ${i}`}>
+            {c === " " ? " " : c}
+          </span>
+        ))}
+      </span>
+      {subtitle && <span class="subtitle">{subtitle}</span>}
+    </h1>
+    <Cover seed={`page:${title}`} cols={4} rows={1} bare playable class="tiles" />
+  </div>
+  {lead && (
+    <p class="lead" data-reveal>
+      {lead}
+    </p>
+  )}
+  <div class="extra" data-reveal>
+    <slot />
+  </div>
 </header>
 
 <style>
   .page-header {
     display: grid;
-    gap: var(--space-4);
+    gap: var(--space-5);
     padding-block: var(--space-8) var(--space-6);
   }
 
+  .title-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-5);
+    padding-bottom: var(--space-4);
+    border-bottom: var(--border-strong);
+  }
+
   h1 {
-    font-size: var(--text-3xl);
-    letter-spacing: -0.01em;
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .title {
+    display: block;
+    font-size: var(--text-display);
+    font-weight: 600;
+    line-height: 0.95;
+    letter-spacing: var(--tracking-display);
+    /* 文字が下から現れるときに、下の線より下を見せない */
+    overflow: hidden;
+    padding-bottom: 0.06em;
+    margin-bottom: -0.06em;
+  }
+
+  .char {
+    display: inline-block;
   }
 
   .subtitle {
-    display: block;
-    margin-top: var(--space-2);
     font-size: var(--text-sm);
-    font-weight: normal;
+    font-weight: var(--weight-medium);
     color: var(--color-muted);
-    letter-spacing: 0;
+    letter-spacing: 0.08em;
+  }
+
+  .page-header :global(.tiles) {
+    flex: none;
+    width: clamp(6rem, 22vw, 15rem);
+    margin-bottom: var(--space-1);
   }
 
   .lead {
     max-width: var(--width-prose);
     font-size: var(--text-lg);
+  }
+
+  .extra:empty {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .char {
+      animation: char-in var(--dur-turn) var(--ease-out) both;
+      animation-delay: calc(80ms + var(--ci) * 40ms);
+    }
+  }
+
+  @keyframes char-in {
+    from {
+      translate: 0 105%;
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .page-header :global(.tiles) {
+      width: 5rem;
+    }
   }
 </style>

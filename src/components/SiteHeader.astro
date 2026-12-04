@@ -1,4 +1,10 @@
 ---
+/**
+ * サイトのヘッダー。左にロゴ（kume）と名前、右にナビ。
+ * 現在地は項目の前の小さな正方形で示し、ページを移るとその正方形が次の項目へ滑る（View Transitions）。
+ * ロゴにポインターやフォーカスが乗ると、部品がその場で一回転する。
+ */
+import Logo from "./Logo.astro";
 import { nav, site, type NavKey } from "../data/site";
 
 interface Props {
@@ -8,16 +14,23 @@ interface Props {
 const { current } = Astro.props;
 ---
 
-<header class="site-header">
+<header class="site-header" data-site-header>
   <div class="container inner">
-    <a class="brand" href="/home" aria-current={current === "home" ? "page" : undefined}>
-      {site.shortName}
+    <a
+      class="brand"
+      href="/home"
+      aria-current={current === "home" ? "page" : undefined}
+      data-kume-spin
+    >
+      <Logo class="brand-logo" gap={0.16} label="" vtName="kume-logo" />
+      <span class="brand-name">{site.shortName}</span>
     </a>
     <nav aria-label="メイン">
       <ul>
         {nav.map((item) => (
           <li>
             <a href={item.href} aria-current={current === item.key ? "page" : undefined}>
+              <span class="mark" aria-hidden="true" />
               {item.label}
             </a>
           </li>
@@ -29,41 +42,140 @@ const { current } = Astro.props;
 
 <style>
   .site-header {
-    border-bottom: var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: var(--line) solid transparent;
+    view-transition-name: site-header;
+    transition: border-color var(--dur-state) var(--ease-out);
+  }
+
+  /* 少しスクロールしたら下線を出す（JS なしでは常に表示） */
+  :global(html:not(.js)) .site-header,
+  :global(html.is-scrolled) .site-header {
+    border-bottom-color: var(--color-line);
   }
 
   .inner {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-2) var(--space-5);
-    padding-block: var(--space-4);
+    min-height: calc(var(--u) * 8);
+    padding-block: var(--space-2);
   }
 
   .brand {
-    font-weight: var(--weight-bold);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-block: var(--space-1);
+    background: none;
     text-decoration: none;
+  }
+
+  .brand :global(.brand-logo) {
+    width: auto;
+    height: 1.5rem;
+  }
+
+  .brand-name {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--color-muted);
+    letter-spacing: 0.04em;
+    transition: color var(--dur-hover) var(--ease-out);
+  }
+
+  .brand:hover .brand-name {
+    color: var(--color-fg);
   }
 
   ul {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
+    gap: var(--space-1) var(--space-5);
     padding: 0;
     list-style: none;
   }
 
   nav a {
-    display: inline-block;
-    padding-block: var(--space-1);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
     font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    letter-spacing: 0.01em;
+    background: none;
     text-decoration: none;
+    color: var(--color-muted);
+    transition: color var(--dur-hover) var(--ease-out);
   }
 
   nav a:hover,
   nav a[aria-current="page"] {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
+    color: var(--color-fg);
+  }
+
+  /* 現在地の正方形。ホバーでは枠だけの正方形が回って現れる */
+  .mark {
+    width: 0.4rem;
+    height: 0.4rem;
+    border: var(--line) solid currentColor;
+    opacity: 0;
+    scale: 0.4;
+    rotate: -90deg;
+    transition:
+      opacity var(--dur-hover) var(--ease-out),
+      scale var(--dur-state) var(--ease-turn),
+      rotate var(--dur-state) var(--ease-turn);
+  }
+
+  nav a:hover .mark,
+  nav a:focus-visible .mark {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+
+  nav a[aria-current="page"] .mark {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+    background: currentColor;
+    view-transition-name: nav-mark;
+  }
+
+  @media (max-width: 30rem) {
+    /* 名前は見た目だけ隠し、リンクの名前としては残す */
+    .brand-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    /* ナビは 1 行に収め、幅いっぱいに均等に並べる */
+    nav {
+      width: 100%;
+    }
+
+    ul {
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      gap: 0;
+    }
+
+    nav a {
+      gap: var(--space-1);
+      font-size: var(--text-xs);
+    }
   }
 </style>

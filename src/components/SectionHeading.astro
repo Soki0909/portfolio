@@ -1,5 +1,9 @@
 ---
-/** セクションの見出し（h2）と、一覧などへの導線 */
+/**
+ * セクションの見出し（h2）と、一覧などへの導線。
+ * 見出しの前にロゴと同じ部品（四分円環）を置く。画面に入ると回りながら現れ、下の線が左から引かれる。
+ * 見出しの行にポインターが乗ると、部品が 90° 回る。
+ */
 interface Props {
   id?: string | undefined;
   title: string;
@@ -8,14 +12,20 @@ interface Props {
 const { id, title, links = [] } = Astro.props;
 ---
 
-<div class="section-heading">
-  <h2 id={id}>{title}</h2>
+<div class="section-heading" data-reveal>
+  <h2 id={id}>
+    <span class="glyph" aria-hidden="true"></span>
+    {title}
+  </h2>
   {links.length > 0 && (
     <p class="links">
       {links.map((l) => (
         <a href={l.href}>
           {l.label}
-          <span aria-hidden="true"> →</span>
+          <span class="arrow" aria-hidden="true">
+            {" "}
+            →
+          </span>
         </a>
       ))}
     </p>
@@ -24,6 +34,7 @@ const { id, title, links = [] } = Astro.props;
 
 <style>
   .section-heading {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -31,12 +42,40 @@ const { id, title, links = [] } = Astro.props;
     gap: var(--space-2) var(--space-4);
     padding-bottom: var(--space-3);
     margin-bottom: var(--space-5);
-    border-bottom: var(--border-strong);
+  }
+
+  /* 下の線。画面に入ると左から引かれる */
+  .section-heading::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--line);
+    background: var(--color-line-strong);
+    transform-origin: left;
+    transition: transform var(--dur-scene) var(--ease-out) 120ms;
   }
 
   h2 {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
     font-size: var(--text-xl);
-    scroll-margin-top: var(--space-5);
+    scroll-margin-top: calc(var(--u) * 10);
+  }
+
+  .glyph {
+    flex: none;
+    width: 0.66em;
+    height: 0.66em;
+    background: currentColor;
+    -webkit-mask: var(--glyph-arc) center / contain no-repeat;
+    mask: var(--glyph-arc) center / contain no-repeat;
+    translate: 0 0.04em;
+    transition: rotate var(--dur-turn) var(--ease-turn);
+  }
+
+  .section-heading:hover .glyph {
+    rotate: 90deg;
   }
 
   .links {
@@ -44,5 +83,31 @@ const { id, title, links = [] } = Astro.props;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-4);
     font-size: var(--text-sm);
+  }
+
+  .arrow {
+    display: inline-block;
+    transition: translate var(--dur-state) var(--ease-out);
+  }
+
+  .links a:hover .arrow {
+    translate: 0.2em 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .section-heading:not(:global(.is-in))::after {
+      transform: scaleX(0);
+    }
+
+    :global(.js) .section-heading:not(:global(.is-in)) .glyph {
+      rotate: -180deg;
+      scale: 0.3;
+    }
+
+    .glyph {
+      transition:
+        rotate var(--dur-turn) var(--ease-turn),
+        scale var(--dur-turn) var(--ease-turn);
+    }
   }
 </style>

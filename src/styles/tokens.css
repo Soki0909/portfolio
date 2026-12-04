@@ -1,52 +1,83 @@
 /*
- * デザイントークン。色・文字・余白・幅はここだけで定義し、各所は変数を参照する。
- * 現在は白黒ワイヤーフレーム。ビジュアル設計（#19）ではこのファイルを差し替える。
+ * デザイントークン。色・文字・余白・グリッド・動きはここだけで定義し、各所は変数を参照する。
+ * 白黒ベース。グリッド単位（--u）を基準に、余白・線・モジュールの大きさをそろえる。
  */
 :root {
-  /* 色 */
+  /* 色（白黒） */
   --color-bg: #ffffff;
-  --color-fg: #111111;
-  --color-muted: #595959;
-  --color-line: #d4d4d4;
-  --color-line-strong: #111111;
-  --color-surface: #f4f4f4;
-  --color-focus: #111111;
-  --color-highlight: #e6e6e6;
+  --color-fg: #0c0c0c;
+  --color-muted: #5f5f5f;
+  --color-faint: #9a9a9a;
+  --color-line: #e1e1e1;
+  --color-line-strong: #0c0c0c;
+  --color-surface: #f4f4f3;
+  --color-focus: #0c0c0c;
+  --color-highlight: #ececea;
+  --color-invert-bg: #0c0c0c;
+  --color-invert-fg: #ffffff;
 
-  /* 文字 */
-  --font-sans:
-    system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP",
-    "Yu Gothic UI", Meiryo, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  /* 文字。欧文は Geist、和文は OS の書体 */
+  --font-jp:
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic",
+    Meiryo, system-ui, sans-serif;
+  --font-sans: "Geist Variable", var(--font-jp);
+  --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.125rem;
   --text-xl: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
-  --text-2xl: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem);
-  --text-3xl: clamp(2rem, 1.4rem + 2.8vw, 3.5rem);
-  --leading-tight: 1.35;
-  --leading-normal: 1.8;
-  --weight-bold: 700;
+  --text-2xl: clamp(1.625rem, 1.25rem + 1.6vw, 2.5rem);
+  --text-3xl: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
+  --text-display: clamp(3rem, 1.2rem + 8vw, 8.5rem);
+  --leading-tight: 1.3;
+  --leading-normal: 1.85;
+  --weight-medium: 500;
+  --weight-bold: 650;
+  --tracking-display: -0.035em;
+  --tracking-label: 0.08em;
 
-  /* 余白 */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
-  --space-8: 4rem;
-  --space-9: 6rem;
+  /* グリッド。--u は基準の 1 マス（8px）。余白はその倍数 */
+  --u: 0.5rem;
+  --space-1: calc(var(--u) * 0.5);
+  --space-2: var(--u);
+  --space-3: calc(var(--u) * 1.5);
+  --space-4: calc(var(--u) * 2);
+  --space-5: calc(var(--u) * 3);
+  --space-6: calc(var(--u) * 4);
+  --space-7: calc(var(--u) * 6);
+  --space-8: calc(var(--u) * 8);
+  --space-9: calc(var(--u) * 12);
+  /* 装飾モジュールの 1 マス */
+  --cell: calc(var(--u) * 3);
 
   /* 幅 */
-  --width-content: 68rem;
-  --width-prose: 42rem;
-  --gutter: clamp(1rem, 4vw, 2rem);
+  --width-content: 72rem;
+  --width-prose: 40rem;
+  --gutter: clamp(1rem, 4.5vw, 2.5rem);
+  --columns: 12;
+  --column-gap: var(--space-5);
 
-  /* 形 */
+  /* 線と形 */
   --radius: 0;
-  --border: 1px solid var(--color-line);
-  --border-strong: 1px solid var(--color-line-strong);
+  --line: 1px;
+  --line-bold: 2px;
+  --border: var(--line) solid var(--color-line);
+  --border-strong: var(--line) solid var(--color-line-strong);
+
+  /*
+   * 動き。弾みや行き過ぎ（オーバーシュート）は使わない。
+   * 立ち上がりを溜めてから滑らかに止まる「回転・変形」用と、即応する「応答」用を分ける。
+   */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 0.75, 0.05);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-turn: cubic-bezier(0.7, 0, 0.18, 1);
+  --dur-press: 90ms;
+  --dur-hover: 220ms;
+  --dur-state: 420ms;
+  --dur-turn: 720ms;
+  --dur-scene: 1100ms;
+  --stagger: 45ms;
 }

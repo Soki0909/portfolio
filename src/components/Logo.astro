@@ -1,0 +1,54 @@
+---
+/**
+ * 小文字「kume」のロゴ。部品（棒・弧・角）ごとに path を分け、個別に動かせるようにする。
+ * 部品には並び順 --i と所属する文字 data-char を付ける（入口の組み上がり、ヘッダーでの反応に使う）。
+ */
+import { KUME, KUME_BOX, pathOf } from "../lib/kume";
+
+interface Props {
+  /** 部品の継ぎ目の隙間（グリッド単位）。小さく表示するときは 0 に近づける */
+  gap?: number;
+  class?: string;
+  /** 読み上げ用の名前。装飾として使うときは空にする */
+  label?: string;
+  /** View Transitions の共有名 */
+  vtName?: string;
+  /** 画面に入ったら組み上げる（値は散らばり方の種） */
+  "data-assemble"?: string;
+}
+const { gap = 0.12, class: className, label = "kume", vtName, ...rest } = Astro.props;
+const pad = 0.5;
+const viewBox = `${KUME_BOX.x - pad} ${KUME_BOX.y - pad} ${KUME_BOX.w + pad * 2} ${KUME_BOX.h + pad * 2}`;
+let i = 0;
+---
+
+<svg
+  class:list={["kume", className]}
+  viewBox={viewBox}
+  role={label ? "img" : undefined}
+  aria-label={label || undefined}
+  aria-hidden={label ? undefined : "true"}
+  style={vtName ? `view-transition-name: ${vtName}` : undefined}
+  data-kume
+  {...rest}
+>
+  {KUME.map((letter) => (
+    <g data-char={letter.char}>
+      {letter.pieces.map((p) => (
+        <path d={pathOf(p, gap)} data-piece={p.kind} style={`--i: ${i++}`} />
+      ))}
+    </g>
+  ))}
+</svg>
+
+<style>
+  .kume {
+    overflow: visible;
+    fill: currentColor;
+  }
+
+  .kume path {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+</style>
