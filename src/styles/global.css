@@ -1,5 +1,6 @@
-@import "@fontsource-variable/geist/wght.css";
-@import "@fontsource-variable/geist-mono/wght.css";
+@import "@fontsource-variable/space-grotesk/wght.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
+@import "@fontsource/noto-sans-jp/700.css";
 @import "./tokens.css";
 
 *,
@@ -33,8 +34,10 @@ h2,
 h3,
 h4 {
   margin: 0;
+  font-family: var(--font-display);
   line-height: var(--leading-tight);
   font-weight: var(--weight-bold);
+  font-feature-settings: "palt";
   /* 見出しは文節で折り返し、行の長さを揃える（1文字だけ次の行に落ちるのを防ぐ） */
   word-break: auto-phrase;
   text-wrap: balance;
@@ -379,4 +382,10 @@ button {
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* 矢印は Space Grotesk に字形がないため、等幅書体の字形を使う */
+.arrow {
+  font-family: var(--font-mono);
+  font-weight: 400;
 }

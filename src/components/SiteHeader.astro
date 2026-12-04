@@ -16,13 +16,8 @@ const { current } = Astro.props;
 
 <header class="site-header" data-site-header>
   <div class="container inner">
-    <a
-      class="brand"
-      href="/home"
-      aria-current={current === "home" ? "page" : undefined}
-      data-kume-spin
-    >
-      <Logo class="brand-logo" gap={0.16} label="" />
+    <a class="brand" href="/home" aria-current={current === "home" ? "page" : undefined}>
+      <Logo class="brand-logo" label="" />
       <span class="brand-name">{site.shortName}</span>
     </a>
     <nav aria-label="メイン">

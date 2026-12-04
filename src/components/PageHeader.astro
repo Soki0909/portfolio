@@ -1,11 +1,8 @@
 ---
 /**
- * ページの見出し（h1）。大きな欧文の見出しと日本語の補足、右にページごとに決まった部品の組み合わせ。
- * - 読み込み時、見出しの文字が下から 1 文字ずつ現れ、部品が回りながら収まる
- * - 部品は押すと 90° ずつ回る（遊べるが、情報には関係しない）
+ * ページの見出し（h1）。大きな欧文の見出しと日本語の補足。
+ * 読み込み時、見出しの文字が下から 1 文字ずつ現れる。
  */
-import Cover from "./Cover.astro";
-
 interface Props {
   title: string;
   /** 見出しの補足（例：作品） */
@@ -32,7 +29,6 @@ const chars = ja ? [title] : Array.from(title);
       </span>
       {subtitle && <span class="subtitle">{subtitle}</span>}
     </h1>
-    <Cover seed={`page:${title}`} cols={4} rows={1} bare playable class="tiles" />
   </div>
   {lead && (
     <p class="lead" data-reveal>
@@ -69,7 +65,8 @@ const chars = ja ? [title] : Array.from(title);
   .title {
     display: block;
     font-size: var(--text-display);
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-weight: var(--weight-bold);
     line-height: 0.95;
     letter-spacing: var(--tracking-display);
     /* 文字が下から現れるときに、下の線より下を見せない */
@@ -95,12 +92,6 @@ const chars = ja ? [title] : Array.from(title);
     letter-spacing: 0.08em;
   }
 
-  .page-header :global(.tiles) {
-    flex: none;
-    width: clamp(6rem, 22vw, 15rem);
-    margin-bottom: var(--space-1);
-  }
-
   .lead {
     max-width: var(--width-prose);
     font-size: var(--text-lg);
@@ -120,12 +111,6 @@ const chars = ja ? [title] : Array.from(title);
   @keyframes char-in {
     from {
       translate: 0 105%;
-    }
-  }
-
-  @media (max-width: 30rem) {
-    .page-header :global(.tiles) {
-      width: 5rem;
     }
   }
 </style>

@@ -1,7 +1,6 @@
 /**
  * 全ページ共通の小さな振る舞い。情報の表示には関係せず、なくても全ページが読める。
  * - 画面に入った要素の出現（data-reveal）
- * - ロゴの部品の回転（data-kume-spin）
  * - スクロール後のヘッダーの下線
  * ページ間遷移の方向と共有要素は、描画前に動く必要があるため BaseLayout のインラインスクリプトで扱う。
  */
@@ -196,26 +195,6 @@ function initGlasses() {
         { passive: true },
       );
     }
-
-  }
-}
-
-function initLogoSpin() {
-  for (const el of document.querySelectorAll<HTMLElement>("[data-kume-spin]")) {
-    const svg = el.querySelector("[data-kume]");
-    if (!svg) continue;
-    let running = false;
-    const play = () => {
-      if (running) return;
-      const anims = spinPieces(svg);
-      if (anims.length === 0) return;
-      running = true;
-      Promise.all(anims.map((a) => a.finished)).finally(() => (running = false));
-    };
-    el.addEventListener("pointerenter", (e) => {
-      if (e.pointerType === "mouse") play();
-    });
-    el.addEventListener("focus", play);
   }
 }
 
@@ -228,7 +207,6 @@ function initHeader() {
 
 initHeader();
 initReveal();
-initLogoSpin();
 initAssemble();
 initTiles();
 initGlasses();

@@ -226,7 +226,9 @@ const slug = refOf(item).replace("/", "-");
 
   <p class="back">
     <a href={listHref}>
-      <span aria-hidden="true">← </span>
+      <span class="arrow" aria-hidden="true">
+        ←{" "}
+      </span>
       {isWork ? "作品一覧" : "活動一覧"}へ
     </a>
     {!showTimeline && <a href={historyHref}>History で前後を見る</a>}
