@@ -31,7 +31,8 @@ const sizes =
     : size === "hero"
       ? "(min-width: 64rem) 36rem, 100vw"
       : "(min-width: 48rem) 24rem, 100vw";
-const initial = Array.from(item.data.title.trim())[0] ?? "";
+/** 画像がないときは作品名そのものを大きく組む（括弧書きの読み・補足は省く） */
+const name = item.data.title.replace(/[（(].*$/, "").trim();
 const year = item.data.period.start?.slice(0, 4) ?? "";
 const kind = item.collection === "works" ? "Work" : "Activity";
 ---
@@ -59,7 +60,7 @@ const kind = item.collection === "works" ? "Work" : "Activity";
     />
   ) : (
     <div class="type" aria-hidden="true">
-      <span class="initial">{initial}</span>
+      <span class="initial">{name}</span>
       <span class="meta num">
         {kind}
         {year && ` / ${year}`}
@@ -124,10 +125,13 @@ const kind = item.collection === "works" ? "Work" : "Activity";
 
   .initial {
     align-self: end;
-    font-size: clamp(4rem, 18cqi, 9rem);
-    font-weight: 700;
-    line-height: 0.8;
-    letter-spacing: -0.04em;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 11cqi, 6rem);
+    font-weight: var(--weight-bold);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    word-break: auto-phrase;
+    text-wrap: balance;
   }
 
   .item-cover.is-type {
@@ -139,6 +143,7 @@ const kind = item.collection === "works" ? "Work" : "Activity";
   }
 
   .meta {
+    font-family: var(--font-mono);
     position: absolute;
     top: 6%;
     right: 6%;

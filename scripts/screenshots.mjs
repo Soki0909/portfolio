@@ -96,7 +96,13 @@ for (const width of widths) {
     });
     await page.waitForTimeout(1600);
     await page.evaluate(() =>
-      Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))),
+      // 繰り返す動き（入口の合図の明滅など）は終わらないので待たない
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => {})),
+      ),
     );
     const file = join(out, "full", `${slug(entry)}@${width}.png`);
     await page.screenshot({ path: file, fullPage: true });

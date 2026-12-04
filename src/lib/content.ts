@@ -194,13 +194,6 @@ export async function getTargetMap(): Promise<Map<string, { title: string; href:
   );
 }
 
-/** 画像枠を出す作品・活動（代表作品・チーム開発・Home に出す活動） */
-export function hasVisual(item: Item): boolean {
-  if (item.collection === "works")
-    return item.data.group === "featured" || item.data.group === "team";
-  return item.data.homeOrder !== undefined;
-}
-
 export type ItemLink = Item["data"]["links"][number];
 
 /** リンクの並び順。動くもの・入手できるものを先に、外部の情報を後に */

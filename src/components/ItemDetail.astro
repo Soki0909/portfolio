@@ -11,7 +11,6 @@ import {
   getItems,
   getSiblings,
   groupLabel,
-  hasVisual,
   kindLabel,
   refOf,
   sortLinks,
@@ -25,7 +24,6 @@ import ItemCard from "./ItemCard.astro";
 import ItemCover from "./ItemCover.astro";
 import { mediaOf } from "../lib/media";
 import { Picture } from "astro:assets";
-import { site } from "../data/site";
 import SectionHeading from "./SectionHeading.astro";
 
 interface Props {
@@ -52,7 +50,8 @@ const links = sortLinks(data.links);
 const actions = links.filter((l) => l.kind !== "info");
 const infos = links.filter((l) => l.kind === "info");
 const media = mediaOf(refOf(item));
-const visual = media !== undefined || hasVisual(item);
+/** 詳細では実画像があるときだけ画像を出す（組版のカバーは見出しと同じ内容になるため） */
+const visual = media !== undefined;
 const gallery = media?.images.slice(1) ?? [];
 const form = formOf(item);
 /** 個人での制作で役割が形態と同じなら、重ねて出さない */
@@ -109,7 +108,7 @@ const slug = refOf(item).replace("/", "-");
       )}
     </div>
 
-    {visual && (media || site.showImagePlaceholders) && (
+    {visual && (
       <div
         class="visual"
         style={`view-transition-name: cover-${slug}; view-transition-class: cover`}

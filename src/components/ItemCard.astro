@@ -252,7 +252,12 @@ const hasMedia = mediaOf(ref) !== undefined;
     align-self: start;
   }
 
+  /* PC では画像の有無にかかわらず右の列を取り、行ごとに日付・成果の列の位置をそろえる */
   @media (min-width: 48rem) {
+    .row {
+      grid-template-columns: minmax(0, 1fr) 9rem;
+    }
+
     .row :global(.row-thumb) {
       width: 9rem;
     }
