@@ -8,7 +8,8 @@
  * variant="feature" はカバー付きの大きなカード、"row" は一覧用の行。
  */
 import { actionLinks, formOf, hrefOf, refOf, type Item } from "../lib/content";
-import Cover from "./Cover.astro";
+import ItemCover from "./ItemCover.astro";
+import { mediaOf } from "../lib/media";
 import ExternalLink from "./ExternalLink.astro";
 import { site } from "../data/site";
 
@@ -53,10 +54,11 @@ const achievement = shownHighlight === role ? undefined : shownHighlight;
 const roleLabel = item.collection === "works" ? "担当" : "役割";
 const links = showLinks ? actionLinks(item) : [];
 const ref = refOf(item);
+const hasMedia = mediaOf(ref) !== undefined;
 ---
 
 <article class:list={["card", variant]} data-card data-ref={ref} data-reveal>
-  {variant === "feature" && site.showImagePlaceholders && <Cover seed={ref} class="thumb" />}
+  {variant === "feature" && (hasMedia || site.showImagePlaceholders) && <ItemCover item={item} />}
   {variant === "row" && <span class="mark" aria-hidden="true" />}
   <div class="body">
     <Heading class="title">
@@ -87,6 +89,7 @@ const ref = refOf(item);
       </ul>
     )}
   </div>
+  {variant === "row" && hasMedia && <ItemCover item={item} size="row" class="row-thumb" />}
 </article>
 
 <style>
@@ -218,7 +221,7 @@ const ref = refOf(item);
 
   /* ---------- 行 ---------- */
   .row {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: var(--space-4);
     padding-block: var(--space-5);
     border-bottom: var(--border);
@@ -259,6 +262,17 @@ const ref = refOf(item);
 
   .row .title {
     font-size: var(--text-base);
+  }
+
+  .row :global(.row-thumb) {
+    width: 6rem;
+    align-self: start;
+  }
+
+  @media (min-width: 48rem) {
+    .row :global(.row-thumb) {
+      width: 9rem;
+    }
   }
 
   @media (min-width: 48rem) {
