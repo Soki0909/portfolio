@@ -1,10 +1,27 @@
 import { expect, test } from "@playwright/test";
 
-test("入口：クリックで Home へ", async ({ page }) => {
+test("入口：Enter の合図を押すと Home へ", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "ポートフォリオを見る" }).click();
+  await page.getByRole("link", { name: /Enter/ }).click();
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("久米 蒼輝");
+});
+
+test("入口：画面のどこを押しても Home へ", async ({ page }) => {
+  await page.goto("/");
+  const vp = page.viewportSize()!;
+  await page.mouse.click(vp.width * 0.15, vp.height * 0.8);
+  await expect(page).toHaveURL(/\/home$/);
+});
+
+test("入口：JS なしでも画面を押すと Home へ", async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  await page.goto(new URL("/", test.info().project.use.baseURL).href);
+  const vp = page.viewportSize()!;
+  await page.mouse.click(vp.width * 0.85, vp.height * 0.3);
+  await expect(page).toHaveURL(/\/home$/);
+  await ctx.close();
 });
 
 test("入口：Enter キーで Home へ", async ({ page }) => {

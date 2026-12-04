@@ -254,17 +254,42 @@ button {
     animation-name: vt-cover-back;
   }
 
-  /* 入口から：ロゴは入口側で移し終えているので、背景を出さずに短く重ねる */
+  /* 入口から：入口のロゴがヘッダーのロゴへ移り（kume-logo）、名前と合図は消え、
+     本編がヘッダーの下から降りてくる。ヘッダーの文字とナビは少し遅れて現れる */
   html:active-view-transition-type(entrance)::view-transition {
     background: none;
   }
 
   html:active-view-transition-type(entrance)::view-transition-old(root) {
-    animation: vt-fade-out 200ms var(--ease-in) both;
+    animation: vt-fade-out var(--dur-hover) var(--ease-in) both;
   }
 
   html:active-view-transition-type(entrance)::view-transition-new(root) {
-    animation: none;
+    animation: vt-shade var(--dur-scene) var(--ease-out) calc(var(--dur-turn) * 0.6) both;
+  }
+
+  html:active-view-transition-type(entrance)::view-transition-new(site-header) {
+    animation: vt-fade-in var(--dur-state) var(--ease-out) calc(var(--dur-turn) * 0.5) both;
+  }
+
+  ::view-transition-group(kume-logo) {
+    z-index: 2;
+  }
+
+  /* 形は同じ。大きい方（入口）の絵のまま移り、小さくなってからヘッダーの絵に入れ替える
+     （小さい絵を引き伸ばすとぼやけるため） */
+  ::view-transition-old(kume-logo),
+  ::view-transition-new(kume-logo) {
+    height: 100%;
+    width: 100%;
+  }
+
+  ::view-transition-old(kume-logo) {
+    animation: vt-fade-out var(--dur-hover) linear calc(var(--dur-turn) * 0.6) both;
+  }
+
+  ::view-transition-new(kume-logo) {
+    animation: vt-fade-in var(--dur-hover) linear calc(var(--dur-turn) * 0.6) both;
   }
 
   ::view-transition-old(site-header),
@@ -323,6 +348,19 @@ button {
   to {
     translate: 0 8vh;
     opacity: 0.35;
+  }
+}
+
+/* 入口から本編へ：上から下へ開く（ヘッダーは共有名で止まっている） */
+@keyframes vt-shade {
+  from {
+    clip-path: inset(0 0 100% 0);
+    translate: 0 -3vh;
+  }
+
+  to {
+    clip-path: inset(0);
+    translate: 0 0;
   }
 }
 

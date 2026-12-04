@@ -45,6 +45,14 @@
     const act = window.navigation && navigation.activation;
     const from = act && act.from && act.from.url;
     addTypes(e.viewTransition, from, location.href, isBack(act));
+    // 入口から：入口の大きなロゴ（kume-logo）がヘッダーのロゴの位置へ移る
+    if (pathOf(from) === "/") {
+      const logo = document.querySelector("[data-site-header] .brand-logo");
+      if (logo) {
+        logo.style.viewTransitionName = "kume-logo";
+        e.viewTransition.finished.finally(() => (logo.style.viewTransitionName = ""));
+      }
+    }
     // 詳細の画像が最初の画面の外（スマホなど）にあるときは、カバーを移さず画面ごと切り替える
     const dc = document.querySelector("[data-detail-cover]");
     if (dc) {

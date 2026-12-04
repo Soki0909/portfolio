@@ -1,13 +1,13 @@
 ---
 /**
- * 入口。ロゴ（kume）が部品から組み上がり、名前と本編への導線を最初から見せる。
- * - ポインターの近くでは背景のグリッドの印が回り、ロゴの部品に触れるとその部品が回る
- * - 1 クリック / 1 タップ / Enter で /home へ。ロゴがヘッダーの位置へ回りながら移り、そのまま本編へつながる
- * - 演出を待たなくても、最初からリンクを押せる。JS なしではそのままリンクとして動く
+ * 入口。ロゴ（kume）が部品から組み上がり、名前と「Enter」の合図を中央に置く。
+ * - 画面のどこを押しても（Enter キーでも）/home へ進む。リンクの押せる範囲を画面全体に広げているので、JS なしでも同じ
+ * - 進むとき：ページ間の遷移で、ロゴ（kume-logo）がヘッダーのロゴの位置へ移り、
+ *   本編がヘッダーの下から降りてくる（global.css の entrance、scripts/transitions.inline.js）
+ * - 動きを減らす設定では、組み上がりや移動をせず、そのまま移る
  */
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Logo from "../components/Logo.astro";
-import SiteHeader from "../components/SiteHeader.astro";
 import { profile } from "../data/profile";
 import { legacyHashRedirects } from "../data/legacy-redirects";
 ---
@@ -23,14 +23,7 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
   </script>
   <link rel="prefetch" href="/home" slot="head" />
 
-  {/* 本編のヘッダーと同じもの。遷移の最後に現れ、ロゴの行き先になる */}
-  <div class="ghost-header" aria-hidden="true" inert data-ghost-header>
-    <SiteHeader />
-  </div>
-
   <div class="stage" data-stage>
-    <canvas class="field" aria-hidden="true" data-field></canvas>
-
     <p class="corner tl label-en" data-fade>
       Portfolio
     </p>
@@ -39,7 +32,7 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
     </p>
 
     <div class="center">
-      <div class="logo-wrap" data-logo-wrap>
+      <div class="logo-wrap" style="view-transition-name: kume-logo" data-logo-wrap>
         <Logo class="logo" label="kume" />
       </div>
       <h1 class="name" data-fade>
@@ -48,18 +41,14 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
           {profile.nameEn}
         </span>
       </h1>
+      <a class="enter" href="/home" data-entrance-link data-fade>
+        <span class="cue" aria-hidden="true"></span>
+        <span class="label" lang="en">
+          Enter
+        </span>
+        <span class="visually-hidden">（Home へ進む）</span>
+      </a>
     </div>
-
-    <div class="corner bl" data-fade>
-      <p class="hint">Enter キーでも進めます</p>
-    </div>
-    <a class="enter corner br" href="/home" data-entrance-link>
-      <span>ポートフォリオを見る</span>
-      <svg class="arrow" viewBox="0 0 24 12" aria-hidden="true">
-        <path d="M0 5.25h20.5v1.5H0z" />
-        <path d="M17 0.5l6 5.5-6 5.5" fill="none" stroke="currentColor" stroke-width="1.5" />
-      </svg>
-    </a>
   </div>
 </BaseLayout>
 
@@ -69,42 +58,21 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
 </script>
 
 <style>
-  .ghost-header {
-    position: fixed;
-    inset: 0 0 auto;
-    z-index: 5;
-    visibility: hidden;
-  }
-
-  .ghost-header :global(.brand-logo) {
-    opacity: 0;
-  }
-
   .stage {
     position: relative;
     display: grid;
     grid-template:
-      "tl . tr" auto
-      ". c ." 1fr
-      "bl . br" auto / 1fr auto 1fr;
+      "tl tr" auto
+      "c c" 1fr / 1fr 1fr;
     min-height: 100vh;
     min-height: 100dvh;
     padding: var(--space-5) var(--gutter);
     overflow: hidden;
-    cursor: default;
     -webkit-tap-highlight-color: transparent;
   }
 
-  .field {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-  }
-
   .corner {
-    position: relative;
+    font-family: var(--font-mono);
     font-size: var(--text-xs);
     color: var(--color-muted);
   }
@@ -119,20 +87,8 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
     text-align: right;
   }
 
-  .bl {
-    grid-area: bl;
-    align-self: end;
-  }
-
-  .br {
-    grid-area: br;
-    justify-self: end;
-    align-self: end;
-  }
-
   .center {
     grid-area: c;
-    position: relative;
     display: grid;
     justify-items: center;
     align-content: center;
@@ -141,11 +97,11 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
   }
 
   .logo-wrap {
-    width: min(78vw, 46rem);
-    transform-origin: 0 0;
+    width: min(72vw, 40rem);
   }
 
   .logo-wrap :global(.logo) {
+    display: block;
     width: 100%;
     height: auto;
   }
@@ -155,67 +111,73 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
     justify-items: center;
     gap: var(--space-1);
     font-size: var(--text-lg);
-    font-weight: var(--weight-medium);
     letter-spacing: 0.12em;
   }
 
   .en {
+    font-family: var(--font-mono);
     font-size: var(--text-xs);
     font-weight: var(--weight-medium);
     color: var(--color-muted);
     letter-spacing: var(--tracking-label);
   }
 
+  /* 押せる範囲を画面全体に広げる（どこを押しても進む） */
   .enter {
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
-    min-height: 3rem;
-    padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5);
-    background: var(--color-fg);
-    color: var(--color-bg);
+    margin-top: var(--space-5);
+    font-family: var(--font-mono);
     font-size: var(--text-sm);
-    font-weight: var(--weight-bold);
-    letter-spacing: 0.04em;
-    white-space: nowrap;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
     text-decoration: none;
-    transition: gap var(--dur-state) var(--ease-out);
   }
 
-  .enter:hover {
-    gap: var(--space-4);
-    background: var(--color-fg);
+  .enter::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    cursor: pointer;
   }
 
-  .arrow {
-    width: 1.5rem;
-    fill: currentColor;
+  .enter:focus-visible {
+    outline: none;
   }
 
-  .hint {
-    font-size: var(--text-xs);
+  .enter:focus-visible .label {
+    outline: var(--border-strong);
+    outline-offset: 0.4em;
   }
 
-  @media (hover: none) {
-    .hint {
-      visibility: hidden;
+  /* 合図：押す位置を示す四角。ゆっくり明滅する（入力を待つカーソルの見立て） */
+  .cue {
+    width: 0.7em;
+    height: 0.7em;
+    background: currentColor;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cue {
+      animation: cue-blink var(--dur-scene) steps(1, end) infinite;
+    }
+  }
+
+  @keyframes cue-blink {
+    50% {
+      opacity: 0;
     }
   }
 
   @media (max-width: 40rem) {
-    .stage {
-      grid-template:
-        "tl tl" auto
-        "c c" 1fr
-        "bl br" auto / 1fr auto;
-    }
-
     .tr {
       display: none;
     }
 
     .logo-wrap {
-      width: min(84vw, 30rem);
+      width: min(80vw, 28rem);
     }
   }
 </style>
