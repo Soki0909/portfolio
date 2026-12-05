@@ -168,7 +168,15 @@ const slug = refOf(item).replace("/", "-");
         <SectionHeading id="gallery" title="画像" />
         <ul class="gallery">
           {gallery.map((g) => (
-            <li class:list={[g.src.width < g.src.height && "is-portrait"]}>
+            <li
+              class:list={[
+                (g.fit ??
+                  (g.src.width / g.src.height >= 1.6 && g.src.width / g.src.height <= 2
+                    ? "cover"
+                    : "contain")) === "contain" && "is-contain",
+              ]}
+              style={g.position ? `--cover-position: ${g.position}` : undefined}
+            >
               <figure>
                 <a href={g.src.src} class="gallery-link">
                   <Picture
@@ -270,7 +278,7 @@ const slug = refOf(item).replace("/", "-");
 
   .gallery-link {
     display: block;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 16 / 9;
     overflow: hidden;
     background: var(--color-surface);
   }
@@ -281,10 +289,12 @@ const slug = refOf(item).replace("/", "-");
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: var(--cover-position, 50% 50%);
     transition: scale var(--dur-turn) var(--ease-out);
   }
 
-  .is-portrait .gallery-link :global(img) {
+  /* 16:9 から離れた画像（縦長の画面・図など）は切らずに収める */
+  .is-contain .gallery-link :global(img) {
     object-fit: contain;
   }
 
