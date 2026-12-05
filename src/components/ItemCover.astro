@@ -20,7 +20,12 @@ interface Props {
 const { item, size = "card", class: className, eager = false } = Astro.props;
 const media = mediaOf(refOf(item));
 const image = media?.images[0];
-const portrait = image ? image.src.width < image.src.height : false;
+/**
+ * 枠は 16:9。16:9 に近い画像は枠いっぱいに切り抜き、離れている画像（縦長・正方形・図）は切らずに収める。
+ * media.json の fit・position で画像ごとに指定できる
+ */
+const ratio = image ? image.src.width / image.src.height : 16 / 9;
+const fitMode = image?.fit ?? (ratio >= 1.6 && ratio <= 2 ? "cover" : "contain");
 const candidates =
   size === "row" ? [160, 320] : size === "hero" ? [640, 960, 1280, 1600] : [400, 640, 960];
 const fit = image ? candidates.filter((w) => w <= image.src.width) : [];
@@ -41,8 +46,9 @@ const name = item.data.title.replace(/[（(].*$/, "").trim();
     size,
     className,
     image ? "has-image" : "is-type",
-    portrait && "is-portrait",
+    image && `fit-${fitMode}`,
   ]}
+  style={image?.position ? `--cover-position: ${image.position}` : undefined}
   data-cover
 >
   {image ? (
@@ -69,11 +75,7 @@ const name = item.data.title.replace(/[（(].*$/, "").trim();
     margin: 0;
     overflow: hidden;
     background: var(--color-surface);
-    aspect-ratio: 3 / 2;
-  }
-
-  .row {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 16 / 9;
   }
 
   .item-cover :global(picture),
@@ -85,13 +87,14 @@ const name = item.data.title.replace(/[（(].*$/, "").trim();
 
   .item-cover :global(img) {
     object-fit: cover;
+    object-position: var(--cover-position, 50% 50%);
     transition:
       filter var(--dur-state) var(--ease-out),
       scale var(--dur-turn) var(--ease-out);
   }
 
-  /* 縦長の画面（スマートフォンの画面など）は切らずに収める */
-  .is-portrait :global(img) {
+  /* 16:9 から離れた画像（縦長の画面・図など）は切らずに収める */
+  .fit-contain :global(img) {
     object-fit: contain;
   }
 

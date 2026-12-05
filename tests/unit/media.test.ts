@@ -5,7 +5,10 @@ import data from "../../src/data/media.json";
 /** 画像の対応表が、実在する作品・活動と画像ファイルを指していること */
 describe("作品・活動の画像", () => {
   const entries = Object.entries(
-    data as Record<string, { source: string; images: { file: string; alt: string }[] }>,
+    data as Record<
+      string,
+      { source: string; images: { file: string; alt: string; fit?: string; position?: string }[] }
+    >,
   );
 
   it.each(entries)("%s", (ref, entry) => {
@@ -17,6 +20,7 @@ describe("作品・活動の画像", () => {
     for (const img of entry.images) {
       expect(existsSync(`src/assets/items/${img.file}`)).toBe(true);
       expect(img.alt.trim().length).toBeGreaterThan(0);
+      if (img.fit !== undefined) expect(["cover", "contain"]).toContain(img.fit);
     }
   });
 });

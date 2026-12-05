@@ -13,6 +13,13 @@ const files = import.meta.glob<{ default: ImageMetadata }>("../assets/items/*/*.
 export interface MediaImage {
   src: ImageMetadata;
   alt: string;
+  /**
+   * サムネイル（16:9 の枠）での収め方。cover は枠いっぱいに切り抜き、contain は切らずに収める。
+   * 省略時は、縦横比が 16:9 に近い（1.6〜2.0）なら cover、それ以外は contain
+   */
+  fit?: "cover" | "contain";
+  /** cover で切り抜くときに残す位置（CSS の object-position。例 "50% 30%"） */
+  position?: string;
 }
 
 export interface Media {
@@ -21,7 +28,10 @@ export interface Media {
   images: MediaImage[];
 }
 
-type Entry = { source: string; images: { file: string; alt: string }[] };
+type Entry = {
+  source: string;
+  images: { file: string; alt: string; fit?: "cover" | "contain"; position?: string }[];
+};
 const entries = data as Record<string, Entry>;
 
 export const mediaRefs = Object.keys(entries);
@@ -34,7 +44,12 @@ export function mediaOf(ref: string): Media | undefined {
     images: e.images.map((i) => {
       const m = files[`../assets/items/${i.file}`];
       if (!m) throw new Error(`画像が見つかりません: ${i.file}`);
-      return { src: m.default, alt: i.alt };
+      return {
+        src: m.default,
+        alt: i.alt,
+        ...(i.fit && { fit: i.fit }),
+        ...(i.position && { position: i.position }),
+      };
     }),
   };
 }

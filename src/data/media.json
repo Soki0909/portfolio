@@ -4,7 +4,8 @@
     "images": [
       {
         "file": "works-4dx-home/01.webp",
-        "alt": "4DX@HOME Web版のホーム画面"
+        "alt": "4DX@HOME Web版のホーム画面",
+        "fit": "cover"
       },
       {
         "file": "works-4dx-home/02.webp",
