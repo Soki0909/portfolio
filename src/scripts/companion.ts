@@ -346,19 +346,22 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 /** 掴まれて動きを止めるときに投げる */
 const GRAB = new Error("grab");
 
+/** data/companion.ts の台詞（Companion.astro が JSON で渡す） */
 interface Spot {
-  at: string;
   item?: string;
   say?: string[];
   about?: string[];
 }
 interface Lines {
+  page?: string;
   item: string;
   itemAt?: string;
   arrive: string[];
   about?: string[];
-  spots?: Spot[];
+  /** 場所のキー（data-spot）ごとの持ち物と一言 */
+  spots?: Record<string, Spot>;
   events: Record<string, string[]>;
+  templates?: { about?: string[] };
 }
 /** ページに置いてある持ち物 */
 interface Loot {
@@ -774,33 +777,52 @@ export function initCompanion() {
   };
 
   /* ---------- 場所ごとの一言 ---------- */
-  /** 場所の範囲：見出しなら、その区切り（section）全体。ほかは要素そのもの */
-  const regionOf = (e: Element) =>
-    /^H[1-6]$/.test(e.tagName) ? (e.closest("section") ?? e.parentElement ?? e) : e;
-  let spotKey: number | null = null;
+  /*
+   * 場所は、ページの要素が data-spot="キー" で名乗る（SectionHeading は id がキー）。
+   * 台詞は data/companion.ts にキーで書く。書いていない場所は、押したときに見出しから説明を作る
+   */
+  /** 場所の範囲：見出し（data-spot-scope="section"）なら、その区切り全体。ほかは要素そのもの */
+  const regionOf = (e: HTMLElement) =>
+    e.dataset.spotScope === "section" ? (e.closest("section") ?? e.parentElement ?? e) : e;
+  /** 場所の見出し（物を置く所・説明に使う名前） */
+  const headingOf = (e: HTMLElement) =>
+    /^H[1-6]$/.test(e.tagName) ? e : (e.querySelector<HTMLElement>("h1, h2, h3") ?? e);
+  const spotEls = (key?: string) => [
+    ...document.querySelectorAll<HTMLElement>(key ? `[data-spot="${key}"]` : "[data-spot]"),
+  ];
+  /** 今いる場所の要素（範囲がいちばん小さいもの） */
+  let spotEl: HTMLElement | null = null;
   let spotSaying = false;
+  const configOf = (e: HTMLElement | null) => (e ? lines.spots?.[e.dataset.spot ?? ""] : undefined);
+  /** 押されたときの、今いる場所の説明 */
+  const aboutHere = () => {
+    if (!spotEl) return lines.about;
+    const c = configOf(spotEl);
+    if (c?.about) return c.about;
+    const label = headingOf(spotEl).textContent?.replace(/\s+/g, " ").trim() ?? "";
+    if (label && label.length <= 20 && spotEl.dataset.spotScope === "section")
+      return lines.templates?.about?.map((t) => t.replace("{label}", label));
+    return lines.about;
+  };
   const updateSpot = () => {
-    if (mode === "hidden" || !lines.spots) return;
+    if (mode === "hidden") return;
     const fy = y - scrollY - 2;
-    let key: number | null = null;
+    let hit: HTMLElement | null = null;
     let size = Infinity;
-    lines.spots.forEach((s, i) => {
-      if (!s.say && !s.about) return;
-      for (const e of document.querySelectorAll(s.at)) {
-        const r = regionOf(e).getBoundingClientRect();
-        if (r.height > 0 && fy >= r.top - 8 && fy <= r.bottom + 4 && r.height < size) {
-          key = i;
-          size = r.height;
-        }
+    for (const e of spotEls()) {
+      const r = regionOf(e).getBoundingClientRect();
+      if (r.height > 0 && fy >= r.top - 8 && fy <= r.bottom + 4 && r.height < size) {
+        hit = e;
+        size = r.height;
       }
-    });
-    if (key !== spotKey && spotSaying) hush(); // 前の場所の一言は、離れたら引っ込める
-    spotKey = key;
-    if (key === null || said.has(`spot${key}`)) return;
-    const spot = lines.spots[key]!;
-    if (!spot.say) return;
+    }
+    if (hit !== spotEl && spotSaying) hush(); // 前の場所の一言は、離れたら引っ込める
+    spotEl = hit;
+    const key = hit?.dataset.spot;
+    const spot = configOf(hit);
+    if (!key || !spot?.say || said.has(`spot:${key}`)) return;
     if (say(pickOne(spot.say), false, true)) {
-      said.add(`spot${key}`);
+      said.add(`spot:${key}`);
       look(0, LOOK * 0.8);
       void point(1900 + 600);
     }
@@ -1229,16 +1251,17 @@ export function initCompanion() {
     pin(l);
     loots.push(l);
   };
+  /** 物を置く要素：場所の見出し（ページの持ち物は itemAt の場所、既定はページ見出し） */
+  const lootTarget = (key: string) => {
+    const e = spotEls(key)[0];
+    return e ? headingOf(e) : null;
+  };
   const placeLoots = () => {
     const held = el.dataset.holding;
     if (held !== pageItem)
-      placeLoot(
-        pageItem,
-        document.querySelector(lines.itemAt ?? ".page-header h1") ??
-          document.querySelector("main h1"),
-      );
-    for (const s of lines.spots ?? [])
-      if (s.item && s.item !== held) placeLoot(s.item, document.querySelector(s.at));
+      placeLoot(pageItem, lootTarget(lines.itemAt ?? "title") ?? document.querySelector("main h1"));
+    for (const [key, s] of Object.entries(lines.spots ?? {}))
+      if (s.item && s.item !== held) placeLoot(s.item, lootTarget(key));
   };
   /** 画面の大きさや文字の折り返しが変わったら、置き場所の要素に合わせて動かす */
   const syncLoots = (w: World | null) => {
@@ -1637,17 +1660,17 @@ export function initCompanion() {
       }
     }
 
-    // 画面の上に置いていかれた：ヘッダーの裏から、放物線を描いて跳び込んでくる
+    // 画面の上に置いていかれた：いた所の真上（ヘッダーの裏）から、近くの目指す点へ放物線で降りてくる。
+    // 出てくる横の位置は、いた位置のまま（行き先から決めると、いなかった所から現れて見える）
     if (y <= v.top + 2) {
       const vel = Math.max(0, velocity());
       const lead = { ...band, y1: band.y1 + vel * 0.45, y2: band.y2 + vel * 0.45 };
-      let t = pick(lead) ?? pick() ?? pick(wideBand());
+      x = clamp(x, v.left + W / 2, v.right - W / 2);
+      let t = pick(lead, true) ?? pick(band, true) ?? pick(wideBand(), true);
       if (!t) {
         t = makeRest(v, band);
         refresh(v.top - 40, v.bottom + h * 0.6);
       }
-      const side = t.x > (v.left + v.right) / 2 ? 1 : -1;
-      x = clamp(t.x - side * W * 3.5, v.left + W, v.right - W);
       y = v.top - W * 0.2;
       render();
       intent = "画面の上に置いていかれた：上から跳び込む";
@@ -1659,11 +1682,11 @@ export function initCompanion() {
     // 上へ読み戻っているときは、跳ぶあいだに流れる分だけ上を目指す
     const ahead = Math.min(0, velocity()) * 0.45;
     const upBand = { ...band, y1: band.y1 + ahead, y2: band.y2 + ahead };
-    // 画面の下に置いていかれた：画面の下から、放物線を描いて跳び上がってくる
+    // 画面の下に置いていかれた：いた所の真下から、近くの目指す点へ放物線で跳び上がってくる
     if (y - D.head > v.bottom) {
-      const t = pick(upBand) ?? pick() ?? pick(wideBand()) ?? makeRest(v, band);
-      const side = t.x > (v.left + v.right) / 2 ? 1 : -1;
-      x = clamp(t.x - side * W * 3, v.left + W, v.right - W);
+      x = clamp(x, v.left + W / 2, v.right - W / 2);
+      const t =
+        pick(upBand, true) ?? pick(band, true) ?? pick(wideBand(), true) ?? makeRest(v, band);
       y = v.bottom + W * 0.4;
       render();
       intent = "画面の下に置いていかれた：下から跳び上がる";
@@ -1921,7 +1944,7 @@ export function initCompanion() {
     itemReaction();
     // 今いる場所の説明（なければページの説明）と、ふだんの反応を織り交ぜる
     updateSpot();
-    const about = (spotKey !== null ? lines.spots?.[spotKey]?.about : undefined) ?? lines.about;
+    const about = aboutHere();
     if (about && Math.random() < 0.65) {
       if (say(pickOne(about), true)) void point(1900 + 600);
     } else sayEvent("poke", true);

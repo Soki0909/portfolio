@@ -2,6 +2,8 @@
 // 1. 公開してはいけない情報（保留原稿の ID、内部用語、メールアドレス等）が含まれていないか
 // 2. 全ページに noindex（正式公開まで）
 // 3. サイト内リンク（href="/..."）とページ内アンカーの参照先が存在するか
+// 4. 相棒の台詞（src/data/companion.ts）で場所のキーを書いたのに、その場所（data-spot）が
+//    どのページにもない（id の変更などで、台詞と持ち物が黙って消える）
 // 問題があれば一覧を出力して終了コード 1 で終わる。
 import { readFile, readdir, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
@@ -103,6 +105,45 @@ for (const [file, html] of htmlById) {
   }
 }
 
+// 4. 相棒の場所：台詞で書いた場所のキーが実際のページにあるか。
+//    同じ場所の設定を使うページの種類（作品と活動の詳細など）はまとめて調べる
+//    （動画・画像のように、内容があるときだけ現れる場所があるため）
+const spotsByPage = new Map(); // 場所の設定 → { configured: Set, found: Set, files: [], kinds: Set }
+for (const [file, html] of htmlById) {
+  const json = html.match(/<script[^>]*id="companion-lines"[^>]*>([\s\S]*?)<\/script>/)?.[1];
+  if (!json) continue;
+  let lines;
+  try {
+    lines = JSON.parse(json);
+  } catch {
+    problems.push(`${file}: 相棒の台詞（companion-lines）が読めない`);
+    continue;
+  }
+  const key = JSON.stringify(lines.spots ?? {}) + (lines.itemAt ?? "title");
+  const entry = spotsByPage.get(key) ?? {
+    configured: new Set(),
+    found: new Set(),
+    files: [],
+    kinds: new Set(),
+  };
+  entry.kinds.add(lines.page ?? "?");
+  for (const k of Object.keys(lines.spots ?? {})) entry.configured.add(k);
+  entry.configured.add(lines.itemAt ?? "title");
+  for (const m of html.matchAll(/\sdata-spot="([^"]+)"/g)) entry.found.add(m[1]);
+  entry.files.push(file);
+  spotsByPage.set(key, entry);
+}
+const unconfigured = [];
+for (const { configured, found, files: pages, kinds } of spotsByPage.values()) {
+  const kind = [...kinds].join("・");
+  for (const k of configured)
+    if (!found.has(k))
+      problems.push(
+        `相棒：ページの種類「${kind}」の場所「${k}」がどのページにもない（data-spot を確認。例 ${pages[0]}）`,
+      );
+  for (const k of found) if (!configured.has(k)) unconfigured.push(`${kind}#${k}`);
+}
+
 if (problems.length) {
   console.error(
     `公開物の検査で ${problems.length} 件の問題:\n` + problems.map((p) => `  - ${p}`).join("\n"),
@@ -110,3 +151,6 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(`公開物の検査 OK（${files.length} ファイル、HTML ${htmlById.size} 件）`);
+// 台詞を書いていない場所（押すと見出しから説明する）。必要なら src/data/companion.ts に足す
+if (unconfigured.length)
+  console.log(`相棒の台詞を書いていない場所：${unconfigured.sort().join("、")}`);

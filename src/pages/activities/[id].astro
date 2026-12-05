@@ -15,6 +15,11 @@ interface Props {
 const { item } = Astro.props;
 ---
 
-<BaseLayout title={item.data.title} description={item.data.summary} current="activities">
+<BaseLayout
+  title={item.data.title}
+  description={item.data.summary}
+  current="activities"
+  page="activity"
+>
   <ItemDetail item={item} />
 </BaseLayout>
