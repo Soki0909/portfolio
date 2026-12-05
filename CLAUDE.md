@@ -61,14 +61,15 @@ docs/decisions/       ADR
 
 - 色・文字・余白は `src/styles/tokens.css` を差し替える。
 - 見出しの遊び心は `PageHeader` / `SectionHeading` に集約して加える（全ページの h1/h2 がここを通る）。キャラクター等は装飾として `aria-hidden` のインライン SVG + CSS。
-- 入口の演出は `src/pages/index.astro` と `scripts/entrance.ts` に加える。中央の Open（JS なしでも押せるリンク）と Enter で `/home` へ進み、ほかの場所を押すと部品が飛び出す（遷移しない）。直接アクセスで入口を強制しないことは維持する。ロゴがヘッダーへ移る動きは View Transitions の `entrance` 型と共有名 `kume-logo`（`global.css`、`transitions.inline.js`）。
+- 入口の演出は `src/pages/index.astro` と `scripts/entrance.ts` に加える。中央の Open（JS なしでも押せるリンク）と Enter で `/home` へ進み、ほかの場所を押すと円が広がって白黒が反転し、部品が飛び出す（遷移しない）。直接アクセスで入口を強制しないことは維持する。ロゴがヘッダーへ移る動きは View Transitions の `entrance` 型と共有名 `kume-logo`（`global.css`、`transitions.inline.js`）。
 - 作品カードの反応は `ItemCard`。ホバーの表現は `@media (hover: hover)` の中に書き、タッチでは押した跡を残さない。
 - History は年ごとの章（12 か月の目盛りに作品・活動の棒、棒の上の印、出来事の一覧）。組み立ては `src/lib/history.ts`、表示は `history.astro`、絞り込み（ポップアップ、`?show=&from=&to=`）は `scripts/history.ts`。
 - 時期と開発形態の札は `PeriodStamp`、受賞のトロフィーは `Trophy`（部品で組む）、外部サービスのアイコンは `SocialLinks`（`data/brand-icons.ts`）。
 - 作品・活動の画像は `src/assets/items/<ref>/NN.webp` に置き、`src/data/media.json` に代替テキストと出典を書く（`ItemCover`・`ItemDetail` が読む）。画像のない作品は一覧で作品名の組版、詳細では画像を出さない。
 - 動きは transform / opacity 中心、`prefers-reduced-motion` を尊重し、情報の順序と配置は変えない。
 - 動きの時間とイージングは `tokens.css` の `--dur-*` / `--ease-*` だけを使う。弾み（オーバーシュート）は使わない。
-- ロゴは `Logo`（正方形グリッドの字形）、眼鏡は `Glasses`。意味のない幾何学装飾は置かない。セクション見出しは通し番号（CSS カウンター）。
+- ロゴは `Logo`（正方形グリッドの字形）、眼鏡は `Glasses`。意味のない幾何学装飾・飾りの通し番号・装飾的な英字ラベルは置かない。
+- 見出しのキャラクターは `Buddy`（ロゴの部品で組む。`PageHeader` の `buddy` で持ち物を指定）、振る舞いは `scripts/buddy.ts`。
 
 ## コマンド
 
@@ -105,7 +106,7 @@ pnpm format         # 整形
 - 掲載内容と分類の見直し（#43、ADR 0010）：受賞名を主催者の表記に統一、「開発の歩み」と状態（現在）、関連の基準、4D@HOME Android の統合、授業での制作の分類、History の点のタップ表示。
 - 配信：https://portfolio.9me.workers.dev （認証なしで公開・noindex、main へのマージで自動デプロイ。ADR 0007・0008）。main に入れたものはすぐ公開されるので、公開してよい内容だけをマージする。
 - 本人確認の反映（#45）：THE HACK キックオフ 7/5、4DX@HOME は 2026年3月から保守・運用、Hack Day の賞名は「HackDay Audience Award」、CNN の演習と音響ミックスは掲載しない、Screact のリポジトリは非公開のため載せない。
-- ビジュアル・インタラクション（#19）：ブランチ `design/integrated-visual`。初版の評価を受けて第2版（#60）、さらに第3版（#70、子 #71〜#76）に作り直し、本人確認待ち（ADR 0011〜0013、`docs/design/worklog.md`）。本人の承認前に main へマージしない。
+- ビジュアル・インタラクション（#19）：ブランチ `design/integrated-visual`。初版の評価を受けて第2版（#60）、第3版（#70）、第4版（#77）に作り直し、本人確認待ち（ADR 0011〜0014、`docs/design/worklog.md`）。本人の承認前に main へマージしない。
 - 未着手：公開前の確認（#20）。
 
 ## 参照資料（Google Drive、非公開）

@@ -23,14 +23,6 @@ const pct = (v: number) => `${((v / 12) * 100).toFixed(3)}%`;
 /** 年の中の日付は年を省く（見出しが年なので） */
 const shortDate = (text: string, year: number) => text.replaceAll(`${year}.`, "");
 const yearsAsc = [...history.years].sort((a, b) => a - b);
-/** よく使う期間：今年だけ・前の年だけ・前の年から */
-const thisYear = history.blocks.find((b) => b.now !== undefined)?.year ?? history.years[0]!;
-const lastYear = yearsAsc.at(-1)!;
-const presets = [
-  { label: `${thisYear}年だけ`, from: thisYear, to: thisYear },
-  { label: `${thisYear - 1}年だけ`, from: thisYear - 1, to: thisYear - 1 },
-  { label: `${thisYear - 1}年から`, from: thisYear - 1, to: lastYear },
-].filter((p) => history.years.includes(p.from));
 ---
 
 <BaseLayout
@@ -39,7 +31,7 @@ const presets = [
   current="history"
 >
   <div class="container">
-    <PageHeader title="History" subtitle="これまでの歩み">
+    <PageHeader buddy="clock" title="History" subtitle="これまでの歩み">
       <nav aria-label="年へ移動" class="years">
         <ul>
           {history.years.map((y) => (
@@ -101,13 +93,6 @@ const presets = [
               </select>
               まで
             </label>
-          </div>
-          <div class="presets">
-            {presets.map((p) => (
-              <button type="button" class="preset" data-preset-from={p.from} data-preset-to={p.to}>
-                {p.label}
-              </button>
-            ))}
           </div>
         </fieldset>
         <div class="dialog-actions">
@@ -367,8 +352,7 @@ const presets = [
     letter-spacing: 0.08em;
   }
 
-  .chips,
-  .presets {
+  .chips {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
@@ -425,7 +409,6 @@ const presets = [
     font-family: var(--font-mono);
   }
 
-  .preset,
   .reset,
   .apply,
   [data-history-focus-clear] {

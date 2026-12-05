@@ -49,3 +49,33 @@ for (const width of widths) {
     });
   });
 }
+
+// 横向きのスマホ・低い画面・超横長でも、はみ出さず、入口のボタンが画面に収まる
+const shapes = [
+  { width: 844, height: 390 },
+  { width: 667, height: 375 },
+  { width: 1024, height: 600 },
+  { width: 2560, height: 1080 },
+];
+for (const vp of shapes) {
+  test.describe(`${vp.width}x${vp.height}`, () => {
+    test.use({ viewport: vp });
+
+    test("入口のロゴとボタンが画面に収まる", async ({ page }) => {
+      await page.goto("/");
+      const open = await page.getByRole("link", { name: /Open/ }).boundingBox();
+      expect(open).not.toBeNull();
+      expect(open!.y + open!.height).toBeLessThanOrEqual(vp.height);
+      expect((await overflowOf(page)).overflow).toBeLessThanOrEqual(0);
+    });
+
+    for (const path of ["/home", "/history", "/works"]) {
+      test(`${path} が横にはみ出さず、本文は最大幅に収まる`, async ({ page }) => {
+        await page.goto(path);
+        expect((await overflowOf(page)).overflow).toBeLessThanOrEqual(0);
+        const main = await page.locator("main .container").first().boundingBox();
+        expect(main!.width).toBeLessThanOrEqual(72 * 16 + 2 * 40 + 1);
+      });
+    }
+  });
+}

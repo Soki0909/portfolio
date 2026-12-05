@@ -7,15 +7,50 @@ test("入口：Open のボタンを押すと Home へ", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("久米 蒼輝");
 });
 
-test("入口：ボタン以外を押しても遷移せず、押した位置から部品が飛び出す", async ({ page }) => {
+test("入口：ボタン以外を押しても遷移せず、円が広がって白黒が反転し、部品が飛び出す", async ({
+  page,
+}) => {
   await page.goto("/");
   const vp = page.viewportSize()!;
-  await page.mouse.click(vp.width * 0.15, vp.height * 0.8);
+  const ink = page.locator("[data-ink]");
+  await page.mouse.click(vp.width * 0.15, vp.height * 0.85);
   await expect(page.locator("[data-fx] svg").first()).toBeAttached();
-  await page.waitForTimeout(600);
+  await expect(page.locator(".wave")).toHaveCount(1);
+  // 円が広がり切ると反転した状態になり、円の層は消える
+  await expect(ink).toHaveClass(/is-on/, { timeout: 3000 });
+  await expect(page.locator(".wave")).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
-  // 演出が終わると部品は消える
   await expect(page.locator("[data-fx] svg")).toHaveCount(0, { timeout: 4000 });
+  // もう一度押すと白に戻る
+  await page.mouse.click(vp.width * 0.85, vp.height * 0.15);
+  await expect(ink).not.toHaveClass(/is-on/, { timeout: 3000 });
+});
+
+test("入口：反転した状態で開くと、白に戻してから Home へ", async ({ page }) => {
+  await page.goto("/");
+  const vp = page.viewportSize()!;
+  await page.mouse.click(vp.width * 0.15, vp.height * 0.85);
+  await expect(page.locator("[data-ink]")).toHaveClass(/is-on/, { timeout: 3000 });
+  await page.getByRole("link", { name: /Open/ }).click();
+  await expect(page).toHaveURL(/\/home$/);
+});
+
+test("見出しのキャラクターは装飾で、押すと反応し、リンクの中でも移動しない", async ({ page }) => {
+  await page.goto("/works");
+  const buddy = page.locator(".page-header [data-buddy]");
+  await expect(buddy).toHaveAttribute("aria-hidden", "true");
+  await expect(buddy).toHaveClass(/is-in/);
+  // フッターのロゴ（Home へのリンク）の上のキャラクター
+  const foot = page.locator(".site-footer [data-buddy]");
+  await foot.scrollIntoViewIfNeeded();
+  await expect(foot).toHaveClass(/is-in/);
+  // 顔を出し終わってから押す（出る前は線の下に隠れていて押せない）
+  await expect
+    .poll(() => foot.locator("[data-buddy-hop]").evaluate((g) => getComputedStyle(g).translate))
+    .toMatch(/^(none|0px( 0px)?)$/);
+  await foot.locator(".body").click();
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL(/\/works$/);
 });
 
 test("入口：JS なしでもボタンで Home へ", async ({ browser }) => {

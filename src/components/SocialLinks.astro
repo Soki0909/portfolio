@@ -1,19 +1,21 @@
 ---
 /**
- * 外部サービスへのリンクを、サービスのロゴだけで並べる（名前は読み上げ用とツールチップに持つ）。
- * ロゴのないサービスは名前を小さく組んだ札にする。
+ * 外部サービスへのリンクを、枠のない素のロゴだけで等間隔に並べる（名前は読み上げ用とツールチップに持つ）。
+ * ロゴのないサービスは名前を同じ高さで小さく組む。rail は広い画面で縦に並べる（Home の最初の画面の右端）。
  */
 import { BRAND_ICONS } from "../data/brand-icons";
 import type { ExternalLink } from "../data/profile";
 
 interface Props {
   links: ExternalLink[];
+  /** row：横に並べる。rail：広い画面では縦に並べる */
+  layout?: "row" | "rail";
   class?: string;
 }
-const { links, class: className } = Astro.props;
+const { links, layout = "row", class: className } = Astro.props;
 ---
 
-<ul class:list={["social-links", className]}>
+<ul class:list={["social-links", `is-${layout}`, className]}>
   {links.map((l) => {
     const icon = BRAND_ICONS[l.label];
     return (
@@ -45,46 +47,53 @@ const { links, class: className } = Astro.props;
   .social-links {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  @media (min-width: 48rem) {
+    .is-rail {
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+  }
+
+  /* 押せる範囲は 44px 四方。見た目は枠のない素のロゴ */
   .tile {
     display: grid;
     place-items: center;
     min-width: 2.75rem;
     height: 2.75rem;
-    padding-inline: var(--space-3);
-    border: var(--border);
-    background: none;
-    color: var(--color-fg);
+    margin: calc(var(--space-2) * -1);
+    color: var(--color-muted);
     text-decoration: none;
+    background: none;
     transition:
-      background-color var(--dur-hover) var(--ease-out),
       color var(--dur-hover) var(--ease-out),
-      border-color var(--dur-hover) var(--ease-out);
+      translate var(--dur-state) var(--ease-out);
   }
 
   .tile svg {
-    width: 1.15rem;
-    height: 1.15rem;
+    width: 1.5rem;
+    height: 1.5rem;
     fill: currentColor;
   }
 
   .name {
+    white-space: nowrap;
     font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    font-weight: 500;
-    letter-spacing: 0.04em;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    letter-spacing: -0.02em;
   }
 
   @media (hover: hover) {
     .tile:hover {
-      background: var(--color-fg);
-      border-color: var(--color-fg);
-      color: var(--color-bg);
+      color: var(--color-fg);
+      translate: 0 -2px;
     }
   }
 </style>

@@ -1,7 +1,7 @@
 ---
 /**
  * セクションの見出し（h2）と、一覧などへの導線。
- * 見出しの前にページ内の通し番号（01, 02…）を等幅で置く。画面に入ると下の線が左から引かれる。
+ * 画面に入ると下の線が左から引かれる。
  */
 interface Props {
   id?: string | undefined;
@@ -12,10 +12,7 @@ const { id, title, links = [] } = Astro.props;
 ---
 
 <div class="section-heading" data-reveal>
-  <h2 id={id}>
-    <span class="index" aria-hidden="true"></span>
-    {title}
-  </h2>
+  <h2 id={id}>{title}</h2>
   {links.length > 0 && (
     <p class="links">
       {links.map((l) => (
@@ -55,30 +52,8 @@ const { id, title, links = [] } = Astro.props;
   }
 
   h2 {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-3);
     font-size: var(--text-xl);
     scroll-margin-top: calc(var(--u) * 10);
-  }
-
-  /* 通し番号（BaseLayout の main で数え始める） */
-  .section-heading {
-    counter-increment: section;
-  }
-
-  .index::before {
-    content: counter(section, decimal-leading-zero);
-  }
-
-  .index {
-    flex: none;
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    font-weight: 400;
-    color: var(--color-muted);
-    letter-spacing: 0.04em;
-    translate: 0 -0.3em;
   }
 
   .links {

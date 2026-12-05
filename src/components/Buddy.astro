@@ -1,0 +1,200 @@
+---
+/**
+ * 見出しで遊ぶ小さなキャラクター（装飾。aria-hidden）。
+ * 体はロゴと同じ部品（正方形・四分円の角・棒）で組み、ページごとに持ち物を変える。
+ * - 画面に入ると、立っている面（文字の上・線の上）の内側から顔を出す
+ * - 目はポインターを追い、スクロールの向きを見る。ときどき瞬きする
+ * - 押すと跳ねて、持ち物が 90° 回る（scripts/buddy.ts）
+ * 置き場所の要素（position: relative）の中に置き、--buddy-w で大きさを決める。
+ */
+export type BuddyItem =
+  "box" | "flag" | "glasses" | "paper" | "clock" | "cup" | "question" | "wave";
+
+interface Props {
+  item: BuddyItem;
+  class?: string;
+  /** 出てくるまでの待ち（ms）。ページ見出しの文字が現れ終わるのを待つ */
+  delay?: number;
+}
+const { item, class: className, delay = 0 } = Astro.props;
+---
+
+<span
+  class:list={["buddy", className]}
+  data-buddy={item}
+  aria-hidden="true"
+  style={`--buddy-delay: ${delay}ms`}
+>
+  <span class="clip">
+    <svg viewBox="-8 -12 40 40" focusable="false">
+      <g class="hop" data-buddy-hop>
+        <g class="item" data-buddy-item>
+          {item === "box" && (
+            <>
+              <rect x="5" y="-1.6" width="14" height="9.6" class="paper-fill" />
+              <path d="M12 -1.6V8" class="ink-line" />
+            </>
+          )}
+          {item === "flag" && (
+            <>
+              <rect x="20" y="15" width="2.6" height="2" />
+              <rect x="22" y="-10" width="1.8" height="27" />
+              <path d="M23.8 -10H31l-2.6 3.4L31 -3.2h-7.2z" class="flip-left" data-buddy-flip />
+            </>
+          )}
+          {item === "paper" && (
+            <>
+              <rect x="20" y="15" width="2.6" height="2" />
+              <g data-buddy-flip class="flip-center">
+                <rect x="22.2" y="4" width="9" height="12" class="paper-fill" />
+                <path d="M24.2 7.6h5M24.2 10.2h5M24.2 12.8h3.2" class="ink-line thin" />
+              </g>
+            </>
+          )}
+          {item === "clock" && (
+            <>
+              <circle cx="12" cy="1.6" r="6" class="paper-fill" />
+              <path d="M12 1.6V-2.2M12 1.6h2.8" class="ink-line hands" data-buddy-hands />
+            </>
+          )}
+          {item === "cup" && (
+            <>
+              <path d="M6.4 -3.6h11.2v3.4a5.6 5.6 0 0 1 -11.2 0z" />
+              <rect x="11" y="1.8" width="2" height="3.4" />
+              <rect x="8.4" y="5.2" width="7.2" height="2.8" />
+            </>
+          )}
+          {item === "wave" && (
+            <rect x="19" y="13.4" width="7" height="2.6" class="arm" data-buddy-flip />
+          )}
+          {item === "question" && (
+            <path
+              d="M8.6 -4.2a3.4 3.4 0 1 1 4.6 3.2c-0.8 0.3 -1.2 0.9 -1.2 1.8V2.4M12 4.6v1.6"
+              class="ink-line"
+            />
+          )}
+        </g>
+        <path class="body" d="M4 24V12a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v12z" />
+        <rect x="6" y="24" width="3.2" height="4" />
+        <rect x="14.8" y="24" width="3.2" height="4" />
+        <g class="eyes" data-buddy-eyes>
+          <rect x="8.2" y="13" width="2.6" height="4.2" />
+          <rect x="13.2" y="13" width="2.6" height="4.2" />
+        </g>
+        {item === "glasses" && (
+          <g class="item glasses" data-buddy-item>
+            <circle cx="9.5" cy="15.1" r="3.1" />
+            <circle cx="14.5" cy="15.1" r="3.1" />
+          </g>
+        )}
+      </g>
+    </svg>
+  </span>
+</span>
+
+<style>
+  .buddy {
+    position: absolute;
+    width: var(--buddy-w, 3rem);
+    aspect-ratio: 1;
+    pointer-events: none;
+    line-height: 0;
+  }
+
+  /* 立っている面より下は見せない（面の内側から顔を出す） */
+  .clip {
+    display: block;
+    width: 100%;
+    height: 100%;
+    clip-path: inset(-100% -100% 0 -100%);
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: var(--color-fg);
+    /* 体と持ち物の形だけを押せるようにする（周りの余白は下の文字やリンクに通す） */
+    pointer-events: none;
+  }
+
+  .hop {
+    pointer-events: visiblePainted;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .paper-fill {
+    fill: var(--color-bg);
+    stroke: var(--color-fg);
+    stroke-width: 1.6;
+  }
+
+  .ink-line {
+    fill: none;
+    stroke: var(--color-fg);
+    stroke-width: 1.6;
+    stroke-linecap: square;
+  }
+
+  .ink-line.thin {
+    stroke-width: 1.1;
+  }
+
+  .eyes {
+    fill: var(--color-bg);
+    transition: translate var(--dur-hover) var(--ease-out);
+  }
+
+  .eyes rect {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: scale var(--dur-hover) var(--ease-out);
+  }
+
+  .glasses {
+    fill: none;
+    stroke: var(--color-bg);
+    stroke-width: 1.1;
+  }
+
+  /* 時計の針は文字盤の中心で回す */
+  .hands {
+    transform-box: view-box;
+    transform-origin: 12px 1.6px;
+  }
+
+  .item,
+  .flip-center {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* 手を振る腕：体のつけ根で回す。ふだんは少し上げておく */
+  .arm {
+    transform-box: view-box;
+    transform-origin: 19px 14.7px;
+    rotate: -35deg;
+  }
+
+  .flip-left {
+    transform-box: fill-box;
+    transform-origin: left center;
+  }
+
+  /* 押す前に近づくと、目が少し開く */
+  :global(.buddy.is-near) .eyes rect {
+    scale: 1 1.2;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .hop {
+      transition: translate var(--dur-turn) var(--ease-turn) var(--buddy-delay, 0ms);
+    }
+
+    :global(.js) .buddy:not(:global(.is-in)) .hop {
+      translate: 0 42px;
+    }
+  }
+</style>

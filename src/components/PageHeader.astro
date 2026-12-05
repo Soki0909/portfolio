@@ -3,17 +3,32 @@
  * ページの見出し（h1）。大きな欧文の見出しと日本語の補足。
  * 読み込み時、見出しの文字が下から 1 文字ずつ現れる。
  */
+import Buddy, { type BuddyItem } from "./Buddy.astro";
+
 interface Props {
   title: string;
+  /** 見出しの最後の文字の上に立つキャラクターの持ち物 */
+  buddy?: BuddyItem | undefined;
   /** 見出しの補足（例：作品） */
   subtitle?: string | undefined;
   lead?: string | undefined;
 }
-const { title, subtitle, lead } = Astro.props;
+const { title, subtitle, lead, buddy } = Astro.props;
 /** 和文の見出しは欧文の大見出しより一段小さくする（字面が大きく、詰まって見えるため） */
 const ja = /[^\u0000-\u007f]/.test(title);
 /** 欧文は1文字ずつ現れる。和文は文節で折り返せるよう、まとめて現れる */
 const chars = ja ? [title] : Array.from(title);
+/** キャラクターが立つ高さ（最後の文字の上端。t などの高い小文字は一段上） */
+const last = chars.at(-1) ?? "";
+const perch = ja
+  ? "ja"
+  : /[bdfhklt]/.test(last)
+    ? "tall"
+    : /[A-Z0-9]/.test(last)
+      ? "cap"
+      : /[vwy]/.test(last)
+        ? "arm"
+        : "x";
 ---
 
 <header class="page-header">
@@ -24,6 +39,9 @@ const chars = ja ? [title] : Array.from(title);
         {chars.map((c, i) => (
           <span class="char" style={`--ci: ${i}`}>
             {c === " " ? " " : c}
+            {buddy && i === chars.length - 1 && (
+              <Buddy item={buddy} class={`perch perch-${perch}`} delay={260 + chars.length * 40} />
+            )}
           </span>
         ))}
       </span>
@@ -69,8 +87,8 @@ const chars = ja ? [title] : Array.from(title);
     font-weight: var(--weight-bold);
     line-height: 0.95;
     letter-spacing: var(--tracking-display);
-    /* 文字が下から現れるときに、下の線より下を見せない */
-    overflow: hidden;
+    /* 文字が下から現れるときに、下の線より下を見せない（上はキャラクターのために開けておく） */
+    clip-path: inset(-2em -1em 0 -1em);
     padding-bottom: 0.06em;
     margin-bottom: -0.06em;
   }
@@ -82,7 +100,38 @@ const chars = ja ? [title] : Array.from(title);
   }
 
   .char {
+    position: relative;
     display: inline-block;
+  }
+
+  /* 最後の文字の上に立つ。高さは書体の x ハイト・t の高さ・大文字の高さに合わせる */
+  .title :global(.perch) {
+    --buddy-w: max(3.25rem, 0.62em);
+    left: 50%;
+    translate: -50% 0;
+    bottom: 0.655em;
+  }
+
+  .title :global(.perch-tall) {
+    bottom: 0.785em;
+  }
+
+  .title :global(.perch-cap) {
+    bottom: 0.84em;
+  }
+
+  /* v・w・y は右の腕の上に立つ */
+  .title :global(.perch-arm) {
+    left: 78%;
+  }
+
+  /* 和文は 1 つの塊なので、最後の文字の上（右端から半文字分） */
+  .title :global(.perch-ja) {
+    --buddy-w: max(3.25rem, 1.1em);
+    left: auto;
+    right: 0.5em;
+    translate: 50% 0;
+    bottom: 1.06em;
   }
 
   .subtitle {

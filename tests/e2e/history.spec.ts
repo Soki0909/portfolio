@@ -34,7 +34,10 @@ test("「絞り込む」のポップアップで分類と期間を選び、URL �
   await expect(dialog).toBeVisible();
   await dialog.getByText("作品", { exact: true }).click();
   await dialog.getByText("活動", { exact: true }).click();
-  await dialog.getByRole("button", { name: "2026年だけ" }).click();
+  await dialog.getByLabel("開始の年").selectOption("2026");
+  await dialog.getByLabel("終わりの年").selectOption("2026");
+  // 期間は開始と終わりの年だけで選ぶ（決まった期間のボタンは置かない）
+  await expect(dialog.getByRole("button")).toHaveCount(2);
   await dialog.getByRole("button", { name: "表示する" }).click();
   await expect(dialog).toBeHidden();
 

@@ -33,8 +33,6 @@ const sizes =
       : "(min-width: 48rem) 24rem, 100vw";
 /** 画像がないときは作品名そのものを大きく組む（括弧書きの読み・補足は省く） */
 const name = item.data.title.replace(/[（(].*$/, "").trim();
-const year = item.data.period.start?.slice(0, 4) ?? "";
-const kind = item.collection === "works" ? "Work" : "Activity";
 ---
 
 <figure
@@ -61,10 +59,6 @@ const kind = item.collection === "works" ? "Work" : "Activity";
   ) : (
     <div class="type" aria-hidden="true">
       <span class="initial">{name}</span>
-      <span class="meta num">
-        {kind}
-        {year && ` / ${year}`}
-      </span>
     </div>
   )}
 </figure>
@@ -140,20 +134,5 @@ const kind = item.collection === "works" ? "Work" : "Activity";
 
   .row .initial {
     font-size: 2.5rem;
-  }
-
-  .meta {
-    font-family: var(--font-mono);
-    position: absolute;
-    top: 6%;
-    right: 6%;
-    font-size: var(--text-2xs);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-muted);
-  }
-
-  .row .meta {
-    display: none;
   }
 </style>

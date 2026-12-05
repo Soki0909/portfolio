@@ -177,12 +177,6 @@ export function initHistory(): void {
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close();
   });
-  for (const b of form.querySelectorAll<HTMLButtonElement>("[data-preset-from]")) {
-    b.addEventListener("click", () => {
-      fromSel.value = b.dataset.presetFrom!;
-      toSel.value = b.dataset.presetTo!;
-    });
-  }
   form.querySelector("[data-history-reset]")?.addEventListener("click", () => {
     fill({ show: new Set(GROUP_KEYS), from: minYear, to: maxYear });
   });
