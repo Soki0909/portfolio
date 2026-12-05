@@ -25,6 +25,8 @@ import { Picture } from "astro:assets";
 import SectionHeading from "./SectionHeading.astro";
 import PeriodStamp from "./PeriodStamp.astro";
 import Trophy from "./Trophy.astro";
+import RecooplayCrew from "./RecooplayCrew.astro";
+import { crews } from "../data/companion";
 
 interface Props {
   item: Item;
@@ -60,6 +62,8 @@ const awarded = events.some((e) => e.data.lane === "award");
 const role = data.role === form ? undefined : data.role;
 /** 一覧のカードから移るときの共有要素の名前（scripts/transitions.inline.js と対応） */
 const slug = refOf(item).replace("/", "-");
+/** 作品のキャラクターがいれば、画像の下に並べる（data/companion.ts の crews。今は Re:Cooplay だけ） */
+const crew = isWork && item.id in crews;
 ---
 
 <article class="detail container">
@@ -128,12 +132,15 @@ const slug = refOf(item).replace("/", "-");
     </div>
 
     {visual && (
-      <div
-        class="visual"
-        style={`view-transition-name: cover-${slug}; view-transition-class: cover`}
-        data-detail-cover
-      >
-        <ItemCover item={item} size="hero" eager />
+      <div class="side">
+        <div
+          class="visual"
+          style={`view-transition-name: cover-${slug}; view-transition-class: cover`}
+          data-detail-cover
+        >
+          <ItemCover item={item} size="hero" eager />
+        </div>
+        {crew && <RecooplayCrew />}
       </div>
     )}
   </div>
@@ -322,7 +329,7 @@ const slug = refOf(item).replace("/", "-");
 
   /* 1列のときは画像が本文を押し下げすぎないよう、幅を抑える */
   @media (max-width: 55.99rem) {
-    .hero :global(.visual) {
+    .hero .side {
       max-width: 32rem;
     }
   }

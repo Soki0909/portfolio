@@ -1,0 +1,258 @@
+---
+/**
+ * Re:Cooplay の 4 人（スマートフォンの形のキャラクター）。作品の詳細ページの画像の下に並び、相棒と掛け合う（装飾。aria-hidden）。
+ * - 形・顔は作品のリポジトリ（jphacks/kz_2613 の scripts/readme/build_art.py）の座標をそのまま使う
+ * - 白黒にするため、体の塗りを元の色の明るさの順に灰色へ置き換え、目の形（丸・四角・細・吊り）で見分ける
+ * - 下の線は相棒の足場になる。振る舞い・掛け合いは scripts/crew.ts、台詞は data/companion.ts の crews
+ * JS なし・動きを減らす設定では、並んで立っているだけ。
+ */
+import { crews } from "../data/companion";
+
+const BODY =
+  "M12 4C38 12 62 12 88 4C97 1 103 8 101 18C95 55 95 95 101 132C103 142 97 149 88 146C62 138 38 138 12 146C3 149-3 142-1 132C5 95 5 55-1 18C-3 8 3 1 12 4Z";
+const members = ["p1", "p2", "p3", "p4"] as const;
+const data = crews.recooplay;
+---
+
+<div class="crew" aria-hidden="true" data-crew="recooplay" data-spot="crew" data-meet>
+  {members.map((m) => (
+    <span class="member" data-member={m}>
+      <span class="say" data-crew-say />
+      <svg viewBox="-6 -6 112 160" focusable="false">
+        <g class="hop" data-crew-hop>
+          <g class="pose" data-crew-pose>
+            <path class="frame" d={BODY} />
+            <rect class="screen" x="14" y="16" width="72" height="117" rx="11" />
+            <g class="look" data-crew-look>
+              <g class="face" transform="translate(0 6)">
+                <g class="eyes" data-crew-eyes>
+                  {m === "p1" && (
+                    <>
+                      <circle cx="37" cy="46" r="8.5" />
+                      <circle cx="63" cy="46" r="8.5" />
+                    </>
+                  )}
+                  {m === "p2" && (
+                    <>
+                      <rect x="29" y="37" width="15" height="14" rx="2.5" />
+                      <rect x="56" y="37" width="15" height="14" rx="2.5" />
+                    </>
+                  )}
+                  {m === "p3" && (
+                    <>
+                      <rect x="25" y="45" width="19" height="7" rx="3.5" />
+                      <rect x="56" y="45" width="19" height="7" rx="3.5" />
+                    </>
+                  )}
+                  {m === "p4" && (
+                    <>
+                      <rect
+                        x="25"
+                        y="43"
+                        width="20"
+                        height="7"
+                        rx="3.5"
+                        transform="rotate(28 35 46.5)"
+                      />
+                      <rect
+                        x="55"
+                        y="43"
+                        width="20"
+                        height="7"
+                        rx="3.5"
+                        transform="rotate(-28 65 46.5)"
+                      />
+                    </>
+                  )}
+                </g>
+                {m === "p1" && <path class="mouth line" d="M45 56l5 5 5-5" />}
+                {m === "p2" && <rect class="mouth" x="44" y="56" width="12" height="5" rx="2.5" />}
+                {m === "p3" && <path class="mouth" d="M50 53l-5.5 9h11z" />}
+                {m === "p4" && <path class="mouth" d="M50 52l-5 8h10z" />}
+              </g>
+              {/* 嬉しいときの顔（喋り終えたときなど） */}
+              <g class="happy">
+                <path class="line" d="M27 52q8-11 16 0M57 52q8-11 16 0M40 63q10 11 20 0" />
+              </g>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </span>
+  ))}
+</div>
+<script
+  type="application/json"
+  id="crew-lines"
+  set:html={JSON.stringify({ name: "recooplay", ...data })}
+/>
+<script>
+  import { initCrew } from "../scripts/crew";
+  initCrew();
+</script>
+
+<style>
+  /* 4 人が立つ床。下の線は相棒の足場になる */
+  /* 床は 4 人と相棒が並ぶ分だけ（右の端に相棒が来て立つ） */
+  .crew {
+    display: flex;
+    width: max-content;
+    max-width: 100%;
+    align-items: flex-end;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    padding: var(--space-6) var(--space-8) 0 var(--space-2);
+    border-bottom: var(--line) solid var(--color-fg);
+  }
+
+  .member {
+    position: relative;
+    display: block;
+    width: 1.5rem;
+    flex: none;
+  }
+
+  .member svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .pose {
+    transform-box: view-box;
+    transform-origin: 50px 149px;
+  }
+
+  .frame {
+    stroke: var(--color-fg);
+    stroke-width: 6;
+  }
+
+  .screen {
+    fill: var(--color-fg);
+  }
+
+  .eyes,
+  .mouth {
+    fill: var(--color-bg);
+  }
+
+  .eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .line,
+  .happy path {
+    fill: none;
+    stroke: var(--color-bg);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .happy {
+    display: none;
+  }
+
+  .member[data-expr="happy"] .face {
+    display: none;
+  }
+
+  .member[data-expr="happy"] .happy {
+    display: inline;
+  }
+
+  /* 体の塗り：元の色（緑・青・赤・紫）の明るさの順に、白から黒へ */
+  [data-member="p1"] .frame {
+    fill: var(--color-highlight);
+  }
+
+  [data-member="p2"] .frame {
+    fill: var(--color-bg);
+  }
+
+  [data-member="p3"] .frame {
+    fill: var(--color-fg);
+  }
+
+  [data-member="p3"] .screen {
+    stroke: var(--color-bg);
+    stroke-width: 3;
+  }
+
+  [data-member="p4"] .frame {
+    fill: var(--color-faint);
+  }
+
+  /* 吹き出し：相棒と同じ札（components/Companion.astro） */
+  .say {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + var(--space-2));
+    z-index: 1;
+    translate: calc(-50% + var(--say-shift, 0px)) 0;
+    padding: 0.3em 0.75em 0.35em;
+    border: var(--line) solid var(--color-fg);
+    border-radius: 0.9em;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-mono), var(--font-jp);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.02em;
+    line-height: 1.5;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.6;
+    transform-origin: calc(50% - var(--say-shift, 0px)) 130%;
+    transition:
+      opacity var(--dur-hover) var(--ease-out),
+      scale var(--dur-hover) var(--ease-out);
+  }
+
+  .say::after {
+    content: "";
+    position: absolute;
+    left: calc(50% - var(--say-shift, 0px));
+    top: 100%;
+    width: 0.45rem;
+    height: 0.45rem;
+    translate: -50% -55%;
+    rotate: 45deg;
+    border-right: var(--line) solid var(--color-fg);
+    border-bottom: var(--line) solid var(--color-fg);
+    background: var(--color-bg);
+  }
+
+  .say.is-on {
+    opacity: 1;
+    scale: 1;
+  }
+
+  /* ふだんはゆっくり上下に揺れる（4 人で始まりをずらす）。動きを減らす設定では止める */
+  @media (prefers-reduced-motion: no-preference) {
+    .js .hop {
+      animation: crew-bob calc(var(--dur-scene) * 2.4) var(--ease-in-out) infinite alternate;
+    }
+
+    .js [data-member="p2"] .hop {
+      animation-delay: calc(var(--dur-scene) * -0.7);
+    }
+
+    .js [data-member="p3"] .hop {
+      animation-delay: calc(var(--dur-scene) * -1.5);
+    }
+
+    .js [data-member="p4"] .hop {
+      animation-delay: calc(var(--dur-scene) * -2.1);
+    }
+  }
+
+  @keyframes crew-bob {
+    to {
+      translate: 0 -4px;
+    }
+  }
+</style>
