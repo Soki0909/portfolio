@@ -86,6 +86,20 @@ test.describe("相棒", () => {
     await expect(c).toHaveAttribute("data-holding", "clock", { timeout: 6000 });
   });
 
+  test("着くと一言いい、Home では区切りごとに持ち替える", async ({ page }) => {
+    await page.goto("/home");
+    const c = page.locator("[data-companion]");
+    await expect(c).toHaveClass(/is-on/);
+    await expect(c.locator("[data-say]")).toHaveClass(/is-on/, { timeout: 4000 });
+    await expect(c.locator("[data-say]")).not.toBeEmpty();
+    // 代表作品の区切りへ：箱に持ち替える
+    await page.locator("#featured").evaluate((h) => {
+      const sec = h.closest("section")!;
+      scrollTo(0, sec.getBoundingClientRect().top + scrollY - innerHeight * 0.25);
+    });
+    await expect(c).toHaveAttribute("data-holding", "box", { timeout: 8000 });
+  });
+
   test("動きを減らす設定では出さず、見出しの静止版を見せる", async ({ browser }) => {
     const ctx = await browser.newContext({ reducedMotion: "reduce" });
     const page = await ctx.newPage();

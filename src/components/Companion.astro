@@ -6,17 +6,26 @@
  *   （前のページで位置を sessionStorage に残し、下のインラインスクリプトで最初の描画の前に置く）
  * JS なし・動きを減らす設定では出さない（見出しの静止版が見える）。
  */
-import Buddy, { type BuddyItem } from "./Buddy.astro";
+import Buddy from "./Buddy.astro";
+import { eventLines, linesFor } from "../data/companion";
 
 interface Props {
-  /** このページで持つ物 */
-  item: BuddyItem;
+  /** ページのパス（持ち物と台詞を選ぶ） */
+  path: string;
 }
-const { item } = Astro.props;
+const page = linesFor(Astro.props.path);
+const item = page.item;
 ---
 
-<Buddy item={item} companion class="companion" />
-<script is:inline data-item={item}>
+<Buddy item={item} companion class="companion">
+  <span class="say" data-say></span>
+</Buddy>
+<script
+  type="application/json"
+  id="companion-lines"
+  set:html={JSON.stringify({ ...page, events: eventLines })}
+/>
+<script is:inline>
   // 前のページから来たとき：最初の描画の前に、前のページと同じ画面上の位置に置く
   (() => {
     const el = document.querySelector("[data-companion]");
@@ -86,6 +95,45 @@ const { item } = Astro.props;
     .js [data-buddy] {
       visibility: hidden;
     }
+  }
+
+  /* 吹き出し：頭の上。画面の左右からはみ出すときは --say-shift でずらす */
+  .companion .say {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + var(--space-1));
+    translate: calc(-50% + var(--say-shift, 0px)) 0;
+    padding: var(--space-1) var(--space-2);
+    border: var(--border-strong);
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.8;
+    transform-origin: 50% 100%;
+    transition:
+      opacity var(--dur-hover) var(--ease-out),
+      scale var(--dur-hover) var(--ease-out);
+  }
+
+  .companion .say::after {
+    content: "";
+    position: absolute;
+    left: calc(50% - var(--say-shift, 0px));
+    top: 100%;
+    width: 0.4rem;
+    height: 0.4rem;
+    translate: -50% 0;
+    background: var(--color-fg);
+  }
+
+  .companion .say.is-on {
+    opacity: 1;
+    scale: 1;
   }
 
   /* 着地の砂ぼこりと、自分で作る足場（棒）。文書座標に置く */

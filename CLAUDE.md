@@ -70,7 +70,7 @@ docs/decisions/       ADR
 - 動きは transform / opacity 中心、`prefers-reduced-motion` を尊重し、情報の順序と配置は変えない。
 - 動きの時間とイージングは `tokens.css` の `--dur-*` / `--ease-*` だけを使う。弾み（オーバーシュート）は使わない。
 - ロゴは `Logo`（正方形グリッドの字形）、眼鏡は `Glasses`。意味のない幾何学装飾・飾りの通し番号・装飾的な英字ラベルは置かない。
-- 相棒（ページを一緒に見て回るキャラクター）は `Companion`、振る舞いは `scripts/companion.ts`（ADR 0015）。ページの要素を足場にし、スクロールと遷移についてくる。見出しの静止版 `Buddy`（`PageHeader` の `buddy`）は現れる位置の目印で、JS なし・動きを減らす設定のときに見える。足場の線が擬似要素のときは `data-perch="bottom"` を付ける。`?buddy-debug` で測った足場を確認できる。
+- 相棒（ページを一緒に見て回るキャラクター）は `Companion`、振る舞いは `scripts/companion.ts`（ADR 0015）。ページの要素を足場にし、スクロールと遷移についてくる。見出しの静止版 `Buddy`（`PageHeader` の `buddy`）は現れる位置の目印で、JS なし・動きを減らす設定のときに見える。足場の線が擬似要素のときは `data-perch="bottom"` を付ける。台詞・持ち物・性格は `src/data/companion.ts`（掲載内容の事実は言わせない）。`?buddy-debug` で測った足場と状態を確認できる。振る舞いを変えたら `pnpm build` → `pnpm preview` のあと `node scripts/companion-stress.mjs`（`--widths` `--pages` `--quick` `--no-tour` `--tour-only`。メモリが少ないときは分けて実行）で、ついて来られなくなる場面がないかを確かめる。
 
 ## コマンド
 
