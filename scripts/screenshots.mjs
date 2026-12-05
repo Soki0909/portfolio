@@ -14,6 +14,7 @@ import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
+import { samplePages } from "./pages.mjs";
 
 const { values } = parseArgs({
   options: {
@@ -24,20 +25,9 @@ const { values } = parseArgs({
   },
 });
 
-// `?open` を付けると、閉じた details を開いてから撮る
-const DEFAULT_PAGES = [
-  "/",
-  "/home",
-  "/works",
-  "/works/recooplay",
-  "/works/screact",
-  "/activities",
-  "/activities/hackit-2026",
-  "/about",
-  "/articles",
-  "/history",
-  "/no-such-page",
-];
+// `?open` を付けると、閉じた details を開いてから撮る（--pages で指定するとき）
+// 代表のページ（一覧と、詳細ページの部品をひととおり通るもの。scripts/pages.mjs）
+const DEFAULT_PAGES = samplePages;
 
 const pages = values.pages ? values.pages.split(",") : DEFAULT_PAGES;
 const widths = values.widths.split(",").map(Number);

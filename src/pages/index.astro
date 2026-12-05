@@ -14,7 +14,7 @@ import { profile } from "../data/profile";
 import { legacyHashRedirects } from "../data/legacy-redirects";
 ---
 
-<BaseLayout bare>
+<BaseLayout bare page="entrance">
   <script is:inline slot="head" define:vars={{ map: legacyHashRedirects }}>
     // 旧サイトのハッシュ URL（/#works 等）はサーバーに届かないため、ここで転送する
     if (Object.hasOwn(map, location.hash)) location.replace(map[location.hash]);
@@ -33,10 +33,15 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
       <p class="kicker label-en" lang="en" aria-hidden="true">
         Portfolio
       </p>
-      <div class="logo-wrap" style="view-transition-name: kume-logo" data-logo-wrap>
+      <div
+        class="logo-wrap"
+        style="view-transition-name: kume-logo"
+        data-logo-wrap
+        data-spot="logo"
+      >
         <Logo class="logo" label="kume" />
       </div>
-      <a class="open" href="/home" data-entrance-link>
+      <a class="open" href="/home" data-entrance-link data-spot="open">
         <span class="cue" aria-hidden="true"></span>
         <span class="label" lang="en">
           Open

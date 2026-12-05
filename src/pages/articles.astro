@@ -21,7 +21,12 @@ const groups = [
 const platforms = socialLinks.filter((l) => l.label === "note" || l.label === "Mathlog");
 ---
 
-<BaseLayout title="Articles" description="久米 蒼輝の記事と発表。" current="articles">
+<BaseLayout
+  title="Articles"
+  description="久米 蒼輝の記事と発表。"
+  current="articles"
+  page="articles"
+>
   <div class="container">
     <PageHeader buddy="paper" title="Articles" subtitle="記事・発表">
       <SocialLinks links={platforms} />

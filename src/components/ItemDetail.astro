@@ -76,14 +76,14 @@ const slug = refOf(item).replace("/", "-");
   <div class:list={["hero", visual && "has-visual"]}>
     <div class="info">
       <header class="head">
-        <h1>{data.title}</h1>
+        <h1 data-spot="title">{data.title}</h1>
         <p class="lead">{data.summary}</p>
         <PeriodStamp period={data.period} form={form} />
       </header>
 
       {/* 成果や技術の行が長くても最初の画面で押せるよう、直接リンクは概要の直後に置く */}
       {actions.length > 0 && (
-        <ul class="actions" aria-label="作品を見る・使う">
+        <ul class="actions" aria-label="作品を見る・使う" data-spot="actions">
           {actions.map((l, i) => (
             <li>
               <ExternalLink href={l.url} class={i === 0 ? "button primary" : "button"}>
@@ -140,7 +140,7 @@ const slug = refOf(item).replace("/", "-");
 
   <div class="main">
     {hasBody && (
-      <div class="prose">
+      <div class="prose" data-spot="body">
         <Content />
       </div>
     )}

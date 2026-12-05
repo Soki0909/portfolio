@@ -7,11 +7,23 @@ interface Props {
   id?: string | undefined;
   title: string;
   links?: { label: string; href: string }[];
+  /**
+   * 相棒の場所のキー（data/companion.ts）。既定は id。区切り（section）全体がその場所になる。
+   * false で場所にしない
+   */
+  spot?: string | false;
 }
 const { id, title, links = [] } = Astro.props;
+const spot = Astro.props.spot === false ? undefined : (Astro.props.spot ?? id);
 ---
 
-<div class="section-heading" data-reveal data-perch="bottom">
+<div
+  class="section-heading"
+  data-reveal
+  data-perch="bottom"
+  data-spot={spot}
+  data-spot-scope={spot ? "section" : undefined}
+>
   <h2 id={id}>{title}</h2>
   {links.length > 0 && (
     <p class="links">
