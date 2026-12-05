@@ -5,7 +5,7 @@
  * ページ間遷移の方向と共有要素は、描画前に動く必要があるため BaseLayout のインラインスクリプトで扱う。
  */
 
-import { initBuddies } from "./buddy";
+import { initCompanion } from "./companion";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -188,4 +188,4 @@ initHeader();
 initReveal();
 initAssemble();
 initGlasses();
-initBuddies();
+initCompanion();

@@ -39,6 +39,11 @@
     if (ref && nameCover(ref, true)) e.viewTransition.types.add("detail");
   });
 
+  // 相棒（scripts/companion.ts）が、遷移が終わってから動き出すための合図
+  window.__pageReveal = new Promise((resolve) =>
+    addEventListener("pagereveal", (e) => resolve(e.viewTransition), { once: true }),
+  );
+
   // 新しいページ側。render-blocking（#page-end）のため、ここでは DOM がそろっている
   addEventListener("pagereveal", (e) => {
     if (!e.viewTransition) return;

@@ -11,7 +11,7 @@ interface Props {
 const { id, title, links = [] } = Astro.props;
 ---
 
-<div class="section-heading" data-reveal>
+<div class="section-heading" data-reveal data-perch="bottom">
   <h2 id={id}>{title}</h2>
   {links.length > 0 && (
     <p class="links">

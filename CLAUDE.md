@@ -48,7 +48,8 @@ src/
   layouts/            BaseLayout（head・ヘッダー・フッター）
   pages/              ルーティング（index=入口、home、works、activities、about、articles、history、404）
   scripts/            クライアント JS：site.ts（出現・ロゴと眼鏡の組み上がり・見出し）、entrance.ts（入口）、
-                      transitions.inline.js（ページ間遷移。head に直接埋め込む）、history.ts（History）
+                      transitions.inline.js（ページ間遷移。head に直接埋め込む）、history.ts（History）、
+                      companion.ts（相棒）
   styles/             tokens.css（デザイントークン）、global.css
 integrations/         ビルド後に dist/_redirects を生成
 scripts/verify-dist.mjs  公開物の安全検査
@@ -69,7 +70,7 @@ docs/decisions/       ADR
 - 動きは transform / opacity 中心、`prefers-reduced-motion` を尊重し、情報の順序と配置は変えない。
 - 動きの時間とイージングは `tokens.css` の `--dur-*` / `--ease-*` だけを使う。弾み（オーバーシュート）は使わない。
 - ロゴは `Logo`（正方形グリッドの字形）、眼鏡は `Glasses`。意味のない幾何学装飾・飾りの通し番号・装飾的な英字ラベルは置かない。
-- 見出しのキャラクターは `Buddy`（ロゴの部品で組む。`PageHeader` の `buddy` で持ち物を指定）、振る舞いは `scripts/buddy.ts`。
+- 相棒（ページを一緒に見て回るキャラクター）は `Companion`、振る舞いは `scripts/companion.ts`（ADR 0015）。ページの要素を足場にし、スクロールと遷移についてくる。見出しの静止版 `Buddy`（`PageHeader` の `buddy`）は現れる位置の目印で、JS なし・動きを減らす設定のときに見える。足場の線が擬似要素のときは `data-perch="bottom"` を付ける。`?buddy-debug` で測った足場を確認できる。
 
 ## コマンド
 
@@ -106,7 +107,7 @@ pnpm format         # 整形
 - 掲載内容と分類の見直し（#43、ADR 0010）：受賞名を主催者の表記に統一、「開発の歩み」と状態（現在）、関連の基準、4D@HOME Android の統合、授業での制作の分類、History の点のタップ表示。
 - 配信：https://portfolio.9me.workers.dev （認証なしで公開・noindex、main へのマージで自動デプロイ。ADR 0007・0008）。main に入れたものはすぐ公開されるので、公開してよい内容だけをマージする。
 - 本人確認の反映（#45）：THE HACK キックオフ 7/5、4DX@HOME は 2026年3月から保守・運用、Hack Day の賞名は「HackDay Audience Award」、CNN の演習と音響ミックスは掲載しない、Screact のリポジトリは非公開のため載せない。
-- ビジュアル・インタラクション（#19）：ブランチ `design/integrated-visual`。初版の評価を受けて第2版（#60）、第3版（#70）、第4版（#77）に作り直し、本人確認待ち（ADR 0011〜0014、`docs/design/worklog.md`）。本人の承認前に main へマージしない。
+- ビジュアル・インタラクション（#19）：ブランチ `design/integrated-visual`。初版の評価を受けて第2版（#60）、第3版（#70）、第4版（#77）、相棒（#78）と作り直し、本人確認待ち（ADR 0011〜0015、`docs/design/worklog.md`）。本人の承認前に main へマージしない。
 - 未着手：公開前の確認（#20）。
 
 ## 参照資料（Google Drive、非公開）

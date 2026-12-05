@@ -2,6 +2,8 @@
 import "../styles/global.css";
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import Companion from "../components/Companion.astro";
+import type { BuddyItem } from "../components/Buddy.astro";
 import { site, type NavKey } from "../data/site";
 import transitions from "../scripts/transitions.inline.js?raw";
 
@@ -17,6 +19,22 @@ interface Props {
 
 const { title, description = site.description, current, bare = false } = Astro.props;
 const fullTitle = title ? `${title} | ${site.shortName}` : site.name;
+
+// 相棒がこのページで持つ物（一覧と詳細で同じ）
+const path = Astro.url.pathname;
+const buddyItem: BuddyItem = path.startsWith("/works")
+  ? "box"
+  : path.startsWith("/activities")
+    ? "flag"
+    : path.startsWith("/about")
+      ? "glasses"
+      : path.startsWith("/articles")
+        ? "paper"
+        : path.startsWith("/history")
+          ? "clock"
+          : path.startsWith("/home")
+            ? "cup"
+            : "question";
 ---
 
 <!doctype html>
@@ -73,6 +91,7 @@ const fullTitle = title ? `${title} | ${site.shortName}` : site.name;
         );
       })();
     </script>
+    {!bare && <Companion item={buddyItem} />}
     <span id="page-end" hidden></span>
   </body>
 </html>

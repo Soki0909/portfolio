@@ -6,14 +6,12 @@ import { socialLinks } from "../data/profile";
 import SocialLinks from "./SocialLinks.astro";
 import { nav, site } from "../data/site";
 import Logo from "./Logo.astro";
-import Buddy from "./Buddy.astro";
 ---
 
 <footer class="site-footer">
   <div class="container inner">
     <a class="end-mark" href="/home" aria-label="Home へ">
       <Logo label="" data-assemble="11" />
-      <Buddy item="wave" class="end-buddy" delay={900} />
     </a>
     <nav aria-label="フッター" class="col col-pages">
       <ul>
@@ -65,14 +63,6 @@ import Buddy from "./Buddy.astro";
   .end-mark > :global(svg) {
     width: 100%;
     height: auto;
-  }
-
-  /* ロゴの e の上に立ち、手を振る（ページの終わりのあいさつ） */
-  .end-mark :global(.end-buddy) {
-    --buddy-w: 24%;
-    left: 89.2%;
-    bottom: 70.5%;
-    translate: -50% 0;
   }
 
   .col {

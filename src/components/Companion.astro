@@ -1,0 +1,121 @@
+---
+/**
+ * ページを一緒に見て回る相棒（装飾。aria-hidden）。振る舞いは scripts/companion.ts。
+ * - ページの文字・線・画像・図の部品などを足場にして、スクロールについてくる
+ * - ページを移るときは、相棒だけがその場に残り、新しいページの足場へ降りる
+ *   （前のページで位置を sessionStorage に残し、下のインラインスクリプトで最初の描画の前に置く）
+ * JS なし・動きを減らす設定では出さない（見出しの静止版が見える）。
+ */
+import Buddy, { type BuddyItem } from "./Buddy.astro";
+
+interface Props {
+  /** このページで持つ物 */
+  item: BuddyItem;
+}
+const { item } = Astro.props;
+---
+
+<Buddy item={item} companion class="companion" />
+<script is:inline data-item={item}>
+  // 前のページから来たとき：最初の描画の前に、前のページと同じ画面上の位置に置く
+  (() => {
+    const el = document.querySelector("[data-companion]");
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let s = null;
+    try {
+      s = JSON.parse(sessionStorage.getItem("kume-buddy") || "null");
+      sessionStorage.removeItem("kume-buddy");
+    } catch {}
+    if (!s || !(Date.now() - s.t < 8000)) return;
+    const w = el.offsetWidth;
+    el.dataset.arrive = "";
+    el.dataset.holding = s.item;
+    el.dataset.face = String(s.face);
+    el.style.position = "fixed";
+    el.style.translate = s.vx - w / 2 + "px " + (s.vy - w) + "px";
+    el.style.viewTransitionName = "buddy";
+  })();
+</script>
+
+<style is:global>
+  .buddy.companion {
+    --buddy-w: 2.75rem;
+    position: absolute;
+    left: 0;
+    top: 0;
+    /* ヘッダー（z-index: 20）の下をくぐる */
+    z-index: 15;
+    will-change: translate;
+  }
+
+  .companion:not([data-arrive]):not(.is-on) {
+    visibility: hidden;
+  }
+
+  .companion[data-face="-1"] svg {
+    scale: -1 1;
+  }
+
+  /* 体と持ち物の形だけを押せるようにする（周りは下の文字やリンクに通す） */
+  .companion.is-on .hop {
+    pointer-events: visiblePainted;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 歩く：脚を交互に上げる */
+  .companion.is-walking .leg {
+    animation: buddy-step var(--gait, 280ms) steps(1, end) infinite;
+  }
+
+  .companion.is-walking .leg-r {
+    animation-delay: calc(var(--gait, 280ms) / -2);
+  }
+
+  @keyframes buddy-step {
+    0% {
+      translate: 0 -1.4px;
+    }
+    50% {
+      translate: 0 0;
+    }
+  }
+
+  /* 相棒が動くときは、見出しの静止版を隠す（位置は相棒が現れる目印として使う） */
+  @media (prefers-reduced-motion: no-preference) {
+    .js [data-buddy] {
+      visibility: hidden;
+    }
+  }
+
+  /* 着地の砂ぼこりと、自分で作る足場（棒）。文書座標に置く */
+  .buddy-dust,
+  .buddy-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 15;
+    background: var(--color-fg);
+    pointer-events: none;
+  }
+
+  .buddy-bar {
+    transform-origin: center;
+  }
+
+  html:not(.js) .companion {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .companion {
+      display: none;
+    }
+  }
+
+  @media print {
+    .companion {
+      display: none;
+    }
+  }
+</style>

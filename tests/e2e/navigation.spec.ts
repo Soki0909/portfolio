@@ -35,22 +35,65 @@ test("入口：反転した状態で開くと、白に戻してから Home へ",
   await expect(page).toHaveURL(/\/home$/);
 });
 
-test("見出しのキャラクターは装飾で、押すと反応し、リンクの中でも移動しない", async ({ page }) => {
-  await page.goto("/works");
-  const buddy = page.locator(".page-header [data-buddy]");
-  await expect(buddy).toHaveAttribute("aria-hidden", "true");
-  await expect(buddy).toHaveClass(/is-in/);
-  // フッターのロゴ（Home へのリンク）の上のキャラクター
-  const foot = page.locator(".site-footer [data-buddy]");
-  await foot.scrollIntoViewIfNeeded();
-  await expect(foot).toHaveClass(/is-in/);
-  // 顔を出し終わってから押す（出る前は線の下に隠れていて押せない）
-  await expect
-    .poll(() => foot.locator("[data-buddy-hop]").evaluate((g) => getComputedStyle(g).translate))
-    .toMatch(/^(none|0px( 0px)?)$/);
-  await foot.locator(".body").click();
-  await page.waitForTimeout(300);
-  await expect(page).toHaveURL(/\/works$/);
+test.describe("相棒", () => {
+  /** 相棒の足もとの、画面上の位置 */
+  const feet = (page: import("@playwright/test").Page) =>
+    page.locator("[data-companion]").evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.bottom };
+    });
+
+  test("見出しの目印から現れ、装飾として扱われる", async ({ page }) => {
+    await page.goto("/works");
+    const c = page.locator("[data-companion]");
+    await expect(c).toHaveAttribute("aria-hidden", "true");
+    await expect(c).toHaveClass(/is-on/);
+    await expect(c).toHaveAttribute("data-holding", "box");
+    // 見出しの最後の文字の上（静止版の目印）に立つ
+    const mark = await page.locator(".page-header [data-buddy]").boundingBox();
+    await expect
+      .poll(async () => Math.abs((await feet(page)).y - (mark!.y + mark!.height)))
+      .toBeLessThan(3);
+  });
+
+  test("スクロールすると画面の中へついてくる", async ({ page }) => {
+    await page.goto("/about");
+    await expect(page.locator("[data-companion]")).toHaveClass(/is-on/);
+    await page.evaluate(() => scrollTo(0, 1800));
+    const vh = page.viewportSize()!.height;
+    await expect.poll(async () => (await feet(page)).y, { timeout: 8000 }).toBeGreaterThan(120);
+    expect((await feet(page)).y).toBeLessThan(vh);
+  });
+
+  test("押すと反応し、リンクの中にいても移動しない", async ({ page }) => {
+    await page.goto("/works");
+    const c = page.locator("[data-companion]");
+    await expect(c).toHaveClass(/is-on/);
+    await page.waitForTimeout(1200);
+    await c.locator(".body").click({ force: true });
+    await page.waitForTimeout(300);
+    await expect(page).toHaveURL(/\/works$/);
+  });
+
+  test("ページを移ると一緒に来て、そのページの物に持ち替える", async ({ page }) => {
+    await page.goto("/works");
+    await expect(page.locator("[data-companion]")).toHaveClass(/is-on/);
+    await page.waitForTimeout(1200);
+    await page.locator(".site-header").getByRole("link", { name: "History" }).click();
+    await expect(page).toHaveURL(/\/history$/);
+    const c = page.locator("[data-companion]");
+    await expect(c).toHaveClass(/is-on/);
+    await expect(c).toHaveAttribute("data-holding", "clock", { timeout: 6000 });
+  });
+
+  test("動きを減らす設定では出さず、見出しの静止版を見せる", async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    await page.goto(new URL("/works", test.info().project.use.baseURL).href);
+    await expect(page.locator("[data-companion]")).toBeHidden();
+    await expect(page.locator(".page-header [data-buddy]")).toBeVisible();
+    await ctx.close();
+  });
 });
 
 test("入口：JS なしでもボタンで Home へ", async ({ browser }) => {
