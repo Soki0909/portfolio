@@ -1,10 +1,206 @@
 import { expect, test } from "@playwright/test";
 
-test("入口：クリックで Home へ", async ({ page }) => {
+test("入口：Open のボタンを押すと Home へ", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "ポートフォリオを見る" }).click();
+  await page.getByRole("link", { name: /Open/ }).click();
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("久米 蒼輝");
+});
+
+test("入口：ボタン以外を押しても遷移せず、円が広がって白黒が反転し、部品が飛び出す", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const vp = page.viewportSize()!;
+  const ink = page.locator("[data-ink]");
+  await page.mouse.click(vp.width * 0.15, vp.height * 0.85);
+  await expect(page.locator("[data-fx] svg").first()).toBeAttached();
+  await expect(page.locator(".wave")).toHaveCount(1);
+  // 円が広がり切ると反転した状態になり、円の層は消える
+  await expect(ink).toHaveClass(/is-on/, { timeout: 3000 });
+  await expect(page.locator(".wave")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("[data-fx] svg")).toHaveCount(0, { timeout: 4000 });
+  // もう一度押すと白に戻る
+  await page.mouse.click(vp.width * 0.85, vp.height * 0.15);
+  await expect(ink).not.toHaveClass(/is-on/, { timeout: 3000 });
+});
+
+test("入口：反転した状態で開くと、白に戻してから Home へ", async ({ page }) => {
+  await page.goto("/");
+  const vp = page.viewportSize()!;
+  await page.mouse.click(vp.width * 0.15, vp.height * 0.85);
+  await expect(page.locator("[data-ink]")).toHaveClass(/is-on/, { timeout: 3000 });
+  await page.getByRole("link", { name: /Open/ }).click();
+  await expect(page).toHaveURL(/\/home$/);
+});
+
+test.describe("相棒", () => {
+  /** 相棒の足もとの、画面上の位置 */
+  const feet = (page: import("@playwright/test").Page) =>
+    page.locator("[data-companion]").evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.bottom };
+    });
+
+  test("見出しの目印から現れ、装飾として扱われる", async ({ page }) => {
+    // 現れた瞬間の足もとを記録する（そのあとすぐ、画面の中ほどへ動き出すことがある）
+    await page.addInitScript(() => {
+      new MutationObserver((_, ob) => {
+        const el = document.querySelector("[data-companion]");
+        if (!el?.classList.contains("is-on")) return;
+        (window as unknown as { __spawn: number }).__spawn = el.getBoundingClientRect().bottom;
+        ob.disconnect();
+      }).observe(document, { attributes: true, subtree: true, attributeFilter: ["class"] });
+    });
+    await page.goto("/works");
+    const c = page.locator("[data-companion]");
+    await expect(c).toHaveAttribute("aria-hidden", "true");
+    await expect(c).toHaveClass(/is-on/);
+    await expect(c).toHaveAttribute("data-holding", "box");
+    // 見出しの最後の文字の上（静止版の目印）に現れる
+    const mark = (await page.locator(".page-header [data-buddy]").boundingBox())!;
+    const spawn = await page.evaluate(() => (window as unknown as { __spawn: number }).__spawn);
+    expect(Math.abs(spawn - (mark.y + mark.height))).toBeLessThan(3);
+  });
+
+  test("スクロールすると画面の中へついてくる", async ({ page }) => {
+    await page.goto("/about");
+    await expect(page.locator("[data-companion]")).toHaveClass(/is-on/);
+    await page.evaluate(() => scrollTo(0, 1800));
+    const vh = page.viewportSize()!.height;
+    await expect.poll(async () => (await feet(page)).y, { timeout: 8000 }).toBeGreaterThan(120);
+    expect((await feet(page)).y).toBeLessThan(vh);
+  });
+
+  test("押すと反応し、リンクの中にいても移動しない", async ({ page }) => {
+    await page.goto("/works");
+    const c = page.locator("[data-companion]");
+    await expect(c).toHaveClass(/is-on/);
+    await page.waitForTimeout(1200);
+    await c.locator(".body").click({ force: true });
+    await page.waitForTimeout(300);
+    await expect(page).toHaveURL(/\/works$/);
+  });
+
+  test("ページを移ると一緒に来て、そのページの物に持ち替える", async ({ page }) => {
+    await page.goto("/works");
+    await expect(page.locator("[data-companion]")).toHaveClass(/is-on/);
+    await page.waitForTimeout(1200);
+    await page.locator(".site-header").getByRole("link", { name: "History" }).click();
+    await expect(page).toHaveURL(/\/history$/);
+    const c = page.locator("[data-companion]");
+    await expect(c).toHaveClass(/is-on/);
+    await expect(c).toHaveAttribute("data-holding", "clock", { timeout: 6000 });
+  });
+
+  test("着くと一言いい、Home では区切りごとに持ち替える", async ({ page }) => {
+    await page.goto("/home");
+    const c = page.locator("[data-companion]");
+    await expect(c).toHaveClass(/is-on/);
+    await expect(c.locator("[data-say]")).toHaveClass(/is-on/, { timeout: 4000 });
+    await expect(c.locator("[data-say]")).not.toBeEmpty();
+    // 代表作品の区切りへ：箱に持ち替える
+    await page.locator("#featured").evaluate((h) => {
+      const sec = h.closest("section")!;
+      scrollTo(0, sec.getBoundingClientRect().top + scrollY - innerHeight * 0.25);
+    });
+    await expect(c).toHaveAttribute("data-holding", "box", { timeout: 8000 });
+  });
+
+  test("掴んで運べ、放すと落ちて目指す点へ戻る。リンクは押されない", async ({ page }) => {
+    await page.goto("/works?buddy-debug");
+    const c = page.locator("[data-companion]");
+    await expect(c).toHaveClass(/is-on/);
+    const state = () =>
+      page.evaluate(() =>
+        (window as unknown as { __buddy: { state(): Record<string, unknown> } }).__buddy.state(),
+      );
+    await expect.poll(async () => (await state()).comfortable, { timeout: 8000 }).toBe(true);
+    const b = (await c.locator(".body").boundingBox())!;
+    const vp = page.viewportSize()!;
+    await page.mouse.move(b.x + b.width / 2, b.y + 3);
+    await page.mouse.down();
+    await page.mouse.move(vp.width * 0.7, vp.height * 0.3, { steps: 10 });
+    await expect(c).toHaveClass(/is-held/);
+    await page.mouse.up();
+    await expect(c).not.toHaveClass(/is-held/);
+    await expect(page).toHaveURL(/\/works\?buddy-debug$/);
+    // 落ちたあと、目指す点に立って落ち着く
+    await expect
+      .poll(
+        async () => {
+          const s = await state();
+          return s.mode === "stand" && !s.running && s.anchored && s.restFree;
+        },
+        { timeout: 8000 },
+      )
+      .toBe(true);
+  });
+
+  test("入口にもいて、押して反転しても見える", async ({ page }) => {
+    await page.goto("/");
+    const c = page.locator("[data-companion]");
+    await expect(c).toHaveClass(/is-on/, { timeout: 4000 });
+    await expect(c).toBeInViewport();
+    const vp = page.viewportSize()!;
+    await page.mouse.click(vp.width * 0.15, vp.height * 0.85);
+    await expect(page.locator("[data-ink]")).toHaveClass(/is-on/, { timeout: 3000 });
+    // 反転した画面でも見えるよう、差の合成で描く
+    await expect(c).toHaveCSS("mix-blend-mode", "difference");
+  });
+
+  test("喋っている途中でページを移っても、一言が途切れない", async ({ page }) => {
+    await page.goto("/works");
+    const say = page.locator("[data-companion] [data-say]");
+    await expect(say).toHaveClass(/is-on/, { timeout: 5000 });
+    const text = await say.getAttribute("data-text");
+    await page.locator(".site-header").getByRole("link", { name: "History" }).click();
+    await expect(page).toHaveURL(/\/history$/);
+    // 新しいページでも同じ一言が出ていて、最後まで出し切る
+    await expect(say).toHaveClass(/is-on/);
+    await expect(say).toHaveAttribute("data-text", text!);
+    await expect(say).toHaveText(text!, { timeout: 4000 });
+  });
+
+  test("ページの下の切り替えで経路探索を表示でき、次のページでも続く", async ({ page }) => {
+    await page.goto("/works");
+    const toggle = page.locator("[data-viz-toggle]");
+    await toggle.scrollIntoViewIfNeeded();
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("canvas.buddy-viz")).toHaveCount(1);
+    const hud = page.locator(".buddy-viz-hud");
+    await expect(hud).toBeVisible();
+    await expect(hud).toContainText("経路");
+    // 閲覧者ごとに覚える
+    await page.goto("/about");
+    await expect(page.locator("canvas.buddy-viz")).toHaveCount(1);
+    // 閉じると消え、切り替えも戻る
+    await hud.getByRole("button", { name: "経路探索の表示を閉じる" }).click();
+    await expect(page.locator("canvas.buddy-viz")).toHaveCount(0);
+    await expect(page.locator("[data-viz-toggle]")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("動きを減らす設定では出さず、見出しの静止版を見せる", async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    await page.goto(new URL("/works", test.info().project.use.baseURL).href);
+    await expect(page.locator("[data-companion]")).toBeHidden();
+    await expect(page.locator(".page-header [data-buddy]")).toBeVisible();
+    await ctx.close();
+  });
+});
+
+test("入口：JS なしでもボタンで Home へ", async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  await page.goto(new URL("/", test.info().project.use.baseURL).href);
+  await page.getByRole("link", { name: /Open/ }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await ctx.close();
 });
 
 test("入口：Enter キーで Home へ", async ({ page }) => {
@@ -41,7 +237,7 @@ test("Home → 作品詳細 → 戻る", async ({ page }) => {
   await expect(page).toHaveURL(/\/home$/);
 });
 
-test("作品一覧 → 詳細 → 関連する活動 → パンくずで一覧へ", async ({ page }) => {
+test("作品一覧 → 詳細 → 関連する活動 → 戻る導線で一覧へ", async ({ page }) => {
   await page.goto("/works");
   await page.getByRole("link", { name: "横川AI（劇中システム）" }).click();
   await expect(page).toHaveURL(/\/works\/yokogawa-ai$/);
@@ -50,7 +246,7 @@ test("作品一覧 → 詳細 → 関連する活動 → パンくずで一覧�
     .getByRole("link", { name: "7号館からの脱出" })
     .click();
   await expect(page).toHaveURL(/\/activities\/escape-from-building-7$/);
-  await page.getByRole("navigation", { name: "パンくずリスト" }).getByRole("link").click();
+  await page.getByRole("navigation", { name: "一覧へ戻る" }).getByRole("link").click();
   await expect(page).toHaveURL(/\/activities$/);
   await page.goBack();
   await page.goBack();
@@ -84,4 +280,30 @@ test("外部リンクは新しいタブで開く", async ({ page }) => {
   const link = page.getByRole("link", { name: /GitHub: jphacks\/kz_2613/ });
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", /noopener/);
+});
+
+test("タッチで押して戻っても、行の背景やリンクの反応が残らない", async ({ page }) => {
+  test.skip(!test.info().project.use.hasTouch, "タッチ端末だけの確認");
+  await page.goto("/works");
+  const row = page.locator(".card.row").first();
+  await row.scrollIntoViewIfNeeded();
+  const box = await row.boundingBox();
+  if (!box) throw new Error("行が見つからない");
+  await page.touchscreen.tap(box.x + 8, box.y + 8);
+  await page.waitForURL(/\/works\/.+/);
+  await page.goBack();
+  await page.waitForURL(/\/works$/);
+  await page.waitForTimeout(800);
+  const state = await page
+    .locator(".card.row")
+    .first()
+    .evaluate((el) => ({
+      hover: matchMedia("(hover: hover)").matches,
+      background: getComputedStyle(el, "::before").transform,
+      underline: getComputedStyle(el.querySelector(".title-text")!).backgroundSize,
+    }));
+  expect(state.hover).toBe(false);
+  expect(state.background).not.toBe("none");
+  expect(state.background).not.toBe("matrix(1, 0, 0, 1, 0, 0)");
+  expect(state.underline.startsWith("0")).toBe(true);
 });

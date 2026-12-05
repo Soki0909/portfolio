@@ -14,23 +14,26 @@ test.describe("Home", () => {
     await expect(page).toHaveURL(/\/works\/screact$/);
   });
 
-  test("代表作品のカードに担当と直接リンクがあり、カードのリンクと別に動く", async ({ page }) => {
+  test("代表作品のカードは概要と時期だけを示し、担当・外部リンクは詳細に任せる", async ({
+    page,
+  }) => {
     await page.goto("/home");
     const featured = page.getByRole("region", { name: "代表作品" });
     const card = featured.locator('article[data-ref="works/recooplay"]');
-    await expect(card.getByText("担当")).toBeVisible();
-    const video = card.getByRole("link", { name: /紹介動画/ });
-    await expect(video).toHaveAttribute("target", "_blank");
-    // 直接リンクはカード全体のリンクに覆われず、押せる（外部サイトへは実際に移動しない）
-    await video.click({ trial: true });
-    const onTop = await video.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("a") === el;
-    });
-    expect(onTop).toBe(true);
+    await expect(card).toContainText("2026年10月〜・チーム開発");
+    await expect(card.getByText("担当")).toHaveCount(0);
+    await expect(card.locator("a[target=_blank]")).toHaveCount(0);
     // カードの本文を押すと詳細へ（本文の上はカード全体を覆うリンクなので、座標でクリックする）
     await card.locator(".summary").click({ force: true });
     await expect(page).toHaveURL(/\/works\/recooplay$/);
+  });
+
+  test("外部サービスはアイコンのリンクで、名前は読み上げで分かる", async ({ page }) => {
+    await page.goto("/home");
+    const github = page.locator(".hero").getByRole("link", { name: /GitHub/ });
+    await expect(github).toHaveAttribute("target", "_blank");
+    await expect(github.locator("svg")).toBeVisible();
+    await expect(page.locator(".hero")).not.toContainText("大学院");
   });
 
   test("記事と発表を並べる", async ({ page }) => {
@@ -41,14 +44,13 @@ test.describe("Home", () => {
 });
 
 test.describe("Works", () => {
-  test("各作品に開発形態、チーム開発には担当が出る", async ({ page }) => {
+  test("各作品に時期と開発形態の札があり、担当は一覧に出さない", async ({ page }) => {
     await page.goto("/works");
     const omoi = page.locator('article[data-ref="works/omoi"]');
-    await expect(omoi).toContainText("チーム開発");
-    await expect(omoi).toContainText("PM、AI処理の実装");
+    await expect(omoi.locator(".stamp")).toContainText("2026年8〜9月・チーム開発");
+    await expect(omoi).not.toContainText("PM、AI処理の実装");
     const pdf = page.locator('article[data-ref="works/pdf-to-markdown"]');
-    await expect(pdf).toContainText("個人開発");
-    await expect(pdf.getByText("担当")).toHaveCount(0);
+    await expect(pdf.locator(".stamp")).toContainText("個人開発");
   });
 });
 
@@ -58,7 +60,7 @@ test.describe("詳細", () => {
     const primary = page.locator(".actions .button.primary");
     await expect(primary).toHaveText(/紹介動画/);
     await expect(primary).toBeInViewport();
-    await expect(page.locator("dl.facts")).toContainText("審査委員特別賞");
+    await expect(page.getByRole("region", { name: "成果" })).toContainText("審査委員特別賞");
     await expect(page.locator("dl.facts")).toContainText("発案、全体設計");
   });
 
@@ -69,12 +71,13 @@ test.describe("詳細", () => {
     await expect(page.getByRole("heading", { name: "開発の歩み" })).toHaveCount(0);
   });
 
-  test("状態（現在）と分類を冒頭に示す", async ({ page }) => {
+  test("状態（現在）を冒頭に示し、作品名や分類を繰り返さない", async ({ page }) => {
     await page.goto("/works/4dx-home");
     await expect(page.locator("dl.facts")).toContainText("保守・運用中");
-    await expect(page.locator(".kind")).toHaveText("作品｜代表作品");
-    await page.goto("/works/piano-app");
-    await expect(page.locator(".kind")).toHaveText("作品｜授業での制作");
+    const main = page.locator("main");
+    await expect(main.getByText("4DX@HOME", { exact: true })).toHaveCount(1);
+    await expect(main.getByText("作品｜代表作品")).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "一覧へ戻る" })).toContainText("Works");
   });
 
   test("関連がない作品からはほかの作品へ進める", async ({ page }) => {

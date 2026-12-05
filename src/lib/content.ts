@@ -183,7 +183,6 @@ export async function getHistory(today: Date = new Date()): Promise<HistoryData>
   }));
   return buildHistory(periods, await Promise.all(events.map(toEventInput)), {
     today: toIsoDay(today),
-    chartStartYear: 2023,
   });
 }
 
@@ -193,13 +192,6 @@ export async function getTargetMap(): Promise<Map<string, { title: string; href:
   return new Map(
     [...items].map(([ref, item]) => [ref, { title: item.data.title, href: hrefOf(item) }]),
   );
-}
-
-/** 画像枠を出す作品・活動（代表作品・チーム開発・Home に出す活動） */
-export function hasVisual(item: Item): boolean {
-  if (item.collection === "works")
-    return item.data.group === "featured" || item.data.group === "team";
-  return item.data.homeOrder !== undefined;
 }
 
 export type ItemLink = Item["data"]["links"][number];

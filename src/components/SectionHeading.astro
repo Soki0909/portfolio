@@ -1,5 +1,8 @@
 ---
-/** セクションの見出し（h2）と、一覧などへの導線 */
+/**
+ * セクションの見出し（h2）と、一覧などへの導線。
+ * 画面に入ると下の線が左から引かれる。
+ */
 interface Props {
   id?: string | undefined;
   title: string;
@@ -8,14 +11,17 @@ interface Props {
 const { id, title, links = [] } = Astro.props;
 ---
 
-<div class="section-heading">
+<div class="section-heading" data-reveal data-perch="bottom">
   <h2 id={id}>{title}</h2>
   {links.length > 0 && (
     <p class="links">
       {links.map((l) => (
         <a href={l.href}>
           {l.label}
-          <span aria-hidden="true"> →</span>
+          <span class="arrow" aria-hidden="true">
+            {" "}
+            →
+          </span>
         </a>
       ))}
     </p>
@@ -24,6 +30,7 @@ const { id, title, links = [] } = Astro.props;
 
 <style>
   .section-heading {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -31,12 +38,22 @@ const { id, title, links = [] } = Astro.props;
     gap: var(--space-2) var(--space-4);
     padding-bottom: var(--space-3);
     margin-bottom: var(--space-5);
-    border-bottom: var(--border-strong);
+  }
+
+  /* 下の線。画面に入ると左から引かれる */
+  .section-heading::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--line);
+    background: var(--color-line-strong);
+    transform-origin: left;
+    transition: transform var(--dur-scene) var(--ease-out) 120ms;
   }
 
   h2 {
     font-size: var(--text-xl);
-    scroll-margin-top: var(--space-5);
+    scroll-margin-top: calc(var(--u) * 10);
   }
 
   .links {
@@ -44,5 +61,22 @@ const { id, title, links = [] } = Astro.props;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-4);
     font-size: var(--text-sm);
+  }
+
+  .arrow {
+    display: inline-block;
+    transition: translate var(--dur-state) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .links a:hover .arrow {
+      translate: 0.2em 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .section-heading:not(:global(.is-in))::after {
+      transform: scaleX(0);
+    }
   }
 </style>

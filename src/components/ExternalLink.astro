@@ -9,7 +9,7 @@ const { href, class: className } = Astro.props;
 
 <a href={href} class:list={["external", className]} target="_blank" rel="noopener noreferrer">
   <slot />
-  <span class="mark" aria-hidden="true">
+  <span class="mark arrow" aria-hidden="true">
     ↗
   </span>
   <span class="visually-hidden">（新しいタブで開く）</span>

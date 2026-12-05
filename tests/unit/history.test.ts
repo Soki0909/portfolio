@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
-import { buildHistory, type EventInput, type PeriodInput } from "../../src/lib/history";
+import {
+  buildHistory,
+  groupOfLane,
+  type EventInput,
+  type PeriodInput,
+} from "../../src/lib/history";
 
 const periods: PeriodInput[] = [
   {
@@ -45,58 +50,52 @@ const events: EventInput[] = [
   },
 ];
 
-const data = buildHistory(periods, events, { today: "2026-12-03", chartStartYear: 2023 });
+const data = buildHistory(periods, events, { today: "2026-12-03" });
+const block = (y: number) => data.blocks.find((b) => b.year === y)!;
 
-test("年表は新しい順で、年の一覧を持つ", () => {
-  expect(data.entries.map((e) => e.key)).toEqual([
-    "event:e2",
-    "event:e1",
-    "period:works/a",
-    "period:activities/b",
-  ]);
-  expect(data.years).toEqual([2027, 2026, 2022]);
+test("年は新しい順。期間がまたぐ年（出来事のない年）も章になる", () => {
+  expect(data.years).toEqual([2027, 2026, 2024, 2023, 2022]);
+  expect(data.blocks.map((b) => b.year)).toEqual(data.years);
 });
 
-test("継続中の期間は今日まで、軸より前の開始は切る", () => {
-  const a = data.chart.bars.find((b) => b.ref === "works/a")!;
-  const b = data.chart.bars.find((b) => b.ref === "activities/b")!;
+test("継続中の棒は今日の位置まで伸び、今日の年だけ「今」の位置を持つ", () => {
+  const a = block(2026).bars.find((b) => b.ref === "works/a")!;
+  expect(a.from).toBe(7);
+  expect(a.to).toBeCloseTo(11 + 3 / 31, 5);
   expect(a.ongoing).toBe(true);
-  expect(a.left + a.width).toBeCloseTo(data.chart.todayLeft);
-  expect(b.clippedStart).toBe(true);
-  expect(b.left).toBe(0);
+  expect(a.toAfter).toBe(false);
+  expect(block(2026).now).toBeCloseTo(11 + 3 / 31, 5);
+  expect(block(2023).now).toBeUndefined();
 });
 
-test("軸は予定の年まで含む", () => {
-  expect(data.chart.endYear).toBe(2027);
-  for (const m of data.chart.marks) {
-    expect(m.left).toBeGreaterThanOrEqual(0);
-    expect(m.left).toBeLessThanOrEqual(1);
-  }
-});
-
-test("表示範囲：全期間・前年から・今年。位置は軸の起点からの月数", () => {
-  const { ranges, span, today, ticks } = data.chart;
-  expect(ranges.map((r) => r.key)).toEqual(["all", "2025-", "2026"]);
-  // 軸は 2023 年 1 月から 2027 年末まで
-  expect(span).toBe(5 * 12);
-  expect(ranges[2]).toMatchObject({ start: 36, end: 48 });
-  expect(today).toBeGreaterThan(46);
-  expect(ticks.filter((t) => t.month === 1).map((t) => t.year)).toEqual([
-    2023, 2024, 2025, 2026, 2027,
+test("年をまたぐ棒は、前の年から・次の年へ続くことを持つ", () => {
+  const b23 = block(2023).bars.find((b) => b.ref === "activities/b")!;
+  expect([b23.from, b23.to, b23.fromBefore, b23.toAfter]).toEqual([0, 12, true, true]);
+  const b22 = block(2022).bars[0]!;
+  expect([b22.fromBefore, b22.toAfter, b22.approximate, b22.group]).toEqual([
+    false,
+    true,
+    true,
+    "act",
   ]);
-  const a = data.chart.bars.find((b) => b.ref === "works/a")!;
-  expect(a.s).toBe(3 * 12 + 7);
-  expect(a.e).toBeCloseTo(today);
+  const b24 = block(2024).bars[0]!;
+  expect([b24.to, b24.toAfter]).toEqual([12, false]);
 });
 
-test("保守・運用に移った位置を棒の中の割合で持つ", () => {
-  const withMaintenance = buildHistory(
-    [{ ...periods[0]!, start: "2026-01", maintenanceFrom: "2026-07" }],
-    [],
-    { today: "2026-12-31", chartStartYear: 2023 },
-  );
-  const bar = withMaintenance.chart.bars[0]!;
-  // 2026年1月〜12月末の12か月のうち、7月の始まり（6か月目）で切り替わる
-  expect(bar.maintenanceSplit).toBeCloseTo(0.5);
-  expect(data.chart.bars.every((b) => b.maintenanceSplit === undefined)).toBe(true);
+test("その年の出来事は、関係する棒の上の印になる（受賞はトロフィー）", () => {
+  const a = block(2026).bars.find((b) => b.ref === "works/a")!;
+  expect(a.marks).toEqual([{ id: "e1", title: "受賞", at: expect.any(Number), award: true }]);
+  expect(a.marks[0]!.at).toBeGreaterThan(7);
+  expect(a.marks[0]!.at).toBeLessThan(8);
+});
+
+test("出来事の一覧は年ごとに新しい順で、分類は 3 つにまとめる", () => {
+  expect(block(2026).events.map((e) => [e.key, e.group, e.award])).toEqual([
+    ["event:e1", "award", true],
+  ]);
+  expect(block(2027).events[0]).toMatchObject({ planned: true, group: "act" });
+  expect(block(2027).bars).toEqual([]);
+  expect(
+    ["dev", "output", "org", "other", "career", "award"].map((l) => groupOfLane(l as never)),
+  ).toEqual(["work", "work", "act", "act", "act", "award"]);
 });

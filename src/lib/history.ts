@@ -1,9 +1,13 @@
 /**
  * History の表示データを作る純粋関数。
  * 期間は作品・活動の period から、出来事は events から作り、同じレコードを二重に管理しない。
+ *
+ * 表示は「年ごとの章」。各年に 12 か月の目盛りを引き、その年に取り組んでいた作品・活動を横棒で、
+ * その作品・活動の出来事（受賞など）を棒の上の印で示す。出来事の一覧は棒の下に新しい順で並べる。
+ * 分類は 3 つだけ（作品・活動・受賞）。凡例を読まなくても分かるよう、棒は「作品」「活動」の見出しの下に分ける。
  */
 import type { LaneKey } from "../data/lanes";
-import { compareDates, formatRange, toMonthPosition, yearOf } from "./dates";
+import { formatRange, toMonthPosition, yearOf } from "./dates";
 
 export interface PeriodInput {
   ref: string;
@@ -33,96 +37,78 @@ export interface EventInput {
   targetTitle: string;
 }
 
-export interface TimelineEntry {
-  kind: "period" | "event";
-  key: string;
-  year: number;
-  /** 並び替え用 */
-  sortKey: number;
-  dateText: string;
-  title: string;
-  lane: LaneKey;
-  href: string;
-  ref?: string | undefined;
-  targetTitle?: string | undefined;
-  planned: boolean;
-  ongoing: boolean;
+/** 表示の分類。作品（制作・発信）／活動（企画運営・その他・経歴）／受賞（受賞・発表） */
+export type Group = "work" | "act" | "award";
+export const GROUPS: { key: Group; label: string }[] = [
+  { key: "work", label: "作品" },
+  { key: "act", label: "活動" },
+  { key: "award", label: "受賞・発表" },
+];
+
+export function groupOfLane(lane: LaneKey): Group {
+  if (lane === "award") return "award";
+  if (lane === "dev" || lane === "output") return "work";
+  return "act";
 }
 
-export interface ChartBar {
-  key: string;
+/** 棒の上の印（その年にあった、その作品・活動の出来事） */
+export interface BarMark {
+  id: string;
+  title: string;
+  /** 年の中の位置（0〜12、月単位） */
+  at: number;
+  award: boolean;
+}
+
+export interface YearBar {
   ref: string;
   title: string;
   href: string;
-  lane: LaneKey;
+  group: "work" | "act";
+  /** 原稿の期間の表記 */
   label: string;
-  /** 軸全体に対する割合（0〜1） */
-  left: number;
-  width: number;
-  /** 軸の起点からの月数（表示範囲を切り替えるときの位置計算に使う） */
-  s: number;
-  e: number;
-  approximate: boolean;
+  /** 年の中の位置（0〜12、月単位） */
+  from: number;
+  to: number;
+  /** 前の年から続いている */
+  fromBefore: boolean;
+  /** 次の年へ続く（継続中で今年が今日の年なら false、ongoing が true） */
+  toAfter: boolean;
+  /** 継続中で、この年の棒の右端が今日 */
   ongoing: boolean;
-  clippedStart: boolean;
-  /** 保守・運用に移った位置（棒の左端からの割合 0〜1）。なければ undefined */
-  maintenanceSplit?: number | undefined;
+  approximate: boolean;
+  marks: BarMark[];
 }
 
-export interface ChartMark {
+export interface YearEvent {
   key: string;
-  ref?: string | undefined;
   title: string;
   href: string;
-  lane: LaneKey;
-  dateText: string;
-  left: number;
-  width: number;
-  /** 軸の起点からの月数 */
-  s: number;
-  e: number;
+  ref?: string | undefined;
+  targetTitle: string;
+  group: Group;
+  award: boolean;
   planned: boolean;
+  dateText: string;
 }
 
-/** チャートの表示範囲（軸の起点からの月数） */
-export interface ChartRange {
-  key: string;
-  label: string;
-  start: number;
-  end: number;
-}
-
-/** 目盛り（軸の起点からの月数）。month が 1 なら年の区切り */
-export interface ChartTick {
-  pos: number;
+export interface YearBlock {
   year: number;
-  month: number;
+  bars: YearBar[];
+  events: YearEvent[];
+  /** 今日の年なら、年の中の今日の位置 */
+  now?: number | undefined;
 }
 
 export interface HistoryData {
+  /** 新しい順 */
   years: number[];
-  entries: TimelineEntry[];
-  chart: {
-    startYear: number;
-    endYear: number;
-    bars: ChartBar[];
-    marks: ChartMark[];
-    todayLeft: number;
-    /** 軸全体の月数 */
-    span: number;
-    /** 軸の起点からの「今日」の位置（月数） */
-    today: number;
-    ticks: ChartTick[];
-    /** 表示範囲の候補。最初が全期間 */
-    ranges: ChartRange[];
-  };
+  blocks: YearBlock[];
 }
 
 export interface BuildOptions {
   /** 継続中の期間の右端に使う日（"YYYY-MM-DD"） */
   today: string;
-  /** チャートの左端の年。これより前に始まる期間は左端で切る */
-  chartStartYear: number;
 }
 
 export function buildHistory(
@@ -130,160 +116,86 @@ export function buildHistory(
   events: EventInput[],
   opts: BuildOptions,
 ): HistoryData {
-  const entries: TimelineEntry[] = [
-    ...periods.map((p): TimelineEntry => ({
-      kind: "period",
-      key: `period:${p.ref}`,
-      year: yearOf(p.start),
-      sortKey: toMonthPosition(p.start, "start"),
-      dateText: p.label,
-      title: p.title,
-      lane: p.lane,
-      href: p.href,
-      ref: p.ref,
-      planned: false,
-      ongoing: p.end === null,
-    })),
-    ...events.map((e): TimelineEntry => ({
-      kind: "event",
-      key: `event:${e.id}`,
-      year: yearOf(e.start),
-      sortKey: toMonthPosition(e.start, "start"),
-      dateText: e.dateLabel ?? formatRange(e.start, e.end),
-      title: e.title,
-      lane: e.lane,
-      href: e.href,
-      ref: e.ref,
-      targetTitle: e.targetTitle,
-      planned: e.planned,
-      ongoing: false,
-    })),
-  ];
-  // 新しい順。同じ時期なら出来事を先、期間（開始）を後に
-  entries.sort(
-    (a, b) =>
-      b.sortKey - a.sortKey ||
-      (a.kind === b.kind ? 0 : a.kind === "event" ? -1 : 1) ||
-      a.title.localeCompare(b.title, "ja"),
-  );
-
-  const years = [...new Set(entries.map((e) => e.year))].sort((a, b) => b - a);
-
-  const latest = Math.max(
-    ...entries.map((e) => e.year),
-    ...periods.filter((p) => p.end).map((p) => yearOf(p.end!)),
-    yearOf(opts.today),
-  );
-  const axisStart = opts.chartStartYear * 12;
-  const axisEnd = (latest + 1) * 12;
-  const span = axisEnd - axisStart;
-  const ratio = (pos: number) => Math.min(1, Math.max(0, (pos - axisStart) / span));
-  /** 軸の起点からの月数（軸の範囲に収める） */
-  const rel = (pos: number) => Math.min(span, Math.max(0, pos - axisStart));
   const todayPos = toMonthPosition(opts.today, "end");
+  const todayYear = yearOf(opts.today);
 
-  const bars: ChartBar[] = [...periods]
-    .sort((a, b) => compareDates(a.start, b.start))
-    .map((p) => {
-      const startPos = toMonthPosition(p.start, "start");
-      const endPos = p.end === null ? todayPos : toMonthPosition(p.end, "end");
-      const left = ratio(startPos);
-      const maintenancePos = p.maintenanceFrom
-        ? toMonthPosition(p.maintenanceFrom, "start")
-        : undefined;
-      const maintenanceSplit =
-        maintenancePos !== undefined && endPos > startPos
-          ? Math.min(1, Math.max(0, (maintenancePos - startPos) / (endPos - startPos)))
-          : undefined;
-      return {
-        key: `period:${p.ref}`,
-        ref: p.ref,
-        title: p.title,
-        href: p.href,
-        lane: p.lane,
-        label: p.label,
-        left,
-        width: Math.max(ratio(endPos) - left, 0),
-        s: rel(startPos),
-        e: rel(endPos),
-        approximate: p.approximate,
-        ongoing: p.end === null,
-        clippedStart: startPos < axisStart,
-        maintenanceSplit,
-      };
-    });
+  const spans = periods.map((p) => ({
+    p,
+    s: toMonthPosition(p.start, "start"),
+    e:
+      p.end === null
+        ? Math.max(todayPos, toMonthPosition(p.start, "end"))
+        : toMonthPosition(p.end, "end"),
+  }));
 
-  const marks: ChartMark[] = [...events]
-    .sort((a, b) => compareDates(a.start, b.start))
-    .map((e) => {
-      const startPos = toMonthPosition(e.start, "start");
-      const endPos = e.end ? toMonthPosition(e.end, "end") : startPos;
-      const left = ratio(startPos);
-      const right = ratio(endPos);
-      return {
-        s: rel(startPos),
-        e: rel(endPos),
-        key: `event:${e.id}`,
-        ref: e.ref,
-        title: e.title,
-        href: e.href,
-        lane: e.lane,
-        dateText: e.dateLabel ?? formatRange(e.start, e.end),
-        left,
-        width: Math.max(right - left, 0),
-        planned: e.planned,
-      };
-    });
+  const yearSet = new Set<number>(events.map((e) => yearOf(e.start)));
+  for (const { s, e } of spans)
+    for (let y = Math.floor(s / 12); y <= Math.floor((e - 1e-9) / 12); y++) yearSet.add(y);
+  const years = [...yearSet].sort((a, b) => b - a);
 
-  return {
-    years,
-    entries,
-    chart: {
-      startYear: opts.chartStartYear,
-      endYear: latest,
+  const blocks = years.map((year): YearBlock => {
+    const y0 = year * 12;
+    const y1 = y0 + 12;
+    const clamp = (v: number) => Math.min(12, Math.max(0, v - y0));
+
+    const bars = spans
+      .filter(({ s, e }) => s < y1 && e > y0)
+      .map(({ p, s, e }): YearBar => {
+        const ongoing = p.end === null && e > y0 && e <= y1 && year === todayYear;
+        return {
+          ref: p.ref,
+          title: p.title,
+          href: p.href,
+          group: p.ref.startsWith("works/") ? "work" : "act",
+          label: p.label,
+          from: clamp(s),
+          to: clamp(e),
+          fromBefore: s < y0,
+          toAfter: e > y1,
+          ongoing,
+          approximate: p.approximate,
+          marks: events
+            .filter((ev) => ev.ref === p.ref && yearOf(ev.start) === year && !ev.planned)
+            .map((ev) => ({
+              id: ev.id,
+              title: ev.title,
+              // 月までの日付は月の中央、日付まであればその日
+              at: clamp(
+                (toMonthPosition(ev.start, "start") + toMonthPosition(ev.start, "end")) / 2,
+              ),
+              award: ev.lane === "award",
+            })),
+        };
+      })
+      // 始まりの早い順（階段状に並ぶ）。同じなら長い方を上に
+      .sort((a, b) => a.from - b.from || b.to - a.to || a.title.localeCompare(b.title, "ja"));
+
+    const yearEvents = events
+      .filter((ev) => yearOf(ev.start) === year)
+      .sort(
+        (a, b) =>
+          toMonthPosition(b.start, "start") - toMonthPosition(a.start, "start") ||
+          a.title.localeCompare(b.title, "ja"),
+      )
+      .map((ev): YearEvent => ({
+        key: `event:${ev.id}`,
+        title: ev.title,
+        href: ev.href,
+        ref: ev.ref,
+        targetTitle: ev.targetTitle,
+        group: groupOfLane(ev.lane),
+        award: ev.lane === "award",
+        planned: ev.planned,
+        dateText: ev.dateLabel ?? formatRange(ev.start, ev.end),
+      }));
+
+    return {
+      year,
       bars,
-      marks,
-      todayLeft: ratio(todayPos),
-      span,
-      today: rel(todayPos),
-      ticks: buildTicks(opts.chartStartYear, latest),
-      ranges: buildRanges(axisStart, axisEnd, yearOf(opts.today)),
-    },
-  };
-}
-
-/** 年の区切りと各月の目盛り */
-function buildTicks(startYear: number, endYear: number): ChartTick[] {
-  const ticks: ChartTick[] = [];
-  for (let y = startYear; y <= endYear; y++) {
-    for (let m = 1; m <= 12; m++)
-      ticks.push({ pos: (y - startYear) * 12 + (m - 1), year: y, month: m });
-  }
-  return ticks;
-}
-
-/**
- * 表示範囲の候補：全期間、前年から、今年。
- * 活動が直近に集中するため、月単位で重なりを読めるようにする。
- */
-function buildRanges(axisStart: number, axisEnd: number, thisYear: number): ChartRange[] {
-  const at = (year: number) => Math.max(0, year * 12 - axisStart);
-  const ranges: ChartRange[] = [
-    { key: "all", label: "全期間", start: 0, end: axisEnd - axisStart },
-  ];
-  if (at(thisYear - 1) > 0) {
-    ranges.push({
-      key: `${thisYear - 1}-`,
-      label: `${thisYear - 1}年〜`,
-      start: at(thisYear - 1),
-      end: axisEnd - axisStart,
-    });
-  }
-  ranges.push({
-    key: String(thisYear),
-    label: `${thisYear}年`,
-    start: at(thisYear),
-    end: at(thisYear + 1),
+      events: yearEvents,
+      now: year === todayYear ? clamp(todayPos) : undefined,
+    };
   });
-  return ranges;
+
+  return { years, blocks };
 }

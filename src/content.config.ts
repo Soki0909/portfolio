@@ -102,6 +102,10 @@ const events = defineCollection({
     award: z.string().optional(),
     /** Home 冒頭の「主な実績」に出す順（1〜3程度。省略時は出さない） */
     highlight: z.number().int().positive().optional(),
+    /** 主な実績で、大会名と賞を分けて組むときの大会名（title の前半と同じ文言） */
+    contest: z.string().optional(),
+    /** 同じく賞の名前（title の後半と同じ文言） */
+    prize: z.string().optional(),
     planned: z.boolean().default(false),
   }),
 });

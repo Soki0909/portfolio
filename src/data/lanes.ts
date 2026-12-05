@@ -1,6 +1,6 @@
 /**
  * History の分類（レーン）。表示順もこの順。
- * キーは URL のクエリ（/history?lane=dev,award）にも使う。
+ * 出来事の原稿上の分類。History の表示では 3 つ（作品・活動・受賞・発表）にまとめる（lib/history.ts）。
  */
 export const LANES = [
   { key: "dev", label: "制作" },

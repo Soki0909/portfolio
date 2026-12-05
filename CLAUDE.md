@@ -47,7 +47,9 @@ src/
   components/         共通部品（PageHeader / SectionHeading / ItemCard / ItemDetail など）
   layouts/            BaseLayout（head・ヘッダー・フッター）
   pages/              ルーティング（index=入口、home、works、activities、about、articles、history、404）
-  scripts/history.ts  History の絞り込み・強調（唯一のクライアント JS。入口の Enter 操作は index.astro 内）
+  scripts/            クライアント JS：site.ts（出現・ロゴと眼鏡の組み上がり・見出し）、entrance.ts（入口）、
+                      transitions.inline.js（ページ間遷移。head に直接埋め込む）、history.ts（History）、
+                      companion.ts（相棒）、companion-viz.ts（相棒の経路探索の可視化）
   styles/             tokens.css（デザイントークン）、global.css
 integrations/         ビルド後に dist/_redirects を生成
 scripts/verify-dist.mjs  公開物の安全検査
@@ -60,10 +62,15 @@ docs/decisions/       ADR
 
 - 色・文字・余白は `src/styles/tokens.css` を差し替える。
 - 見出しの遊び心は `PageHeader` / `SectionHeading` に集約して加える（全ページの h1/h2 がここを通る）。キャラクター等は装飾として `aria-hidden` のインライン SVG + CSS。
-- 入口の演出は `src/pages/index.astro` の枠内に加える。ワンタップ / Enter で `/home` へ進む挙動と、直接アクセスで入口を強制しないことは維持する。
-- 作品カードの反応は `ItemCard`、History の表現は `history.astro` と `scripts/history.ts`。
-- 画像は `Placeholder` を実画像に置き換える（`site.showImagePlaceholders` で枠を一括非表示）。
+- 入口の演出は `src/pages/index.astro` と `scripts/entrance.ts` に加える。中央の Open（JS なしでも押せるリンク）と Enter で `/home` へ進み、ほかの場所を押すと円が広がって白黒が反転し、部品が飛び出す（遷移しない）。直接アクセスで入口を強制しないことは維持する。ロゴがヘッダーへ移る動きは View Transitions の `entrance` 型と共有名 `kume-logo`（`global.css`、`transitions.inline.js`）。
+- 作品カードの反応は `ItemCard`。ホバーの表現は `@media (hover: hover)` の中に書き、タッチでは押した跡を残さない。
+- History は年ごとの章（12 か月の目盛りに作品・活動の棒、棒の上の印、出来事の一覧）。組み立ては `src/lib/history.ts`、表示は `history.astro`、絞り込み（ポップアップ、`?show=&from=&to=`）は `scripts/history.ts`。
+- 時期と開発形態の札は `PeriodStamp`、受賞のトロフィーは `Trophy`（部品で組む）、外部サービスのアイコンは `SocialLinks`（`data/brand-icons.ts`）。
+- 作品・活動の画像は `src/assets/items/<ref>/NN.webp` に置き、`src/data/media.json` に代替テキストと出典を書く（`ItemCover`・`ItemDetail` が読む）。画像のない作品は一覧で作品名の組版、詳細では画像を出さない。
 - 動きは transform / opacity 中心、`prefers-reduced-motion` を尊重し、情報の順序と配置は変えない。
+- 動きの時間とイージングは `tokens.css` の `--dur-*` / `--ease-*` だけを使う。弾み（オーバーシュート）は使わない。
+- ロゴは `Logo`（正方形グリッドの字形）、眼鏡は `Glasses`。意味のない幾何学装飾・飾りの通し番号・装飾的な英字ラベルは置かない。
+- 相棒（ページを一緒に見て回るキャラクター）は `Companion`、振る舞いは `scripts/companion.ts`（ADR 0015）。ページの要素を足場にし、スクロールと遷移についてくる。立ち止まるのは目指す点（空いた区間の端）だけで、移動は放物線の跳躍と跳び板。掴んで運べ、場所ごとに置いてある持ち物を拾う。入口にもいる。見出しの静止版 `Buddy`（`PageHeader` の `buddy`）は現れる位置の目印で、JS なし・動きを減らす設定のときに見える。足場の線が擬似要素のときは `data-perch="bottom"` を付ける。台詞（気さくな案内役の常体。その場所の見方・使い方の補足と、押したときの場所の説明）・持ち物・性格は `src/data/companion.ts`（掲載内容の事実は言わせない）。`?buddy-debug` で測った足場と状態を確認できる。フッターの切り替えで、見に来た人も経路探索の可視化（`scripts/companion-viz.ts`）を見られる。振る舞いを変えたら `pnpm build` → `pnpm preview` のあと `node scripts/companion-stress.mjs`（`--widths` `--pages` `--quick` `--no-tour` `--tour-only`。メモリが少ないときは分けて実行）で、ついて来られなくなる場面がないかを確かめる。
 
 ## コマンド
 
@@ -100,7 +107,9 @@ pnpm format         # 整形
 - 掲載内容と分類の見直し（#43、ADR 0010）：受賞名を主催者の表記に統一、「開発の歩み」と状態（現在）、関連の基準、4D@HOME Android の統合、授業での制作の分類、History の点のタップ表示。
 - 配信：https://portfolio.9me.workers.dev （認証なしで公開・noindex、main へのマージで自動デプロイ。ADR 0007・0008）。main に入れたものはすぐ公開されるので、公開してよい内容だけをマージする。
 - 本人確認の反映（#45）：THE HACK キックオフ 7/5、4DX@HOME は 2026年3月から保守・運用、Hack Day の賞名は「HackDay Audience Award」、CNN の演習と音響ミックスは掲載しない、Screact のリポジトリは非公開のため載せない。
-- 未着手：ビジュアル・インタラクション（#19）、公開前の確認（#20）。
+- ビジュアル・インタラクション（#19）：初版の評価を受けて第2版（#60）、第3版（#70）、第4版（#77）、相棒（#78〜#80）と作り直し、本人の実機確認を経て main へマージ（2026-12-05、PR #59。ADR 0011〜0015、`docs/design/worklog.md`）。
+- 作品・活動の画像は、本人が監査して差し替える予定。
+- 未着手：公開前の確認（#20）。
 
 ## 参照資料（Google Drive、非公開）
 

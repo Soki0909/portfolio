@@ -10,20 +10,21 @@ import {
   getEventsFor,
   getItems,
   getSiblings,
-  groupLabel,
-  hasVisual,
   kindLabel,
   refOf,
   sortLinks,
   type Item,
 } from "../lib/content";
-import Breadcrumbs from "./Breadcrumbs.astro";
 import EventList from "./EventList.astro";
 import ExternalLink from "./ExternalLink.astro";
 import FactList from "./FactList.astro";
 import ItemCard from "./ItemCard.astro";
-import Placeholder from "./Placeholder.astro";
+import ItemCover from "./ItemCover.astro";
+import { mediaOf } from "../lib/media";
+import { Picture } from "astro:assets";
 import SectionHeading from "./SectionHeading.astro";
+import PeriodStamp from "./PeriodStamp.astro";
+import Trophy from "./Trophy.astro";
 
 interface Props {
   item: Item;
@@ -48,23 +49,36 @@ const achievements = (data.achievements ?? "").split("／").filter(Boolean);
 const links = sortLinks(data.links);
 const actions = links.filter((l) => l.kind !== "info");
 const infos = links.filter((l) => l.kind === "info");
-const visual = hasVisual(item);
+const media = mediaOf(refOf(item));
+/** 詳細では実画像があるときだけ画像を出す（組版のカバーは見出しと同じ内容になるため） */
+const visual = media !== undefined;
+const gallery = media?.images.slice(1) ?? [];
 const form = formOf(item);
+/** 受賞のある作品・活動は、成果をトロフィーの印で並べる */
+const awarded = events.some((e) => e.data.lane === "award");
 /** 個人での制作で役割が形態と同じなら、重ねて出さない */
 const role = data.role === form ? undefined : data.role;
+/** 一覧のカードから移るときの共有要素の名前（scripts/transitions.inline.js と対応） */
+const slug = refOf(item).replace("/", "-");
 ---
 
 <article class="detail container">
-  <Breadcrumbs items={[{ label: listLabel, href: listHref }, { label: data.title }]} />
+  {/* 現在地はヘッダーのナビが示すので、ここは一覧へ戻る導線だけにする（分類名・作品名を繰り返さない） */}
+  <nav class="back" aria-label="一覧へ戻る">
+    <a href={listHref}>
+      <span class="arrow" aria-hidden="true">
+        ←
+      </span>
+      <span lang="en">{listLabel}</span>
+    </a>
+  </nav>
 
   <div class:list={["hero", visual && "has-visual"]}>
     <div class="info">
       <header class="head">
-        <p class="kind">
-          {kindLabel(item)}｜{groupLabel(item)}
-        </p>
         <h1>{data.title}</h1>
         <p class="lead">{data.summary}</p>
+        <PeriodStamp period={data.period} form={form} />
       </header>
 
       {/* 成果や技術の行が長くても最初の画面で押せるよう、直接リンクは概要の直後に置く */}
@@ -80,12 +94,23 @@ const role = data.role === form ? undefined : data.role;
         </ul>
       )}
 
+      {achievements.length > 0 && (
+        <section class="results" aria-label="成果">
+          <h2 class="results-label">成果</h2>
+          <ul class:list={["results-list", { "is-award": awarded }]}>
+            {achievements.map((a, i) => (
+              <li>
+                {awarded && <Trophy class="mini" seed={i + 4} />}
+                <span>{a}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <FactList
         facts={[
-          { label: "成果", value: achievements },
           { label: isWork ? "担当" : "役割", value: role },
-          { label: "開発形態", value: form },
-          { label: "期間", value: data.period.label },
           { label: "現在", value: data.status },
           { label: "使用技術", value: data.tech, tags: true },
         ]}
@@ -102,7 +127,15 @@ const role = data.role === form ? undefined : data.role;
       )}
     </div>
 
-    {visual && <Placeholder class="visual" ratio="4 / 3" />}
+    {visual && (
+      <div
+        class="visual"
+        style={`view-transition-name: cover-${slug}; view-transition-class: cover`}
+        data-detail-cover
+      >
+        <ItemCover item={item} size="hero" eager />
+      </div>
+    )}
   </div>
 
   <div class="main">
@@ -129,6 +162,38 @@ const role = data.role === form ? undefined : data.role;
         </ul>
       </section>
     )}
+
+    {media && gallery.length > 0 && (
+      <section aria-labelledby="gallery">
+        <SectionHeading id="gallery" title="画像" />
+        <ul class="gallery">
+          {gallery.map((g) => (
+            <li class:list={[g.src.width < g.src.height && "is-portrait"]}>
+              <figure>
+                <a href={g.src.src} class="gallery-link">
+                  <Picture
+                    src={g.src}
+                    alt={g.alt}
+                    widths={[480, 800, 1200]
+                      .filter((w) => w <= g.src.width)
+                      .concat(g.src.width < 480 ? [g.src.width] : [])}
+                    sizes="(min-width: 48rem) 22rem, 100vw"
+                    formats={["avif"]}
+                    fallbackFormat="webp"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </a>
+                <figcaption>{g.alt}</figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+        <p class="credit">画像の出典：{media.source}</p>
+      </section>
+    )}
+
+    {media && gallery.length === 0 && <p class="credit">画像の出典：{media.source}</p>}
 
     {showTimeline && (
       <section aria-labelledby="timeline">
@@ -179,7 +244,9 @@ const role = data.role === form ? undefined : data.role;
 
   <p class="back">
     <a href={listHref}>
-      <span aria-hidden="true">← </span>
+      <span class="arrow" aria-hidden="true">
+        ←{" "}
+      </span>
       {isWork ? "作品一覧" : "活動一覧"}へ
     </a>
     {!showTimeline && <a href={historyHref}>History で前後を見る</a>}
@@ -187,6 +254,56 @@ const role = data.role === form ? undefined : data.role;
 </article>
 
 <style>
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-5) var(--column-gap);
+    padding: 0;
+    list-style: none;
+  }
+
+  .gallery figure {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .gallery-link {
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: var(--color-surface);
+  }
+
+  .gallery-link :global(picture),
+  .gallery-link :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale var(--dur-turn) var(--ease-out);
+  }
+
+  .is-portrait .gallery-link :global(img) {
+    object-fit: contain;
+  }
+
+  @media (hover: hover) {
+    .gallery-link:hover :global(img) {
+      scale: 1.03;
+    }
+  }
+
+  .gallery figcaption,
+  .credit {
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+  }
+
+  .credit {
+    margin-top: var(--space-3);
+  }
+
   .hero {
     display: grid;
     gap: var(--space-6);
@@ -219,9 +336,59 @@ const role = data.role === form ? undefined : data.role;
     gap: var(--space-3);
   }
 
-  .kind {
-    font-size: var(--text-sm);
-    color: var(--color-muted);
+  /* 一覧へ戻る導線。ヘッダーのナビと同じ書体で小さく */
+  .back {
+    padding-top: var(--space-5);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+  }
+
+  .back a {
+    display: inline-flex;
+    gap: 0.5em;
+    padding-block: var(--space-1);
+  }
+
+  /* 成果：トロフィーの印と太字で、ほかの項目より先に目に入るようにする */
+  .results {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .results-label {
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+    letter-spacing: 0.08em;
+  }
+
+  .results-list {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-weight: var(--weight-bold);
+    line-height: 1.6;
+  }
+
+  .results-list li {
+    padding-left: var(--space-3);
+    border-left: var(--line-bold) solid var(--color-fg);
+  }
+
+  .results-list.is-award li {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr;
+    gap: var(--space-3);
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .results-list :global(.mini) {
+    width: 1.5rem;
+    height: 1.5rem;
   }
 
   h1 {
@@ -256,8 +423,10 @@ const role = data.role === form ? undefined : data.role;
     font-size: var(--text-sm);
   }
 
-  .actions :global(.button:hover) {
-    background: var(--color-surface);
+  @media (hover: hover) {
+    .actions :global(.button:hover) {
+      background: var(--color-surface);
+    }
   }
 
   .actions :global(.button.primary) {

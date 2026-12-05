@@ -1,0 +1,138 @@
+---
+/**
+ * 作品・活動のカバー。
+ * - 画像があればその 1 枚目。一覧（カード・行）では白黒にし、ポインター・フォーカスで色が戻る。
+ *   ホバーできない端末と詳細ページでは最初から色付き
+ * - 画像がなければ、作品名の頭文字と区分・年の組版で作る（意味のない図形は置かない）
+ */
+import { Picture } from "astro:assets";
+import { refOf, type Item } from "../lib/content";
+import { mediaOf } from "../lib/media";
+
+interface Props {
+  item: Item;
+  /** card：一覧のカード、row：一覧の行の小さな画像、hero：詳細の冒頭 */
+  size?: "card" | "row" | "hero";
+  class?: string;
+  /** 最初の画面に出るなら true（遅延読み込みしない） */
+  eager?: boolean;
+}
+const { item, size = "card", class: className, eager = false } = Astro.props;
+const media = mediaOf(refOf(item));
+const image = media?.images[0];
+const portrait = image ? image.src.width < image.src.height : false;
+const candidates =
+  size === "row" ? [160, 320] : size === "hero" ? [640, 960, 1280, 1600] : [400, 640, 960];
+const fit = image ? candidates.filter((w) => w <= image.src.width) : [];
+const widths = image ? (fit.length > 0 ? fit : [image.src.width]) : [];
+const sizes =
+  size === "row"
+    ? "10rem"
+    : size === "hero"
+      ? "(min-width: 64rem) 36rem, 100vw"
+      : "(min-width: 48rem) 24rem, 100vw";
+/** 画像がないときは作品名そのものを大きく組む（括弧書きの読み・補足は省く） */
+const name = item.data.title.replace(/[（(].*$/, "").trim();
+---
+
+<figure
+  class:list={[
+    "item-cover",
+    size,
+    className,
+    image ? "has-image" : "is-type",
+    portrait && "is-portrait",
+  ]}
+  data-cover
+>
+  {image ? (
+    <Picture
+      src={image.src}
+      alt={size === "hero" ? image.alt : ""}
+      widths={widths}
+      sizes={sizes}
+      formats={["avif"]}
+      fallbackFormat="webp"
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+    />
+  ) : (
+    <div class="type" aria-hidden="true">
+      <span class="initial">{name}</span>
+    </div>
+  )}
+</figure>
+
+<style>
+  .item-cover {
+    position: relative;
+    margin: 0;
+    overflow: hidden;
+    background: var(--color-surface);
+    aspect-ratio: 3 / 2;
+  }
+
+  .row {
+    aspect-ratio: 4 / 3;
+  }
+
+  .item-cover :global(picture),
+  .item-cover :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .item-cover :global(img) {
+    object-fit: cover;
+    transition:
+      filter var(--dur-state) var(--ease-out),
+      scale var(--dur-turn) var(--ease-out);
+  }
+
+  /* 縦長の画面（スマートフォンの画面など）は切らずに収める */
+  .is-portrait :global(img) {
+    object-fit: contain;
+  }
+
+  /* 一覧では白黒。ポインター・フォーカスで色が戻り、わずかに寄る */
+  @media (hover: hover) {
+    :global(.card) .item-cover:not(.hero) :global(img) {
+      filter: grayscale(1) contrast(1.06);
+    }
+
+    :global(.card:hover) .item-cover :global(img),
+    :global(.card:focus-within) .item-cover :global(img) {
+      filter: none;
+      scale: 1.03;
+    }
+  }
+
+  /* 画像がないときの組版 */
+  .type {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    padding: 6%;
+    color: var(--color-fg);
+  }
+
+  .initial {
+    align-self: end;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 11cqi, 6rem);
+    font-weight: var(--weight-bold);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    word-break: auto-phrase;
+    text-wrap: balance;
+  }
+
+  .item-cover.is-type {
+    container-type: inline-size;
+  }
+
+  .row .initial {
+    font-size: 2.5rem;
+  }
+</style>

@@ -1,0 +1,187 @@
+---
+/**
+ * 時期と開発形態の札。文章ではなく、年・月の数字と形態の印で示す。
+ * 読み上げには原稿の表記（period.label・form）をそのまま渡す。
+ */
+interface Props {
+  period: {
+    label: string;
+    start: string;
+    end: string | null;
+    approximate?: boolean | undefined;
+  };
+  form?: string | undefined;
+  class?: string;
+}
+const { period, form, class: className } = Astro.props;
+
+const pad = (s: string) => s.padStart(2, "0");
+const [sy, sm, sd] = period.start.split("-");
+const [ey, em, ed] = (period.end ?? "").split("-");
+const ongoing = period.end === null;
+
+let year = sy!;
+let from: string;
+let to: string | undefined;
+if (period.approximate && sm) {
+  // 学期などの目安の時期は、原稿の言い方を残す（例：2025年度前期 → 小さく「2025」、大きく「前期」。
+  // 年度前期は同じ暦年に収まる。読み上げは原稿の表記のまま）
+  const m = period.label.match(/^(\d{4})年度(.+?)〜?$/);
+  if (m) year = m[1]!;
+  from = m ? m[2]! : period.label;
+  to = ongoing ? "NOW" : undefined;
+} else if (!sm) {
+  // 年だけ
+  from = sy!;
+  year = "";
+  to = ongoing ? "NOW" : ey && ey !== sy ? ey : undefined;
+} else {
+  from = sd && ed && sy === ey && sm === em ? `${pad(sm)}.${pad(sd)}` : pad(sm);
+  if (ongoing) to = "NOW";
+  else if (ey !== sy) to = `${ey}.${pad(em ?? "12")}`;
+  else if (sd && ed && sm === em) to = sd === ed ? undefined : pad(ed);
+  else if (em && em !== sm) to = pad(em);
+}
+
+/** 開発形態の印（人数の見立て：1 マス＝1 人、重ねは共同） */
+const FORMS: { match: RegExp; en: string; kind: "solo" | "team" | "co" | "class" }[] = [
+  { match: /チーム/, en: "Team", kind: "team" },
+  { match: /共同/, en: "Collab", kind: "co" },
+  { match: /授業/, en: "Class", kind: "class" },
+  { match: /個人/, en: "Solo", kind: "solo" },
+];
+const f = form ? FORMS.find((x) => x.match.test(form)) : undefined;
+---
+
+<p class:list={["stamp", className]}>
+  <span class="visually-hidden">{[period.label, form].filter(Boolean).join("・")}</span>
+  <span class="when" aria-hidden="true">
+    {year && <span class="year">{year}</span>}
+    <span class="range">
+      <span>{from}</span>
+      {to && (
+        <>
+          <span class="to">→</span>
+          <span class:list={{ now: to === "NOW" }}>{to}</span>
+        </>
+      )}
+    </span>
+  </span>
+  {f && (
+    <span class="form" aria-hidden="true" title={form}>
+      <svg viewBox="0 0 14 8" class={`glyph ${f.kind}`}>
+        {f.kind === "solo" && <rect x="0" y="1" width="6" height="6" />}
+        {f.kind === "team" && (
+          <>
+            <rect x="0" y="1" width="6" height="6" />
+            <rect x="8" y="1" width="6" height="6" />
+          </>
+        )}
+        {f.kind === "co" && (
+          <>
+            <rect x="0" y="1" width="6" height="6" />
+            <rect
+              x="4"
+              y="1"
+              width="6"
+              height="6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.2"
+            />
+          </>
+        )}
+        {f.kind === "class" && (
+          <>
+            <rect x="0" y="1" width="6" height="6" />
+            <path d="M8 1h6v1.4H8zM8 3.3h6v1.4H8zM8 5.6h6V7H8z" />
+          </>
+        )}
+      </svg>
+      <span lang="en">{f.en}</span>
+    </span>
+  )}
+</p>
+
+<style>
+  .stamp {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-2) var(--space-4);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .when {
+    display: grid;
+    gap: 0.3em;
+  }
+
+  .year {
+    font-size: var(--text-2xs);
+    letter-spacing: 0.08em;
+    color: var(--color-muted);
+  }
+
+  .range {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4em;
+    font-size: var(--text-base);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .to {
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+
+  /* 継続中：今も動いていることを、点の明滅で示す */
+  .now {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    font-size: 0.72em;
+    letter-spacing: 0.1em;
+  }
+
+  .now::before {
+    content: "";
+    width: 0.55em;
+    height: 0.55em;
+    background: currentColor;
+    border-radius: 50%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .now::before {
+      animation: now-pulse calc(var(--dur-scene) * 2) var(--ease-out) infinite;
+    }
+  }
+
+  @keyframes now-pulse {
+    50% {
+      opacity: 0.25;
+    }
+  }
+
+  .form {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.35em 0.6em;
+    border: var(--border);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .glyph {
+    width: 1.1em;
+    height: auto;
+    fill: currentColor;
+  }
+</style>

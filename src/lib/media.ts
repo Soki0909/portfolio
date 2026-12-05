@@ -1,0 +1,40 @@
+/**
+ * 作品・活動の画像。src/data/media.json（参照 ID → 画像と出典）と src/assets/items/ の画像を結び付ける。
+ * 画像は本人またはチームの公開リポジトリ・紹介動画・サイトから集めたもの（人物の顔・個人情報が写るものは除く）。
+ * 1 枚目をカバーにする。
+ */
+import type { ImageMetadata } from "astro";
+import data from "../data/media.json";
+
+const files = import.meta.glob<{ default: ImageMetadata }>("../assets/items/*/*.webp", {
+  eager: true,
+});
+
+export interface MediaImage {
+  src: ImageMetadata;
+  alt: string;
+}
+
+export interface Media {
+  /** 出典（リポジトリ名やサイト） */
+  source: string;
+  images: MediaImage[];
+}
+
+type Entry = { source: string; images: { file: string; alt: string }[] };
+const entries = data as Record<string, Entry>;
+
+export const mediaRefs = Object.keys(entries);
+
+export function mediaOf(ref: string): Media | undefined {
+  const e = entries[ref];
+  if (!e) return undefined;
+  return {
+    source: e.source,
+    images: e.images.map((i) => {
+      const m = files[`../assets/items/${i.file}`];
+      if (!m) throw new Error(`画像が見つかりません: ${i.file}`);
+      return { src: m.default, alt: i.alt };
+    }),
+  };
+}

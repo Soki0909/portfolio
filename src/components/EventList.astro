@@ -2,6 +2,7 @@
 /** 日付付きの出来事リスト（Home の最近の出来事、詳細ページの経緯） */
 import { formatRange } from "../lib/dates";
 import type { EventEntry } from "../lib/content";
+import Trophy from "./Trophy.astro";
 
 interface Props {
   events: EventEntry[];
@@ -17,7 +18,8 @@ const { events, targets } = Astro.props;
     return (
       <li>
         <span class="date">{e.data.dateLabel ?? formatRange(e.data.start, e.data.end)}</span>
-        <span class="title">
+        <span class:list={["title", { "is-award": e.data.lane === "award" }]}>
+          {e.data.lane === "award" && <Trophy class="mini" />}
           {e.data.title}
           {target && (
             <>
@@ -45,6 +47,19 @@ const { events, targets } = Astro.props;
     gap: var(--space-4);
     padding-block: var(--space-3);
     border-bottom: var(--border);
+  }
+
+  /* 受賞は小さなトロフィーと太字で、ほかの出来事と区別する */
+  .title.is-award {
+    font-weight: var(--weight-bold);
+  }
+
+  .title :global(.mini) {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-right: 0.4em;
+    vertical-align: -0.12em;
   }
 
   .date {

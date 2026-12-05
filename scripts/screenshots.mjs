@@ -24,7 +24,7 @@ const { values } = parseArgs({
   },
 });
 
-// `?open` を付けると、閉じた details（スマホの期間チャートなど）を開いてから撮る
+// `?open` を付けると、閉じた details を開いてから撮る
 const DEFAULT_PAGES = [
   "/",
   "/home",
@@ -36,7 +36,6 @@ const DEFAULT_PAGES = [
   "/about",
   "/articles",
   "/history",
-  "/history?range=2026&open",
   "/no-such-page",
 ];
 
@@ -85,6 +84,25 @@ for (const width of widths) {
         document.querySelectorAll("details").forEach((d) => (d.open = true)),
       );
     await page.evaluate(() => document.fonts.ready);
+    // 画面に入ってから現れる要素（data-reveal）を、読者がスクロールしたときと同じ状態にする
+    await page.evaluate(async () => {
+      const step = Math.max(200, innerHeight * 0.6);
+      for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+        scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 60));
+      }
+      scrollTo(0, 0);
+    });
+    await page.waitForTimeout(1600);
+    await page.evaluate(() =>
+      // 繰り返す動き（入口の合図の明滅など）は終わらないので待たない
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => {})),
+      ),
+    );
     const file = join(out, "full", `${slug(entry)}@${width}.png`);
     await page.screenshot({ path: file, fullPage: true });
     const height = await page.evaluate(() => document.documentElement.scrollHeight);

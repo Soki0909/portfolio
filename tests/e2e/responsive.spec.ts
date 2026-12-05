@@ -1,6 +1,6 @@
 /**
  * さまざまな画面幅での表示。desktop / mobile の 2 プロジェクトの間と外側の幅を補う。
- * 実ブラウザでの目視確認の代わりに、はみ出し・主要要素の表示・History の範囲切り替えを機械的に確かめる。
+ * 実ブラウザでの目視確認の代わりに、はみ出し・主要要素の表示・History の絞り込みを機械的に確かめる。
  */
 import { expect, test, type Page } from "@playwright/test";
 import { basicPages } from "./helpers";
@@ -16,8 +16,6 @@ async function overflowOf(page: Page) {
         const r = el.getBoundingClientRect();
         return r.width > 0 && (r.right > doc.clientWidth + 1 || r.left < -1);
       })
-      // 横スクロールを許した領域の中身は除く
-      .filter((el) => !el.closest(".chart-scroll"))
       .slice(0, 5)
       .map((el) => `${el.tagName.toLowerCase()}.${el.className}`);
     return { overflow: doc.scrollWidth - doc.clientWidth, wide };
@@ -40,16 +38,44 @@ for (const width of widths) {
       });
     }
 
-    test("History の表示範囲を切り替えてもはみ出さない", async ({ page }) => {
-      await page.goto("/history");
-      const chart = page.locator("details.chart-wrap");
-      if (!(await chart.evaluate((d: HTMLDetailsElement) => d.open))) {
-        await chart.locator("summary").click();
-      }
-      for (const button of await page.locator("[data-history-ranges] button").all()) {
-        await button.click();
-        expect((await overflowOf(page)).overflow).toBeLessThanOrEqual(0);
-      }
+    test("History の絞り込みのポップアップがはみ出さない", async ({ page }) => {
+      await page.goto("/history?show=award");
+      await page.getByRole("button", { name: "絞り込む" }).click();
+      const box = await page.getByRole("dialog", { name: "絞り込む" }).boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      expect((await overflowOf(page)).overflow).toBeLessThanOrEqual(0);
     });
+  });
+}
+
+// 横向きのスマホ・低い画面・超横長でも、はみ出さず、入口のボタンが画面に収まる
+const shapes = [
+  { width: 844, height: 390 },
+  { width: 667, height: 375 },
+  { width: 1024, height: 600 },
+  { width: 2560, height: 1080 },
+];
+for (const vp of shapes) {
+  test.describe(`${vp.width}x${vp.height}`, () => {
+    test.use({ viewport: vp });
+
+    test("入口のロゴとボタンが画面に収まる", async ({ page }) => {
+      await page.goto("/");
+      const open = await page.getByRole("link", { name: /Open/ }).boundingBox();
+      expect(open).not.toBeNull();
+      expect(open!.y + open!.height).toBeLessThanOrEqual(vp.height);
+      expect((await overflowOf(page)).overflow).toBeLessThanOrEqual(0);
+    });
+
+    for (const path of ["/home", "/history", "/works"]) {
+      test(`${path} が横にはみ出さず、本文は最大幅に収まる`, async ({ page }) => {
+        await page.goto(path);
+        expect((await overflowOf(page)).overflow).toBeLessThanOrEqual(0);
+        const main = await page.locator("main .container").first().boundingBox();
+        expect(main!.width).toBeLessThanOrEqual(72 * 16 + 2 * 40 + 1);
+      });
+    }
   });
 }

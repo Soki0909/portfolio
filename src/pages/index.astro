@@ -1,9 +1,15 @@
 ---
 /**
- * 入口。名前と本編への導線だけを置く。リッチな演出は #19 でこの枠に加える。
- * 1 クリック / 1 タップ / Enter で /home へ進む。
+ * 入口。中央に小さな PORTFOLIO、部品から組み上がるロゴ（kume）、開くボタンをまとめる。
+ * - ボタン（または Enter キー）で /home へ進む。JS なしでもボタンは普通のリンク
+ * - ほかの場所を押すと、押した位置から円が広がって画面の白黒が反転する（もう一度押すと戻る）。
+ *   同時に押した位置からロゴと同じ部品が飛び出し、近い文字が組み直る（scripts/entrance.ts）
+ * - 進むとき：ページ間の遷移で、ロゴ（kume-logo）がヘッダーのロゴの位置へ移り、
+ *   本編がヘッダーの下から降りてくる（global.css の entrance、scripts/transitions.inline.js）
+ * - 動きを減らす設定では、組み上がりや移動をせず、そのまま移る
  */
 import BaseLayout from "../layouts/BaseLayout.astro";
+import Logo from "../components/Logo.astro";
 import { profile } from "../data/profile";
 import { legacyHashRedirects } from "../data/legacy-redirects";
 ---
@@ -13,81 +19,167 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
     // 旧サイトのハッシュ URL（/#works 等）はサーバーに届かないため、ここで転送する
     if (Object.hasOwn(map, location.hash)) location.replace(map[location.hash]);
   </script>
-  <div class="entrance">
-    <h1>
-      {profile.name}
-      <span class="en" lang="en">
-        {profile.nameEn}
-      </span>
-    </h1>
-    <p class="kicker" lang="en">
-      Portfolio
-    </p>
-    <a class="enter" href="/home" data-entrance-link>
-      ポートフォリオを見る
-    </a>
-    <p class="hint">Enter キーでも進めます</p>
+  {/* 本編を先に用意しておき、ロゴが着いた瞬間に切り替える */}
+  <script type="speculationrules" slot="head" is:inline>
+    { "prerender": [{ "source": "list", "urls": ["/home"] }] }
+  </script>
+  <link rel="prefetch" href="/home" slot="head" />
+
+  <div class="stage" data-stage>
+    <div class="fx" aria-hidden="true" data-fx></div>
+    <div class="ink" aria-hidden="true" data-ink></div>
+    <div class="center">
+      <h1 class="visually-hidden">{profile.name}のポートフォリオ</h1>
+      <p class="kicker label-en" lang="en" aria-hidden="true">
+        Portfolio
+      </p>
+      <div class="logo-wrap" style="view-transition-name: kume-logo" data-logo-wrap>
+        <Logo class="logo" label="kume" />
+      </div>
+      <a class="open" href="/home" data-entrance-link>
+        <span class="cue" aria-hidden="true"></span>
+        <span class="label" lang="en">
+          Open
+        </span>
+        <span class="visually-hidden">（ポートフォリオを開く）</span>
+      </a>
+    </div>
   </div>
 </BaseLayout>
 
 <script>
-  const link = document.querySelector<HTMLAnchorElement>("[data-entrance-link]");
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" || event.isComposing) return;
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    // リンク等にフォーカスがあるときはブラウザ標準の動作に任せる
-    if (event.target instanceof Element && event.target.closest("a, button, input, textarea"))
-      return;
-    if (link) location.assign(link.href);
-  });
+  import { initEntrance } from "../scripts/entrance";
+  initEntrance();
 </script>
 
 <style>
-  .entrance {
+  .stage {
+    position: relative;
     display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: var(--space-5);
+    place-items: center;
     min-height: 100vh;
     min-height: 100dvh;
-    padding: var(--space-6) var(--gutter);
-    text-align: center;
+    padding: var(--space-5) var(--gutter);
+    overflow: hidden;
+    background: var(--color-bg);
+    /* 反転の層（差の合成）を、この中だけで重ねる */
+    isolation: isolate;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
-  h1 {
-    font-size: var(--text-3xl);
+  /* 押した位置から飛び出す部品の層（scripts/entrance.ts） */
+  .fx {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
   }
 
-  .en {
-    display: block;
-    margin-top: var(--space-2);
-    font-size: var(--text-lg);
-    font-weight: normal;
-    letter-spacing: 0.08em;
+  .fx :global(svg) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    fill: var(--color-fg);
+  }
+
+  /*
+   * 白黒の反転：白い面を「差」で重ねると、下の白は黒に、黒は白になる。
+   * 反転した状態は全面の層（.ink.is-on）、広がる途中の円は兄弟の層 .wave（scripts/entrance.ts）。
+   * 層どうしも差で重なるので、円が広がり切った時点で全面の層を切り替えて円を消せば、見た目は変わらない
+   */
+  .ink,
+  .stage :global(.wave) {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: #fff;
+    mix-blend-mode: difference;
+  }
+
+  .ink:not(.is-on) {
+    display: none;
+  }
+
+  .center {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-5);
   }
 
   .kicker {
-    color: var(--color-muted);
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    font-size: var(--text-sm);
-  }
-
-  .enter {
-    display: inline-block;
-    padding: var(--space-3) var(--space-6);
-    border: var(--border-strong);
-    text-decoration: none;
-    font-weight: var(--weight-bold);
-  }
-
-  .enter:hover {
-    background: var(--color-fg);
-    color: var(--color-bg);
-  }
-
-  .hint {
+    font-family: var(--font-mono);
     font-size: var(--text-xs);
     color: var(--color-muted);
+    letter-spacing: 0.4em;
+    margin-right: -0.4em;
+  }
+
+  .logo-wrap {
+    width: min(72vw, 40rem, 120svh);
+  }
+
+  .logo-wrap :global(.logo) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .open {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+    padding: var(--space-3) var(--space-5);
+    border: var(--border-strong);
+    background: var(--color-bg);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition:
+      background-color var(--dur-hover) var(--ease-out),
+      color var(--dur-hover) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .open:hover {
+      background: var(--color-fg);
+      color: var(--color-bg);
+    }
+  }
+
+  .open:focus-visible {
+    outline-offset: 4px;
+  }
+
+  /* 合図：入力を待つカーソルの見立て。ゆっくり明滅する */
+  .cue {
+    width: 0.7em;
+    height: 0.7em;
+    background: currentColor;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cue {
+      animation: cue-blink var(--dur-scene) steps(1, end) infinite;
+    }
+  }
+
+  @keyframes cue-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .logo-wrap {
+      width: min(80vw, 28rem);
+    }
   }
 </style>
