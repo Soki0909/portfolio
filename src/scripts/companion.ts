@@ -773,6 +773,24 @@ export function initCompanion() {
     spotSaying = false;
   };
   const sayEvent = (kind: string, urgent = false) => say(pickOne(lines.events[kind]), urgent);
+  /*
+   * ページのキャラクター（scripts/crew.ts）との掛け合い。document に "kume:buddy-say" が来たら、
+   * 立っていれば相手（at：ページの x 座標）のほうを向いて言う。言えたら detail.said を true にする
+   */
+  document.addEventListener("kume:buddy-say", (e) => {
+    const d = (e as CustomEvent<{ text: string; at?: number; said?: boolean }>).detail;
+    if (mode === "hidden" || mode === "held") return;
+    if (d.at !== undefined && mode === "stand" && Math.abs(d.at - x) > W * 0.3)
+      setFace(d.at < x ? -1 : 1);
+    if (say(d.text, true)) {
+      d.said = true;
+      look(LOOK * 0.8, 0);
+    }
+  });
+  // キャラクターが話し始めたら、吹き出しが重ならないよう引っ込める（前のページから引き継いだ一言は除く）
+  document.addEventListener("kume:buddy-hush", () => {
+    if (performance.now() >= keepUntil) hush();
+  });
 
   /** 持ち物を持ち替える */
   const setItem = (item: string, turn = true) => {
@@ -1412,6 +1430,58 @@ export function initCompanion() {
       if (px >= W / 2 && px <= docW - W / 2 && freeAt(sup, px)) return { x: px, y: sup.y };
     return null;
   };
+  /* ---------- 会いに行く ---------- */
+  /*
+   * ページのキャラクター（data-meet の要素。components/RecooplayCrew.astro・scripts/crew.ts）：
+   * 画面に見えたら一度だけ、キャラクターが立つ床の右端まで行く。着いたら "kume:buddy-meet" を出す
+   * （掛け合いはキャラクターの側が始める）。立つ所がない・何度か試して届かなければあきらめる
+   */
+  interface Meet {
+    el: HTMLElement;
+    done: boolean;
+    tries: number;
+  }
+  const meets: Meet[] = [...document.querySelectorAll<HTMLElement>("[data-meet]")].map((e) => ({
+    el: e,
+    done: false,
+    tries: 0,
+  }));
+  /** 床の線の上で、キャラクターの右の立つ所 */
+  const meetSpot = (m: Meet, w: World) => {
+    const r = m.el.getBoundingClientRect();
+    if (r.width === 0) return null;
+    const ty = r.bottom + scrollY;
+    const lo = r.left + scrollX;
+    const hi = r.right + scrollX;
+    let sup: Surface | null = null;
+    for (const q of w.surfaces)
+      if (
+        !q.made &&
+        q.x1 < hi &&
+        q.x2 > lo &&
+        Math.abs(q.y - ty) < W * 0.3 &&
+        (!sup || Math.abs(q.y - ty) < Math.abs(sup.y - ty))
+      )
+        sup = q;
+    if (!sup) return null;
+    const xs = anchorsOf(sup, lo, hi);
+    return xs.length ? { x: Math.max(...xs), y: sup.y } : null;
+  };
+  /** 画面に見えている、まだ会っていないキャラクター（画面の下の端でも、足もとが見えていれば行く） */
+  const wantedMeet = (v: ReturnType<typeof view>) => {
+    if (Math.abs(velocity()) > 200) return null;
+    for (const m of meets) {
+      if (m.done) continue;
+      const r = m.el.getBoundingClientRect();
+      const ty = r.bottom + scrollY;
+      if (ty - D.head < v.top + 4 || ty > v.bottom - 8) continue;
+      return m;
+    }
+    return null;
+  };
+  /** 会いに来た所：スクロールするまでは、画面の端の近くでもそこで掛け合いを続ける */
+  let meeting: { x: number; y: number; scroll: number } | null = null;
+
   /** 物を持ち替える：置いてある物を拾い、持っていた物をそこに置く */
   const swap = async (l: Loot) => {
     phase = "swap";
@@ -1655,6 +1725,15 @@ export function initCompanion() {
   /** 今の位置で落ち着いていられるか（画面に収まり、目指す点にいて、上に物が重ならない） */
   const comfortable = () => {
     if (mode !== "stand") return false;
+    if (meeting) {
+      if (
+        Math.abs(scrollY - meeting.scroll) < innerHeight * 0.12 &&
+        Math.abs(x - meeting.x) < 2 &&
+        Math.abs(y - meeting.y) < 2
+      )
+        return true;
+      meeting = null;
+    }
     const v = view();
     const h = v.bottom - v.top;
     // 上下の端から 20〜22% に入ったら、早めに動き出す
@@ -1665,7 +1744,8 @@ export function initCompanion() {
       anchored &&
       y - D.head >= v.top + h * 0.2 + Math.max(0, vel) * 0.3 &&
       y <= v.bottom - h * 0.22 + Math.min(0, vel) * 0.3 &&
-      !wantedLoot(v)
+      !wantedLoot(v) &&
+      !wantedMeet(v)
     );
   };
 
@@ -1804,6 +1884,33 @@ export function initCompanion() {
         if (!r.first) await swap(loot);
       } else if (at.y < y - 4 && Math.abs(at.y - y) > W * 1.5) await spring(at.x, at.y);
       else await leap(at.x, at.y);
+      return true;
+    }
+
+    // ページのキャラクターに会いに行く
+    const meet = wantedMeet(v);
+    const mAt = meet && meetSpot(meet, w);
+    if (meet && (!mAt || meet.tries > 4)) meet.done = true;
+    else if (meet && mAt) {
+      if (Math.abs(mAt.x - x) < 2 && Math.abs(mAt.y - y) < 2) {
+        meet.done = true;
+        meeting = { x, y, scroll: scrollY };
+        const r = meet.el.getBoundingClientRect();
+        setFace(r.left + r.width / 2 + scrollX < x ? -1 : 1);
+        trace("meet", { x, y });
+        document.dispatchEvent(new CustomEvent("kume:buddy-meet"));
+        return true;
+      }
+      meet.tries++;
+      intent = "ページのキャラクターに会いに行く";
+      // 同じ床に着いていれば、キャラクターの前を走って端へ
+      if (Math.abs(mAt.y - y) < 2 && freeAt(sup, mAt.x)) {
+        await walkTo(mAt.x, true);
+        return true;
+      }
+      // 床の右端へ直接跳ぶ（左端に降りてキャラクターの前を横切らない）。高い所へは跳び板で
+      if (mAt.y < y - 4 && Math.abs(mAt.y - y) > W * 1.5) await spring(mAt.x, mAt.y);
+      else await leap(mAt.x, mAt.y);
       return true;
     }
 
