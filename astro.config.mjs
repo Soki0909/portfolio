@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from "astro/config";
+import headingFont from "./integrations/heading-font.ts";
 import redirects from "./integrations/redirects.ts";
 
 // 静的出力のみ。配信は Cloudflare Workers Static Assets（wrangler.jsonc）。
@@ -11,5 +12,5 @@ export default defineConfig({
     format: "file",
   },
   devToolbar: { enabled: false },
-  integrations: [redirects()],
+  integrations: [headingFont(), redirects()],
 });
