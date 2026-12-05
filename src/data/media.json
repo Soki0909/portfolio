@@ -1,22 +1,25 @@
 {
   "works/4dx-home": {
-    "source": "jphacks/kz_2504, wildcard-project/4d-at-home-android",
+    "source": "jphacks/kz_2504、wildcard-project/4d-at-home-android、チームの発表資料",
     "images": [
       {
         "file": "works-4dx-home/01.webp",
-        "alt": "4DX@HOME Web版のホーム画面",
-        "fit": "cover"
+        "alt": "4DX@HOMEのWebアプリ、卓上デバイス、振動クッション"
       },
       {
         "file": "works-4dx-home/02.webp",
-        "alt": "展示で使った4DX@HOMEの効果装置"
+        "alt": "LEDが光る4DX@HOMEの卓上デバイス"
       },
       {
         "file": "works-4dx-home/03.webp",
-        "alt": "4DX@HOMEのアーキテクチャ図"
+        "alt": "展示で使った4DX@HOMEの効果装置"
       },
       {
         "file": "works-4dx-home/04.webp",
+        "alt": "4DX@HOMEのアーキテクチャ図"
+      },
+      {
+        "file": "works-4dx-home/05.webp",
         "alt": "4DX@HOMEのデバイス内の構成図"
       }
     ]
@@ -86,7 +89,7 @@
     ]
   },
   "works/recooplay": {
-    "source": "jphacks/kz_2613",
+    "source": "jphacks/kz_2613、紹介動画",
     "images": [
       {
         "file": "works-recooplay/01.webp",
@@ -103,6 +106,14 @@
       {
         "file": "works-recooplay/04.webp",
         "alt": "Re:Cooplayのシステム構成"
+      },
+      {
+        "file": "works-recooplay/05.webp",
+        "alt": "協力プレイ中のPCアプリの画面"
+      },
+      {
+        "file": "works-recooplay/06.webp",
+        "alt": "3人のスマートフォンで1人のキャラクターを動かす構成"
       }
     ]
   },
@@ -120,7 +131,7 @@
     ]
   },
   "works/sleep-buster": {
-    "source": "Saisei2004/WILDCARD",
+    "source": "Saisei2004/WILDCARD、Hackit 2025の発表資料",
     "images": [
       {
         "file": "works-sleep-buster/01.webp",
@@ -137,6 +148,14 @@
       {
         "file": "works-sleep-buster/04.webp",
         "alt": "ハンマーの機構"
+      },
+      {
+        "file": "works-sleep-buster/05.webp",
+        "alt": "遠隔操作の画面とロボットの対応"
+      },
+      {
+        "file": "works-sleep-buster/06.webp",
+        "alt": "ロボット「バスタ君」"
       }
     ]
   },
@@ -162,11 +181,15 @@
       },
       {
         "file": "works-yokogawa-ai/02.webp",
-        "alt": "横川AIの画面（認証成功）"
+        "alt": "横川AIの画面（解錠処理）"
       },
       {
         "file": "works-yokogawa-ai/03.webp",
-        "alt": "横川AIの画面（システム復旧）"
+        "alt": "横川AIの画面（緊急遮断）"
+      },
+      {
+        "file": "works-yokogawa-ai/04.webp",
+        "alt": "横川AIの構成図（会場のPCで操作・状態同期・再生）"
       }
     ]
   },
@@ -193,6 +216,41 @@
       {
         "file": "activities-hackit-2026/01.webp",
         "alt": "Hackit 2026のサイトの共有画像"
+      }
+    ]
+  },
+  "works/screact": {
+    "source": "Screactチームの資料",
+    "images": [
+      {
+        "file": "works-screact/01.webp",
+        "alt": "普通のモニターを指で操作している様子"
+      },
+      {
+        "file": "works-screact/02.webp",
+        "alt": "Screactのコンセプト（画面を買い替えず、操作できるようにする）"
+      },
+      {
+        "file": "works-screact/03.webp",
+        "alt": "Screactの操作フロー（指の状態と位置から操作を決める）"
+      }
+    ]
+  },
+  "activities/robocup-home": {
+    "source": "プロジェクトの説明会資料",
+    "images": [
+      {
+        "file": "activities-robocup-home/01.webp",
+        "alt": "プロジェクトで開発したロボットの頭部"
+      }
+    ]
+  },
+  "activities/escape-from-building-7": {
+    "source": "公演のチラシ",
+    "images": [
+      {
+        "file": "activities-escape-from-building-7/01.webp",
+        "alt": "7号館からの脱出の公演チラシ（表面）"
       }
     ]
   }
