@@ -44,16 +44,24 @@ test.describe("相棒", () => {
     });
 
   test("見出しの目印から現れ、装飾として扱われる", async ({ page }) => {
+    // 現れた瞬間の足もとを記録する（そのあとすぐ、画面の中ほどへ動き出すことがある）
+    await page.addInitScript(() => {
+      new MutationObserver((_, ob) => {
+        const el = document.querySelector("[data-companion]");
+        if (!el?.classList.contains("is-on")) return;
+        (window as unknown as { __spawn: number }).__spawn = el.getBoundingClientRect().bottom;
+        ob.disconnect();
+      }).observe(document, { attributes: true, subtree: true, attributeFilter: ["class"] });
+    });
     await page.goto("/works");
     const c = page.locator("[data-companion]");
     await expect(c).toHaveAttribute("aria-hidden", "true");
     await expect(c).toHaveClass(/is-on/);
     await expect(c).toHaveAttribute("data-holding", "box");
-    // 見出しの最後の文字の上（静止版の目印）に立つ
-    const mark = await page.locator(".page-header [data-buddy]").boundingBox();
-    await expect
-      .poll(async () => Math.abs((await feet(page)).y - (mark!.y + mark!.height)))
-      .toBeLessThan(3);
+    // 見出しの最後の文字の上（静止版の目印）に現れる
+    const mark = (await page.locator(".page-header [data-buddy]").boundingBox())!;
+    const spawn = await page.evaluate(() => (window as unknown as { __spawn: number }).__spawn);
+    expect(Math.abs(spawn - (mark.y + mark.height))).toBeLessThan(3);
   });
 
   test("スクロールすると画面の中へついてくる", async ({ page }) => {
@@ -98,6 +106,48 @@ test.describe("相棒", () => {
       scrollTo(0, sec.getBoundingClientRect().top + scrollY - innerHeight * 0.25);
     });
     await expect(c).toHaveAttribute("data-holding", "box", { timeout: 8000 });
+  });
+
+  test("掴んで運べ、放すと落ちて目指す点へ戻る。リンクは押されない", async ({ page }) => {
+    await page.goto("/works?buddy-debug");
+    const c = page.locator("[data-companion]");
+    await expect(c).toHaveClass(/is-on/);
+    const state = () =>
+      page.evaluate(() =>
+        (window as unknown as { __buddy: { state(): Record<string, unknown> } }).__buddy.state(),
+      );
+    await expect.poll(async () => (await state()).comfortable, { timeout: 8000 }).toBe(true);
+    const b = (await c.locator(".body").boundingBox())!;
+    const vp = page.viewportSize()!;
+    await page.mouse.move(b.x + b.width / 2, b.y + 3);
+    await page.mouse.down();
+    await page.mouse.move(vp.width * 0.7, vp.height * 0.3, { steps: 10 });
+    await expect(c).toHaveClass(/is-held/);
+    await page.mouse.up();
+    await expect(c).not.toHaveClass(/is-held/);
+    await expect(page).toHaveURL(/\/works\?buddy-debug$/);
+    // 落ちたあと、目指す点に立って落ち着く
+    await expect
+      .poll(
+        async () => {
+          const s = await state();
+          return s.mode === "stand" && !s.running && s.anchored && s.restFree;
+        },
+        { timeout: 8000 },
+      )
+      .toBe(true);
+  });
+
+  test("入口にもいて、押して反転しても見える", async ({ page }) => {
+    await page.goto("/");
+    const c = page.locator("[data-companion]");
+    await expect(c).toHaveClass(/is-on/, { timeout: 4000 });
+    await expect(c).toBeInViewport();
+    const vp = page.viewportSize()!;
+    await page.mouse.click(vp.width * 0.15, vp.height * 0.85);
+    await expect(page.locator("[data-ink]")).toHaveClass(/is-on/, { timeout: 3000 });
+    // 反転した画面でも見えるよう、差の合成で描く
+    await expect(c).toHaveCSS("mix-blend-mode", "difference");
   });
 
   test("動きを減らす設定では出さず、見出しの静止版を見せる", async ({ browser }) => {

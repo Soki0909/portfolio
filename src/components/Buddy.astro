@@ -89,8 +89,29 @@ const items = companion ? buddyItems : [item];
           <rect x="6" y="24" width="3.2" height="4" class="leg leg-l" />
           <rect x="14.8" y="24" width="3.2" height="4" class="leg leg-r" />
           <g class="eyes" data-buddy-eyes>
-            <rect x="8.2" y="13" width="2.6" height="4.2" />
-            <rect x="13.2" y="13" width="2.6" height="4.2" />
+            <g class="eye-set open" data-eye="open">
+              <rect x="8.2" y="13" width="2.6" height="4.2" />
+              <rect x="13.2" y="13" width="2.6" height="4.2" />
+            </g>
+            {companion && (
+              <>
+                <g class="eye-set line" data-eye="happy">
+                  <path d="M8 16.4l1.5-2.4 1.5 2.4M13 16.4l1.5-2.4 1.5 2.4" />
+                </g>
+                <g class="eye-set line" data-eye="squint">
+                  <path d="M8.4 13.4l2.4 1.7-2.4 1.7M15.6 13.4l-2.4 1.7 2.4 1.7" />
+                </g>
+                <g class="eye-set" data-eye="closed">
+                  <rect x="8" y="15.2" width="3" height="1.1" />
+                  <rect x="13" y="15.2" width="3" height="1.1" />
+                </g>
+                <g class="eye-set" data-eye="wide">
+                  <rect x="7.7" y="12.3" width="3.4" height="5.4" />
+                  <rect x="12.9" y="12.3" width="3.4" height="5.4" />
+                </g>
+                <rect class="mouth" x="11" y="19.4" width="2" height="1.4" data-mouth />
+              </>
+            )}
           </g>
           {items.includes("glasses") && (
             <g class="item glasses" data-item="glasses">
@@ -195,6 +216,50 @@ const items = companion ? buddyItems : [item];
     transform-origin: 4px 14.7px;
     rotate: 40deg;
     opacity: 0;
+  }
+
+  /* 相棒版：表情（data-expr）で目の形を替える。口は喋るあいだと驚いたときだけ */
+  .eye-set.line {
+    fill: none;
+    stroke: var(--color-bg);
+    stroke-width: 1.3;
+    stroke-linecap: square;
+  }
+
+  .is-companion .eye-set:not(.open),
+  .is-companion .mouth {
+    display: none;
+  }
+
+  .is-companion[data-expr="happy"] [data-eye="happy"],
+  .is-companion[data-expr="squint"] [data-eye="squint"],
+  .is-companion[data-expr="closed"] [data-eye="closed"],
+  .is-companion[data-expr="wide"] [data-eye="wide"],
+  .is-companion[data-expr="wide"] .mouth,
+  .is-companion.is-talking .mouth {
+    display: inline;
+  }
+
+  .is-companion[data-expr="happy"] .eye-set.open,
+  .is-companion[data-expr="squint"] .eye-set.open,
+  .is-companion[data-expr="closed"] .eye-set.open,
+  .is-companion[data-expr="wide"] .eye-set.open {
+    display: none;
+  }
+
+  .mouth {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .is-companion.is-talking .mouth {
+    animation: buddy-talk 180ms steps(1, end) infinite;
+  }
+
+  @keyframes buddy-talk {
+    50% {
+      scale: 1 0.3;
+    }
   }
 
   /* 相棒版：持っている物だけを見せる */

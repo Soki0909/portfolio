@@ -3,7 +3,8 @@
  * 使い方：pnpm build → pnpm preview のあと  node scripts/companion-stress.mjs [--base URL] [--widths 375,1280] [--pages /a,/b] [--quick]
  *
  * 毎回の操作のあとに「落ち着いたか」を判定する：
- *   数秒以内に、立っていて（移動中でない）、体が画面の中（ヘッダーの下〜画面の下端）にあること。
+ *   数秒以内に、立っていて（移動中でない）、体が画面の中（ヘッダーの下〜画面の下端）にあり、
+ *   目指す点に立ち、上の文字に重なっていないこと。
  * あわせて、読み進めるようにスクロールしているあいだ、相棒が画面に見えていた割合を測る。
  */
 import { chromium } from "@playwright/test";
@@ -22,7 +23,7 @@ const TOUR_ONLY = process.argv.includes("--tour-only");
 const NO_TOUR = process.argv.includes("--no-tour");
 const SETTLE_MS = 6000;
 
-// dist の HTML からページの一覧を作る（入口は相棒がいないので除く）
+// dist の HTML からページの一覧を作る（入口は /）
 const walk = (d) =>
   readdirSync(d).flatMap((f) => {
     const p = join(d, f);
@@ -36,7 +37,7 @@ const allPages = walk("dist")
         .replace(/\\/g, "/")
         .replace(/\.html$/, ""),
   )
-  .filter((p) => p !== "/index")
+  .map((p) => (p === "/index" ? "/" : p))
   .sort();
 const PAGES = arg("pages", "") ? arg("pages").split(",") : allPages;
 
@@ -75,11 +76,12 @@ async function settled(page, label) {
   let s = null;
   while (Date.now() - t0 < SETTLE_MS) {
     s = await look(page).catch(() => null);
-    if (s && s.mode === "stand" && !s.running && !s.busy && s.visible) {
+    const ok = (q) =>
+      q && q.mode === "stand" && !q.running && q.visible && q.anchored && q.restFree;
+    if (ok(s) && !s.busy) {
       // 少し待っても落ち着いたままか
       await page.waitForTimeout(250);
-      const s2 = await look(page).catch(() => null);
-      if (s2 && s2.mode === "stand" && !s2.running && s2.visible) return Date.now() - t0;
+      if (ok(await look(page).catch(() => null))) return Date.now() - t0;
     }
     await page.waitForTimeout(100);
   }
@@ -201,7 +203,42 @@ async function run() {
         await page.goto(BASE + path);
       }
       await settled(page, L("押しながら"));
-      // 10. 再読み込み（スクロール位置が戻る）
+      // 10. 掴んで運び、放す（投げる・画面の端や外・ヘッダーの上へ）。放したら目指す点へ戻る
+      const vh = heights[w] ?? 800;
+      for (const [k, [tx, ty, fling]] of [
+        [w * 0.8, vh * 0.3, false],
+        [w * 0.1, vh * 0.85, true],
+        [w * 0.5, 10, false],
+        [w - 2, vh * 0.5, true],
+        [w * 0.3, vh - 2, false],
+      ].entries()) {
+        const b = await page.locator("[data-companion] .body").boundingBox();
+        if (!b) continue;
+        await page.mouse.move(b.x + b.width / 2, b.y + 3);
+        await page.mouse.down();
+        await page.mouse.move(tx, ty, { steps: fling ? 3 : 10 });
+        if (!fling) await page.waitForTimeout(200);
+        if (k === 2) await page.mouse.wheel(0, 400);
+        await page.mouse.up();
+        if (!page.url().endsWith(path)) {
+          failures.push({ label: L("掴んで放したらページが移った"), url: page.url() });
+          await page.goto(BASE + path);
+        }
+        await settled(page, L(`掴んで運ぶ ${k + 1}`));
+      }
+      if (path === "/") {
+        // 入口：画面を押して反転させる（相棒は反応するが、動けなくならない）
+        for (const [fx, fy] of [
+          [0.15, 0.85],
+          [0.85, 0.15],
+          [0.5, 0.9],
+        ]) {
+          await page.mouse.click(w * fx, vh * fy);
+          await page.waitForTimeout(150);
+        }
+        await settled(page, L("入口を押す"));
+      }
+      // 11. 再読み込み（スクロール位置が戻る）
       await page.evaluate(() =>
         scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * 0.6),
       );

@@ -74,7 +74,7 @@ const fullTitle = title ? `${title} | ${site.shortName}` : site.name;
         );
       })();
     </script>
-    {!bare && <Companion path={Astro.url.pathname} />}
+    <Companion path={Astro.url.pathname} />
     <span id="page-end" hidden></span>
   </body>
 </html>
