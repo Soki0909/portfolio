@@ -52,6 +52,8 @@ const item = page.item;
       say.textContent = Array.from(s.talk.text).slice(0, s.talk.n).join("");
       say.style.width = s.talk.width + "px";
       say.style.setProperty("--say-shift", s.talk.shift || "0px");
+      // 出てくる動きを付けずに、最初から出しておく（遷移の写しが出かけの薄い吹き出しにならない）
+      say.style.transition = "none";
       say.classList.add("is-on");
     }
   })();

@@ -2580,6 +2580,8 @@ export function initCompanion() {
           sayWidth = talk.width;
           lastSay = performance.now();
           typeOut([...talk.text], talk.n, talk.left);
+          // 引っ込めるときの動きは戻す（インラインスクリプトが出す動きを止めている）
+          requestAnimationFrame(() => sayEl.style.removeProperty("transition"));
         }
       } catch {}
       el.classList.add("is-on");

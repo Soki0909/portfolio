@@ -294,6 +294,16 @@ button {
     object-fit: cover;
   }
 
+  /* 相棒は同じ所に残る：新旧の絵を重ねて薄めず（吹き出しが二重・灰色に見える）、新しい方だけを見せる */
+  ::view-transition-old(buddy) {
+    animation: none;
+    opacity: 0;
+  }
+
+  ::view-transition-new(buddy) {
+    animation: none;
+  }
+
   /* 現在地の印が初めて現れるときは、回りながら現れる */
   ::view-transition-new(nav-mark):only-child {
     animation: vt-turn-in var(--dur-state) var(--ease-turn) both;
