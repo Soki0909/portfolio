@@ -24,8 +24,11 @@ let year = sy!;
 let from: string;
 let to: string | undefined;
 if (period.approximate && sm) {
-  // 学期などの目安の時期は、原稿の言い方を残す（例：2025年度前期 → 年度前期）
-  from = period.label.replace(/^\d{4}年/, "").replace(/〜$/, "");
+  // 学期などの目安の時期は、原稿の言い方を残す（例：2025年度前期 → 小さく「2025」、大きく「前期」。
+  // 年度前期は同じ暦年に収まる。読み上げは原稿の表記のまま）
+  const m = period.label.match(/^(\d{4})年度(.+?)〜?$/);
+  if (m) year = m[1]!;
+  from = m ? m[2]! : period.label;
   to = ongoing ? "NOW" : undefined;
 } else if (!sm) {
   // 年だけ
