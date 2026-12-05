@@ -6,10 +6,13 @@
 import EventList from "../components/EventList.astro";
 import ExternalLink from "../components/ExternalLink.astro";
 import ItemCard from "../components/ItemCard.astro";
-import Placeholder from "../components/Placeholder.astro";
+import Glasses from "../components/Glasses.astro";
 import SectionHeading from "../components/SectionHeading.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { primarySocialLabels, profile, socialLinks } from "../data/profile";
+import { profile, socialLinks } from "../data/profile";
+import SocialLinks from "../components/SocialLinks.astro";
+import Trophy from "../components/Trophy.astro";
+import Buddy from "../components/Buddy.astro";
 import { formatPartialDate } from "../lib/dates";
 import {
   getActivities,
@@ -29,59 +32,79 @@ const highlights = await getHighlights();
 const recent = (await getEvents()).filter((e) => !e.data.planned).slice(0, 5);
 const articles = await getArticles();
 const targets = await getTargetMap();
-const links = socialLinks.filter((l) =>
-  (primarySocialLabels as readonly string[]).includes(l.label),
-);
 ---
 
 <BaseLayout current="home">
   <div class="container">
-    <div class="hero">
-      <section class="profile" aria-labelledby="name">
-        <Placeholder class="avatar" label="アイコン" ratio="1 / 1" />
-        <div class="who">
-          <h1 id="name">
-            {profile.name}
-            <span class="en" lang="en">
-              {profile.nameEn}
+    <section class="hero" aria-labelledby="name">
+      <div class="who">
+        <h1 id="name" data-reveal>
+          {profile.name}
+          <span class="en" lang="en">
+            {profile.nameEn}
+          </span>
+        </h1>
+        <p class="affiliation" data-reveal>
+          {profile.affiliation}
+        </p>
+        <p class="intro" data-reveal>
+          {profile.intro}
+        </p>
+        <p class="links" data-reveal>
+          <a href="/about">
+            プロフィール{" "}
+            <span class="arrow" aria-hidden="true">
+              →
             </span>
-          </h1>
-          <p class="affiliation">{profile.affiliation}</p>
-          <p class="intro">{profile.intro}</p>
-          <ul class="links">
-            <li>
-              <a href="/about">プロフィール</a>
-            </li>
-            {links.map((l) => (
-              <li>
-                <ExternalLink href={l.url}>{l.label}</ExternalLink>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section class="highlights" aria-labelledby="highlights">
-        <h2 id="highlights">主な実績</h2>
-        <ul>
-          {highlights.map((h) => (
-            <li>
-              <span class="h-title">{h.data.title}</span>
-              {h.item && (
-                <a href={hrefOf(h.item)} class="h-work">
-                  {h.item.data.title}
-                </a>
-              )}
-            </li>
-          ))}
-        </ul>
-        <p class="more">
-          <a href="/about#awards">
-            受賞・発表の一覧 <span aria-hidden="true">→</span>
           </a>
         </p>
-      </section>
-    </div>
+      </div>
+      <figure class="icon">
+        <div class="frame">
+          <span class="tick tl" aria-hidden="true"></span>
+          <span class="tick tr" aria-hidden="true"></span>
+          <span class="tick bl" aria-hidden="true"></span>
+          <span class="tick br" aria-hidden="true"></span>
+          <Glasses label="久米 蒼輝のアイコン（眼鏡）" />
+        </div>
+      </figure>
+      <div class="elsewhere" data-reveal>
+        <SocialLinks links={socialLinks} layout="rail" />
+      </div>
+    </section>
+
+    <section class="highlights" aria-labelledby="highlights">
+      <Buddy item="cup" class="h-buddy" />
+      <div class="h-head">
+        <h2 id="highlights">主な実績</h2>
+        <a href="/about#awards">
+          受賞・発表の一覧{" "}
+          <span class="arrow" aria-hidden="true">
+            →
+          </span>
+        </a>
+      </div>
+      <ol>
+        {highlights.map((h, i) => (
+          <li class="award" data-reveal>
+            <Trophy class="cup" seed={i * 3 + 2} />
+            <p class="when num">{h.data.start.slice(0, 7).replace("-", ".")}</p>
+            <p class="contest" lang="en">
+              {h.data.contest ?? ""}
+            </p>
+            <h3 class="prize">{h.data.prize ?? h.data.title}</h3>
+            {h.item && (
+              <a href={hrefOf(h.item)} class="h-work">
+                {h.item.data.title}
+                <span class="arrow" aria-hidden="true">
+                  →
+                </span>
+              </a>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
 
     <section class="section" aria-labelledby="featured">
       <SectionHeading
@@ -91,7 +114,7 @@ const links = socialLinks.filter((l) =>
       />
       <div class="feature-grid">
         {featured.map((item) => (
-          <ItemCard item={item} variant="feature" showHighlight={false} showRole showLinks />
+          <ItemCard item={item} variant="feature" showHighlight={false} />
         ))}
       </div>
     </section>
@@ -104,11 +127,7 @@ const links = socialLinks.filter((l) =>
       />
       <div class="rows">
         {mainActivities.map((item) => (
-          <ItemCard
-            item={item}
-            highlight={item.data.achievements ?? item.data.highlight}
-            showRole
-          />
+          <ItemCard item={item} highlight={item.data.achievements ?? item.data.highlight} />
         ))}
       </div>
     </section>
@@ -131,7 +150,7 @@ const links = socialLinks.filter((l) =>
         />
         <ul class="articles">
           {articles.map((a) => (
-            <li>
+            <li data-reveal>
               <span class="kind">{a.data.kind === "article" ? "記事" : "発表"}</span>
               <ExternalLink href={a.data.url}>{a.data.title}</ExternalLink>
               <span class="meta">
@@ -149,116 +168,265 @@ const links = socialLinks.filter((l) =>
 <style>
   .hero {
     display: grid;
-    gap: var(--space-6);
-    padding-block: var(--space-8) var(--space-4);
-  }
-
-  @media (min-width: 56rem) {
-    .hero {
-      grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
-      align-items: start;
-    }
-  }
-
-  .profile {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-5);
-    align-items: start;
-  }
-
-  .profile :global(.avatar) {
-    width: clamp(4.5rem, 14vw, 7rem);
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--space-6) var(--column-gap);
+    align-items: center;
+    padding-block: var(--space-8) var(--space-7);
   }
 
   .who {
+    grid-column: 1 / span 6;
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-4);
   }
 
   h1 {
     font-size: var(--text-3xl);
+    letter-spacing: 0.02em;
+    line-height: 1.15;
   }
 
   .en {
     display: block;
     margin-top: var(--space-2);
+    font-family: var(--font-sans);
     font-size: var(--text-base);
-    font-weight: normal;
+    font-weight: var(--weight-medium);
     color: var(--color-muted);
-    letter-spacing: 0.08em;
+    letter-spacing: var(--tracking-label);
   }
 
   .affiliation {
     font-weight: var(--weight-bold);
   }
 
+  .intro {
+    max-width: 34rem;
+  }
+
   .links {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    padding: 0;
-    list-style: none;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
   }
 
-  @media (max-width: 30rem) {
-    .profile {
-      gap: var(--space-4);
+  .icon {
+    grid-column: 8 / span 4;
+  }
+
+  /* 外部サービス：広い画面では最初の画面の右端に縦に並べる */
+  .elsewhere {
+    grid-column: 12;
+    justify-self: end;
+  }
+
+  /* アイコンの枠：四隅にだけ印を置く（グリッドの交点） */
+  .frame {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    padding: 12%;
+  }
+
+  .tick {
+    position: absolute;
+    width: var(--space-4);
+    height: var(--space-4);
+    border-color: var(--color-fg);
+    border-style: solid;
+    border-width: 0;
+  }
+
+  .tick.tl {
+    top: 0;
+    left: 0;
+    border-top-width: var(--line);
+    border-left-width: var(--line);
+  }
+
+  .tick.tr {
+    top: 0;
+    right: 0;
+    border-top-width: var(--line);
+    border-right-width: var(--line);
+  }
+
+  .tick.bl {
+    bottom: 0;
+    left: 0;
+    border-bottom-width: var(--line);
+    border-left-width: var(--line);
+  }
+
+  .tick.br {
+    bottom: 0;
+    right: 0;
+    border-bottom-width: var(--line);
+    border-right-width: var(--line);
+  }
+
+  .frame :global(.glasses) {
+    width: 100%;
+  }
+
+  @media (max-width: 47.99rem) {
+    .hero {
+      padding-top: var(--space-6);
     }
 
-    .profile :global(.avatar) {
-      width: 3.5rem;
+    .who {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    .icon {
+      grid-column: 1 / span 7;
+      grid-row: 1;
+      max-width: 15rem;
+    }
+
+    .elsewhere {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      justify-self: start;
     }
   }
 
+  /* ---------- 主な実績 ---------- */
   .highlights {
-    padding: var(--space-4) var(--space-5);
-    border: var(--border-strong);
-  }
-
-  .highlights h2 {
-    font-size: var(--text-sm);
-    color: var(--color-muted);
-    font-weight: normal;
-  }
-
-  .highlights ul {
-    display: grid;
-    margin-top: var(--space-2);
-    padding: 0;
-    list-style: none;
-  }
-
-  .highlights li {
-    display: grid;
-    gap: var(--space-1);
-    padding-block: var(--space-3);
+    position: relative;
+    border-top: var(--border-strong);
     border-bottom: var(--border);
   }
 
-  .h-title {
-    font-weight: var(--weight-bold);
-    line-height: var(--leading-tight);
+  /* 主な実績の線の上に立ち、トロフィーを掲げる */
+  .highlights :global(.h-buddy) {
+    --buddy-w: 3rem;
+    right: calc(var(--space-2) * -1);
+    bottom: calc(100% + var(--line));
+  }
+
+  .h-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    padding-block: var(--space-3);
+    font-size: var(--text-sm);
+  }
+
+  .h-head h2 {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--color-muted);
+  }
+
+  .highlights ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    padding: 0;
+    list-style: none;
+    border-top: var(--border);
+  }
+
+  /* 受賞：トロフィー・大会名・賞の名前・作品の順に組む。作品名のリンクを札全体に広げる */
+  .award {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "cup when"
+      "contest contest"
+      "prize prize"
+      "work work";
+    align-content: start;
+    align-items: end;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-5) var(--space-5) var(--space-5) 0;
+    isolation: isolate;
+  }
+
+  .highlights li + li {
+    padding-left: var(--space-5);
+    border-left: var(--border);
+  }
+
+  @media (max-width: 54rem) {
+    .highlights li + li {
+      padding-left: 0;
+      border-left: 0;
+      border-top: var(--border);
+    }
+  }
+
+  .award :global(.cup) {
+    position: relative;
+    z-index: 2;
+    grid-area: cup;
+    width: 2.25rem;
+    height: 2.25rem;
+    transition: translate var(--dur-state) var(--ease-out);
+  }
+
+  .when {
+    grid-area: when;
+    justify-self: end;
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+  }
+
+  .contest {
+    grid-area: contest;
+    margin-top: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+  }
+
+  .prize {
+    grid-area: prize;
+    font-size: var(--text-lg);
+    line-height: 1.45;
   }
 
   .h-work {
-    font-size: var(--text-sm);
+    grid-area: work;
     justify-self: start;
-  }
-
-  .more {
-    margin-top: var(--space-3);
+    margin-top: var(--space-2);
     font-size: var(--text-sm);
   }
 
+  .h-work::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  @media (hover: hover) {
+    .award:hover :global(.cup) {
+      translate: 0 -0.25rem;
+    }
+
+    .award:hover .h-work {
+      background-size: 100% var(--line-bold);
+      text-decoration-color: transparent;
+    }
+  }
+
+  /* ---------- セクション ---------- */
   .section {
-    margin-top: var(--space-8);
+    margin-top: var(--space-9);
   }
 
   .feature-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    gap: var(--space-6) var(--space-5);
+    gap: var(--space-7) var(--column-gap);
   }
 
   .rows {
@@ -267,18 +435,18 @@ const links = socialLinks.filter((l) =>
 
   .split {
     display: grid;
-    gap: 0 var(--space-7);
+    gap: 0 var(--space-8);
   }
 
   @media (min-width: 56rem) {
     .split {
-      grid-template-columns: 3fr 2fr;
+      grid-template-columns: 7fr 5fr;
     }
   }
 
   .articles {
     display: grid;
-    gap: var(--space-4);
+    gap: var(--space-5);
     padding: 0;
     list-style: none;
   }
@@ -289,12 +457,13 @@ const links = socialLinks.filter((l) =>
   }
 
   .articles .kind {
-    font-size: var(--text-xs);
+    font-size: var(--text-2xs);
     color: var(--color-muted);
+    letter-spacing: 0.06em;
   }
 
   .articles .meta {
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     color: var(--color-muted);
   }
 </style>

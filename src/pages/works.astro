@@ -19,13 +19,19 @@ const [featured, ...rest] = groups;
   current="works"
 >
   <div class="container">
-    <PageHeader title="Works" subtitle="作品">
+    <PageHeader buddy="box" title="Works" subtitle="作品">
       <p class="sub-links">
-        <a href="/history?lane=dev,award,output">
-          時系列で見る <span aria-hidden="true">→</span>
+        <a href="/history?show=work,award">
+          時系列で見る{" "}
+          <span class="arrow" aria-hidden="true">
+            →
+          </span>
         </a>
         <a href="/activities">
-          活動を見る <span aria-hidden="true">→</span>
+          活動を見る{" "}
+          <span class="arrow" aria-hidden="true">
+            →
+          </span>
         </a>
       </p>
     </PageHeader>
@@ -35,7 +41,7 @@ const [featured, ...rest] = groups;
         <SectionHeading id={featured.key} title={featured.label} />
         <div class="feature-grid">
           {featured.items.map((item) => (
-            <ItemCard item={item} variant="feature" showRole showLinks />
+            <ItemCard item={item} variant="feature" />
           ))}
         </div>
       </section>
@@ -46,7 +52,7 @@ const [featured, ...rest] = groups;
         <SectionHeading id={g.key} title={g.label} />
         <div class="rows">
           {g.items.map((item) => (
-            <ItemCard item={item} showRole />
+            <ItemCard item={item} />
           ))}
         </div>
       </section>

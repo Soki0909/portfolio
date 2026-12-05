@@ -1,3 +1,6 @@
+@import "@fontsource-variable/space-grotesk/wght.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
+@import "@fontsource/noto-sans-jp/700.css";
 @import "./tokens.css";
 
 *,
@@ -9,6 +12,9 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  background: var(--color-bg);
+  scrollbar-gutter: stable;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -18,8 +24,10 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
+  font-feature-settings: "palt" 0;
   overflow-wrap: anywhere;
   line-break: strict;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
@@ -27,8 +35,10 @@ h2,
 h3,
 h4 {
   margin: 0;
+  font-family: var(--font-display);
   line-height: var(--leading-tight);
   font-weight: var(--weight-bold);
+  font-feature-settings: "palt";
   /* 見出しは文節で折り返し、行の長さを揃える（1文字だけ次の行に落ちるのを防ぐ） */
   word-break: auto-phrase;
   text-wrap: balance;
@@ -51,19 +61,52 @@ svg {
   height: auto;
 }
 
-a {
-  color: inherit;
-  text-underline-offset: 0.2em;
-  text-decoration-thickness: 1px;
+::selection {
+  background: var(--color-fg);
+  color: var(--color-bg);
 }
 
-a:hover {
-  text-decoration-thickness: 2px;
+/*
+ * リンク。細い下線の上を、太い線が左から伸びる。
+ * 複数行にまたがっても各行に線が付くよう、背景で描く。
+ */
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--line);
+  text-underline-offset: 0.22em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 var(--line-bold);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition:
+    background-size var(--dur-state) var(--ease-out),
+    text-decoration-color var(--dur-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+  a:hover {
+    background-size: 100% var(--line-bold);
+    text-decoration-color: transparent;
+  }
+}
+
+/* 押した瞬間の反応はポインターのある環境だけ（タッチでは押した跡を残さない） */
+@media (hover: hover) {
+  a:active {
+    opacity: 0.6;
+    transition-duration: var(--dur-press);
+  }
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: var(--line-bold) solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
 }
 
 /* 共通ユーティリティ */
@@ -86,6 +129,21 @@ a:hover {
   border: 0;
 }
 
+/* 欧文のラベル（Works などの見出しの補足、日付） */
+.label-en {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
 /* 本文（Markdown 由来）の体裁 */
 .prose {
   max-width: var(--width-prose);
@@ -96,7 +154,10 @@ a:hover {
 }
 
 .prose h2 {
-  margin-top: var(--space-7);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
   font-size: var(--text-xl);
 }
 
@@ -118,6 +179,237 @@ a:hover {
   margin-top: var(--space-1);
 }
 
+/*
+ * 画面に入ったときの出現（JS が使えるときだけ。JS なしでは最初から見える）。
+ * 位置は少しだけ下から。情報の順序と配置は変えない。
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-reveal]:not([data-reveal="cells"]) {
+    opacity: 0;
+    translate: 0 calc(var(--u) * 2);
+    transition:
+      opacity var(--dur-turn) var(--ease-out),
+      translate var(--dur-turn) var(--ease-out);
+    transition-delay: calc(var(--reveal-i, 0) * var(--stagger));
+  }
+
+  .js [data-reveal]:not([data-reveal="cells"]).is-in {
+    opacity: 1;
+    translate: none;
+  }
+
+  /* 最初の画面にある要素は、動かさずにそのまま見せる（BaseLayout の末尾で付く） */
+  .js .is-instant,
+  .js .is-instant *,
+  .js .is-instant::after {
+    transition: none !important;
+  }
+}
+
+/*
+ * ページ間の遷移（クロスドキュメント View Transitions）。一度で画面が切り替わる動きにする。
+ * - 前のページは少し持ち上がって暗くなり、新しいページが下から覆うように現れる（戻るときは逆向き）
+ * - ヘッダーは動かさない。現在地の印だけが新しい位置へ移る
+ * - 一覧→詳細では、押したカードのカバーが詳細の画像の位置へ広がる
+ * - 入口から本編へは、入口側でロゴを移し終えているため、短く重ねるだけにする
+ * 要素ごとの出現は最初の画面では走らせない（BaseLayout の末尾）。見出しの文字だけが現れる
+ */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition {
+    background: var(--color-fg);
+  }
+
+  ::view-transition-group(*) {
+    animation-duration: var(--dur-turn);
+    animation-timing-function: var(--ease-turn);
+  }
+
+  ::view-transition-old(root) {
+    animation: vt-lift var(--dur-turn) var(--ease-turn) both;
+  }
+
+  ::view-transition-new(root) {
+    animation: vt-cover var(--dur-turn) var(--ease-turn) both;
+  }
+
+  html:active-view-transition-type(back)::view-transition-old(root) {
+    animation-name: vt-lift-back;
+  }
+
+  html:active-view-transition-type(back)::view-transition-new(root) {
+    animation-name: vt-cover-back;
+  }
+
+  /* 入口から：入口のロゴがヘッダーのロゴへ移り（kume-logo）、名前と合図は消え、
+     本編がヘッダーの下から降りてくる。ヘッダーの文字とナビは少し遅れて現れる */
+  html:active-view-transition-type(entrance)::view-transition {
+    background: none;
+  }
+
+  html:active-view-transition-type(entrance)::view-transition-old(root) {
+    animation: vt-fade-out var(--dur-hover) var(--ease-in) both;
+  }
+
+  html:active-view-transition-type(entrance)::view-transition-new(root) {
+    animation: vt-shade var(--dur-scene) var(--ease-out) calc(var(--dur-turn) * 0.6) both;
+  }
+
+  html:active-view-transition-type(entrance)::view-transition-new(site-header) {
+    animation: vt-fade-in var(--dur-state) var(--ease-out) calc(var(--dur-turn) * 0.5) both;
+  }
+
+  ::view-transition-group(kume-logo) {
+    z-index: 2;
+  }
+
+  /* 形は同じ。大きい方（入口）の絵のまま移り、小さくなってからヘッダーの絵に入れ替える
+     （小さい絵を引き伸ばすとぼやけるため） */
+  ::view-transition-old(kume-logo),
+  ::view-transition-new(kume-logo) {
+    height: 100%;
+    width: 100%;
+  }
+
+  ::view-transition-old(kume-logo) {
+    animation: vt-fade-out var(--dur-hover) linear calc(var(--dur-turn) * 0.6) both;
+  }
+
+  ::view-transition-new(kume-logo) {
+    animation: vt-fade-in var(--dur-hover) linear calc(var(--dur-turn) * 0.6) both;
+  }
+
+  ::view-transition-old(site-header),
+  ::view-transition-new(site-header) {
+    animation: none;
+  }
+
+  /* カバーが広がる・縮むあいだは、新旧の絵をそのまま重ねず、新しい方を見せる */
+  ::view-transition-old(*.cover),
+  ::view-transition-new(*.cover) {
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* 相棒は同じ所に残る：新旧の絵を重ねて薄めず（吹き出しが二重・灰色に見える）、新しい方だけを見せる */
+  ::view-transition-old(buddy) {
+    animation: none;
+    opacity: 0;
+  }
+
+  ::view-transition-new(buddy) {
+    animation: none;
+  }
+
+  /* 現在地の印が初めて現れるときは、回りながら現れる */
+  ::view-transition-new(nav-mark):only-child {
+    animation: vt-turn-in var(--dur-state) var(--ease-turn) both;
+  }
+
+  ::view-transition-old(*):only-child {
+    animation: vt-fade-out 160ms var(--ease-in) both;
+  }
+
+  /* ページ内の切り替え（History の絞り込み）では、ページは動かさず重ねて切り替える */
+  html:active-view-transition-type(filter)::view-transition {
+    background: none;
+  }
+
+  /* 行ごとに動かすとレールが途中で途切れて見えるため、図全体を短く重ねて切り替える */
+  html:active-view-transition-type(filter)::view-transition-old(root) {
+    animation: vt-fade-out var(--dur-hover) var(--ease-in) both;
+  }
+
+  html:active-view-transition-type(filter)::view-transition-new(root) {
+    animation: vt-fade-in var(--dur-hover) var(--ease-out) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* 前のページ：少し持ち上がって暗くなる（背景の黒が透ける） */
+@keyframes vt-lift {
+  to {
+    translate: 0 -8vh;
+    opacity: 0.35;
+  }
+}
+
+@keyframes vt-lift-back {
+  to {
+    translate: 0 8vh;
+    opacity: 0.35;
+  }
+}
+
+/* 入口から本編へ：上から下へ開く（ヘッダーは共有名で止まっている） */
+@keyframes vt-shade {
+  from {
+    clip-path: inset(0 0 100% 0);
+    translate: 0 -3vh;
+  }
+
+  to {
+    clip-path: inset(0);
+    translate: 0 0;
+  }
+}
+
+/* 新しいページ：下から覆う */
+/* clip-path は終わりの値も明示する（none とは補間できず、途中で切り替わってしまう） */
+@keyframes vt-cover {
+  from {
+    clip-path: inset(100% 0 0 0);
+    translate: 0 6vh;
+  }
+
+  to {
+    clip-path: inset(0);
+    translate: 0 0;
+  }
+}
+
+@keyframes vt-cover-back {
+  from {
+    clip-path: inset(0 0 100% 0);
+    translate: 0 -6vh;
+  }
+
+  to {
+    clip-path: inset(0);
+    translate: 0 0;
+  }
+}
+
+@keyframes vt-turn-in {
+  from {
+    opacity: 0;
+    rotate: -90deg;
+    scale: 0.4;
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -125,6 +417,13 @@ a:hover {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* 矢印は Space Grotesk に字形がないため、等幅書体の字形を使う */
+.arrow {
+  font-family: var(--font-mono);
+  font-weight: 400;
 }

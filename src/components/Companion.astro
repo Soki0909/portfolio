@@ -1,0 +1,470 @@
+---
+/**
+ * ページを一緒に見て回る相棒（装飾。aria-hidden）。振る舞いは scripts/companion.ts。
+ * - ページの文字・線・画像・図の部品などを足場にして、スクロールについてくる
+ * - ページを移るときは、相棒だけがその場に残り、新しいページの足場へ降りる
+ *   （前のページで位置を sessionStorage に残し、下のインラインスクリプトで最初の描画の前に置く）
+ * JS なし・動きを減らす設定では出さない（見出しの静止版が見える）。
+ */
+import Buddy from "./Buddy.astro";
+import { eventLines, linesFor } from "../data/companion";
+
+interface Props {
+  /** ページのパス（持ち物と台詞を選ぶ） */
+  path: string;
+}
+const page = linesFor(Astro.props.path);
+const item = page.item;
+---
+
+<Buddy item={item} companion class="companion">
+  <span class="say" data-say></span>
+  <span class="emote" data-emote></span>
+</Buddy>
+<script
+  type="application/json"
+  id="companion-lines"
+  set:html={JSON.stringify({ ...page, events: eventLines })}
+/>
+<script is:inline>
+  // 前のページから来たとき：最初の描画の前に、前のページと同じ画面上の位置に置く
+  (() => {
+    const el = document.querySelector("[data-companion]");
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let s = null;
+    try {
+      s = JSON.parse(sessionStorage.getItem("kume-buddy") || "null");
+      sessionStorage.removeItem("kume-buddy");
+    } catch {}
+    if (!s || !(Date.now() - s.t < 8000)) return;
+    const w = el.offsetWidth;
+    el.dataset.arrive = "";
+    el.dataset.holding = s.item;
+    el.dataset.face = String(s.face);
+    el.style.position = "fixed";
+    el.style.translate = s.vx - w / 2 + "px " + (s.vy - w) + "px";
+    el.style.viewTransitionName = "buddy";
+    // 喋っている途中だった一言：同じ所まで出しておく（続きは scripts/companion.ts）
+    const say = el.querySelector("[data-say]");
+    if (s.talk && say) {
+      el.dataset.talk = JSON.stringify(s.talk);
+      say.dataset.text = s.talk.text;
+      say.textContent = Array.from(s.talk.text).slice(0, s.talk.n).join("");
+      say.style.width = s.talk.width + "px";
+      say.style.setProperty("--say-shift", s.talk.shift || "0px");
+      // 出てくる動きを付けずに、最初から出しておく（遷移の写しが出かけの薄い吹き出しにならない）
+      say.style.transition = "none";
+      say.classList.add("is-on");
+    }
+  })();
+</script>
+
+<style is:global>
+  .buddy.companion {
+    --buddy-w: 2.75rem;
+    position: absolute;
+    left: 0;
+    top: 0;
+    /* ヘッダー（z-index: 20）の下をくぐる */
+    z-index: 15;
+    will-change: translate;
+  }
+
+  .companion:not([data-arrive]):not(.is-on) {
+    visibility: hidden;
+  }
+
+  .companion[data-face="-1"] svg {
+    scale: -1 1;
+  }
+
+  /* 体と持ち物の形だけを押せるようにする（周りは下の文字やリンクに通す） */
+  .companion.is-on .hop {
+    pointer-events: visiblePainted;
+    cursor: grab;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .companion {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* 掴んで運ぶあいだは、ページの文字を選ばない */
+  html.buddy-dragging,
+  html.buddy-dragging * {
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    cursor: grabbing !important;
+  }
+
+  /* 歩く：脚を交互に上げる */
+  .companion.is-walking .leg {
+    animation: buddy-step var(--gait, 280ms) steps(1, end) infinite;
+  }
+
+  .companion.is-walking .leg-r {
+    animation-delay: calc(var(--gait, 280ms) / -2);
+  }
+
+  @keyframes buddy-step {
+    0% {
+      translate: 0 -1.4px;
+    }
+    50% {
+      translate: 0 0;
+    }
+  }
+
+  /* 相棒が動くときは、見出しの静止版を隠す（位置は相棒が現れる目印として使う） */
+  @media (prefers-reduced-motion: no-preference) {
+    .js [data-buddy] {
+      visibility: hidden;
+    }
+  }
+
+  /*
+   * 吹き出し：頭の上の、角の丸い小さな札。本文と見分けがつくよう、等幅の書体・細い線・薄い色にする。
+   * 文字は一字ずつ出る（scripts/companion.ts）。画面の左右からはみ出すときは --say-shift でずらす
+   */
+  .companion .say {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + var(--space-2));
+    translate: calc(-50% + var(--say-shift, 0px)) 0;
+    padding: 0.3em 0.75em 0.35em;
+    border: var(--line) solid var(--color-fg);
+    border-radius: 0.9em;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-mono), var(--font-jp);
+    font-size: var(--text-2xs);
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    line-height: 1.5;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.6;
+    transform-origin: calc(50% - var(--say-shift, 0px)) 130%;
+    transition:
+      opacity var(--dur-hover) var(--ease-out),
+      scale var(--dur-hover) var(--ease-out);
+  }
+
+  /* しっぽ：線で描いた小さな三角（下の角を相棒へ向ける） */
+  .companion .say::after {
+    content: "";
+    position: absolute;
+    left: calc(50% - var(--say-shift, 0px));
+    top: 100%;
+    width: 0.45rem;
+    height: 0.45rem;
+    translate: -50% -55%;
+    rotate: 45deg;
+    border-right: var(--line) solid var(--color-fg);
+    border-bottom: var(--line) solid var(--color-fg);
+    background: var(--color-bg);
+  }
+
+  .companion .say.is-on {
+    opacity: 1;
+    scale: 1;
+  }
+
+  /* 気持ちの印（！・？・♪ など）：頭の右上に小さく出る */
+  .companion .emote {
+    position: absolute;
+    left: 78%;
+    bottom: 88%;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    line-height: 1;
+    color: var(--color-fg);
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .companion[data-face="-1"] .emote {
+    left: auto;
+    right: 78%;
+  }
+
+  /* 掴まれているあいだ */
+  .companion.is-held .hop {
+    cursor: grabbing;
+  }
+
+  .companion.is-held .leg {
+    animation: buddy-step 120ms steps(1, end) infinite;
+  }
+
+  .companion.is-held .leg-r {
+    animation-delay: -60ms;
+  }
+
+  /* 着地の砂ぼこりと、自分で作る足場（棒）。文書座標に置く */
+  .buddy-dust,
+  .buddy-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 15;
+    background: var(--color-fg);
+    pointer-events: none;
+  }
+
+  .buddy-bar {
+    transform-origin: center;
+  }
+
+  /* 跳び板：足もとに出て、縮んでから相棒を放り上げる */
+  .buddy-spring {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 15;
+    pointer-events: none;
+    transform-origin: 50% 0;
+  }
+
+  .buddy-spring svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: var(--color-fg);
+  }
+
+  /* ページの中に置いてある持ち物（拾える） */
+  .buddy-loot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 14;
+    pointer-events: none;
+    line-height: 0;
+  }
+
+  .buddy-loot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: var(--color-fg);
+  }
+
+  .buddy-loot svg .glasses {
+    stroke: var(--color-fg);
+  }
+
+  /*
+   * 入口（白黒が反転する画面）：相棒と部品を「差」で重ね、背景が黒になっても見えるようにする。
+   * 色を入れ替えて描き、白い背景の上では元の色に戻る
+   */
+  body.is-bare {
+    --buddy-ink: var(--color-bg);
+    --buddy-paper: var(--color-fg);
+  }
+
+  .is-bare .companion:not(.is-plain),
+  .is-bare .buddy-dust,
+  .is-bare .buddy-bar,
+  .is-bare .buddy-spring,
+  .is-bare .buddy-loot {
+    --color-fg: var(--buddy-ink);
+    --color-bg: var(--buddy-paper);
+    mix-blend-mode: difference;
+  }
+
+  html:not(.js) .companion {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .companion {
+      display: none;
+    }
+  }
+
+  @media print {
+    .companion {
+      display: none;
+    }
+  }
+  /* ---------- 経路探索の可視化（scripts/companion-viz.ts） ---------- */
+  .buddy-viz {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    /* 相棒（15）の下、ヘッダー（20）の下 */
+    z-index: 14;
+    pointer-events: none;
+    mix-blend-mode: difference;
+  }
+
+  .buddy-viz-hud {
+    position: fixed;
+    left: var(--space-3);
+    bottom: var(--space-3);
+    z-index: 21;
+    width: min(17rem, calc(100vw - var(--space-3) * 2));
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    border: var(--border-strong);
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-mono), var(--font-jp);
+    font-size: var(--text-2xs);
+    line-height: 1.5;
+  }
+
+  .buddy-viz-hud header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: var(--space-1);
+    margin-bottom: var(--space-2);
+    border-bottom: var(--border);
+  }
+
+  .buddy-viz-hud .title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-label);
+  }
+
+  .buddy-viz-hud .live {
+    width: 0.45rem;
+    height: 0.45rem;
+    background: var(--color-fg);
+    animation: buddy-viz-live var(--dur-scene) var(--ease-in-out) infinite alternate;
+  }
+
+  @keyframes buddy-viz-live {
+    to {
+      opacity: 0.2;
+    }
+  }
+
+  .buddy-viz-hud .close {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-right: calc(var(--space-2) * -1);
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  .buddy-viz-hud dl {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: 0.15rem var(--space-2);
+    margin: 0;
+  }
+
+  .buddy-viz-hud dt {
+    color: var(--color-muted);
+  }
+
+  .buddy-viz-hud dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .buddy-viz-hud details {
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: var(--border);
+  }
+
+  .buddy-viz-hud summary {
+    color: var(--color-muted);
+    cursor: pointer;
+  }
+
+  .buddy-viz-hud ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.15rem var(--space-2);
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .buddy-viz-hud li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .buddy-viz-hud details p {
+    margin: var(--space-2) 0 0;
+    color: var(--color-muted);
+  }
+
+  /* 凡例の見本 */
+  .buddy-viz-hud i {
+    flex: none;
+    width: 1rem;
+    height: 0.5rem;
+    background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+  }
+
+  .buddy-viz-hud .k-blocked {
+    background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 4px) center /
+      100% 1px no-repeat;
+  }
+
+  .buddy-viz-hud .k-box {
+    background: var(--color-highlight);
+  }
+
+  .buddy-viz-hud .k-anchor {
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-inline: 0.3rem;
+    background: none;
+    border: var(--line) solid currentColor;
+  }
+
+  .buddy-viz-hud .k-arc {
+    background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px) center /
+      100% 2px no-repeat;
+  }
+
+  .buddy-viz-hud .k-band {
+    width: 3px;
+    height: 0.75rem;
+    margin-inline: calc((1rem - 3px) / 2);
+    background: currentColor;
+  }
+
+  .buddy-viz-hud .k-free {
+    background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
+  }
+
+  /* 狭い画面では、状態・判断・経路だけにして、ページを覆いすぎない */
+  @media (max-width: 30rem) {
+    .buddy-viz-hud {
+      left: var(--space-2);
+      bottom: var(--space-2);
+      width: min(13rem, calc(100vw - var(--space-2) * 2));
+      padding: var(--space-1) var(--space-2) var(--space-2);
+    }
+
+    .buddy-viz-hud .more {
+      display: none;
+    }
+  }
+</style>

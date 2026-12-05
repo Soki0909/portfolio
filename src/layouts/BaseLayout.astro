@@ -2,7 +2,9 @@
 import "../styles/global.css";
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import Companion from "../components/Companion.astro";
 import { site, type NavKey } from "../data/site";
+import transitions from "../scripts/transitions.inline.js?raw";
 
 interface Props {
   /** ページ名。省略時はサイト名のみ */
@@ -30,6 +32,13 @@ const fullTitle = title ? `${title} | ${site.shortName}` : site.name;
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#ffffff" />
+    <script is:inline>
+      document.documentElement.classList.add("js");
+    </script>
+    <script is:inline set:html={transitions} />
+    {/* 遷移の最初の描画を本文の読み込みまで待たせ、共有要素を確実に見つける */}
+    <link rel="expect" href="#page-end" blocking="render" />
     <slot name="head" />
   </head>
   <body class:list={[bare && "is-bare"]}>
@@ -45,8 +54,34 @@ const fullTitle = title ? `${title} | ${site.shortName}` : site.name;
       <slot />
     </main>
     {!bare && <SiteFooter />}
+    {/*
+     * 最初の画面に入っている要素は、描画の前に表示済みにする（遷移のあとに要素ごとの出現が
+     * もう一度走ると、二重に動いて見えるため）。画面より下の要素だけがスクロールで現れる。
+     */}
+    <script is:inline>
+      (() => {
+        const h = innerHeight;
+        const els = document.querySelectorAll("[data-reveal]");
+        for (const el of els) {
+          if (el.getBoundingClientRect().top < h) el.classList.add("is-in", "is-instant");
+        }
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            document
+              .querySelectorAll(".is-instant")
+              .forEach((el) => el.classList.remove("is-instant")),
+          ),
+        );
+      })();
+    </script>
+    <Companion path={Astro.url.pathname} />
+    <span id="page-end" hidden></span>
   </body>
 </html>
+
+<script>
+  import "../scripts/site.ts";
+</script>
 
 <style>
   body:not(.is-bare) {

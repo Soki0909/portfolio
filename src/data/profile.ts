@@ -12,7 +12,7 @@ export const profile = {
   name: "久米 蒼輝",
   nameEn: "KUME Soki",
   /** Home の冒頭 */
-  affiliation: "金沢工業大学 情報工学科4年。2027年4月から同大学大学院に進学予定です。",
+  affiliation: "金沢工業大学 情報工学科4年",
   intro:
     "身近なものに新しい体験を加える開発が好きです。ハッカソンでのチーム開発を中心に、個人開発や技術イベントの企画・運営にも取り組んでいます。",
 } as const;
@@ -23,9 +23,6 @@ export const socialLinks: ExternalLink[] = [
   { label: "note", url: "https://note.com/9me" },
   { label: "Mathlog", url: "https://mathlog.info/users/raIAdq0dpjYVwcKxGPieX40gx5n1" },
 ];
-
-/** Home の冒頭に出すリンク（About には全件） */
-export const primarySocialLabels = ["GitHub", "X"] as const;
 
 export const education: { period: string; school: string }[] = [
   { period: "2020年4月〜2023年3月", school: "滋賀県立瀬田工業高等学校 電気科" },

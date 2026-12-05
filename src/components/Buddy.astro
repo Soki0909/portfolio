@@ -1,0 +1,279 @@
+---
+/**
+ * 小さなキャラクター（装飾。aria-hidden）。体はロゴと同じ部品（正方形・四分円の角・棒）で組む。
+ * - 静止版：ページ見出しの文字の上などに置く。JS なし・動きを減らす設定のときに見え、
+ *   JS が動くときは、ページを一緒に見て回る相棒（Companion）が現れる位置の目印になる
+ * - 相棒版（companion）：持ち物をすべて持ち、data-holding で一つを見せる（scripts/companion.ts）
+ * 置き場所の要素（position: relative）の中に置き、--buddy-w で大きさを決める。
+ */
+export type BuddyItem = "box" | "flag" | "glasses" | "paper" | "clock" | "cup" | "question";
+export const buddyItems: BuddyItem[] = [
+  "box",
+  "flag",
+  "glasses",
+  "paper",
+  "clock",
+  "cup",
+  "question",
+];
+
+interface Props {
+  item: BuddyItem;
+  class?: string;
+  /** 相棒が出てくるまでの待ち（ms）。ページ見出しの文字が現れ終わるのを待つ */
+  delay?: number;
+  /** 相棒版：持ち物をすべて描き、切り替えられるようにする */
+  companion?: boolean;
+}
+const { item, class: className, delay = 0, companion = false } = Astro.props;
+const items = companion ? buddyItems : [item];
+---
+
+<span
+  class:list={["buddy", className, companion && "is-companion"]}
+  data-buddy={companion ? undefined : item}
+  data-companion={companion ? "" : undefined}
+  data-holding={item}
+  aria-hidden="true"
+  style={`--buddy-delay: ${delay}ms`}
+>
+  <span class="clip">
+    <svg viewBox="-8 -12 40 40" focusable="false">
+      <g class="hop" data-buddy-hop>
+        <g class="pose" data-buddy-pose>
+          {items.includes("box") && (
+            <g class="item" data-item="box">
+              <rect x="5" y="-1.6" width="14" height="9.6" class="paper-fill" />
+              <path d="M12 -1.6V8" class="ink-line" />
+            </g>
+          )}
+          {items.includes("flag") && (
+            <g class="item" data-item="flag">
+              <rect x="20" y="15" width="2.6" height="2" />
+              <rect x="22" y="-10" width="1.8" height="27" />
+              <path d="M23.8 -10H31l-2.6 3.4L31 -3.2h-7.2z" class="flip-left" data-flip />
+            </g>
+          )}
+          {items.includes("paper") && (
+            <g class="item" data-item="paper">
+              <rect x="20" y="15" width="2.6" height="2" />
+              <g data-flip class="flip-center">
+                <rect x="22.2" y="4" width="9" height="12" class="paper-fill" />
+                <path d="M24.2 7.6h5M24.2 10.2h5M24.2 12.8h3.2" class="ink-line thin" />
+              </g>
+            </g>
+          )}
+          {items.includes("clock") && (
+            <g class="item" data-item="clock">
+              <circle cx="12" cy="1.6" r="6" class="paper-fill" />
+              <path d="M12 1.6V-2.2M12 1.6h2.8" class="ink-line hands" data-hands />
+            </g>
+          )}
+          {items.includes("cup") && (
+            <g class="item" data-item="cup">
+              <path d="M6.4 -3.6h11.2v3.4a5.6 5.6 0 0 1 -11.2 0z" />
+              <rect x="11" y="1.8" width="2" height="3.4" />
+              <rect x="8.4" y="5.2" width="7.2" height="2.8" />
+            </g>
+          )}
+          {items.includes("question") && (
+            <g class="item" data-item="question">
+              <path
+                d="M8.6 -4.2a3.4 3.4 0 1 1 4.6 3.2c-0.8 0.3 -1.2 0.9 -1.2 1.8V2.4M12 4.6v1.6"
+                class="ink-line"
+              />
+            </g>
+          )}
+          {companion && <rect x="-3" y="13.4" width="7" height="2.6" class="arm" data-arm />}
+          <path class="body" d="M4 24V12a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v12z" />
+          <rect x="6" y="24" width="3.2" height="4" class="leg leg-l" />
+          <rect x="14.8" y="24" width="3.2" height="4" class="leg leg-r" />
+          <g class="eyes" data-buddy-eyes>
+            <g class="eye-set open" data-eye="open">
+              <rect x="8.2" y="13" width="2.6" height="4.2" />
+              <rect x="13.2" y="13" width="2.6" height="4.2" />
+            </g>
+            {companion && (
+              <>
+                <g class="eye-set line" data-eye="happy">
+                  <path d="M8 16.4l1.5-2.4 1.5 2.4M13 16.4l1.5-2.4 1.5 2.4" />
+                </g>
+                <g class="eye-set line" data-eye="squint">
+                  <path d="M8.4 13.4l2.4 1.7-2.4 1.7M15.6 13.4l-2.4 1.7 2.4 1.7" />
+                </g>
+                <g class="eye-set" data-eye="closed">
+                  <rect x="8" y="15.2" width="3" height="1.1" />
+                  <rect x="13" y="15.2" width="3" height="1.1" />
+                </g>
+                <g class="eye-set" data-eye="wide">
+                  <rect x="7.7" y="12.3" width="3.4" height="5.4" />
+                  <rect x="12.9" y="12.3" width="3.4" height="5.4" />
+                </g>
+                <rect class="mouth" x="11" y="19.4" width="2" height="1.4" data-mouth />
+              </>
+            )}
+          </g>
+          {items.includes("glasses") && (
+            <g class="item glasses" data-item="glasses">
+              <circle cx="9.5" cy="15.1" r="3.1" />
+              <circle cx="14.5" cy="15.1" r="3.1" />
+            </g>
+          )}
+        </g>
+      </g>
+    </svg>
+  </span>
+  <slot />
+</span>
+
+<style>
+  .buddy {
+    position: absolute;
+    width: var(--buddy-w, 3rem);
+    aspect-ratio: 1;
+    pointer-events: none;
+    line-height: 0;
+  }
+
+  /* 立っている面より下は見せない（面の内側から顔を出す） */
+  .clip {
+    display: block;
+    width: 100%;
+    height: 100%;
+    clip-path: inset(-100% -100% 0 -100%);
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: var(--color-fg);
+    pointer-events: none;
+  }
+
+  .paper-fill {
+    fill: var(--color-bg);
+    stroke: var(--color-fg);
+    stroke-width: 1.6;
+  }
+
+  .ink-line {
+    fill: none;
+    stroke: var(--color-fg);
+    stroke-width: 1.6;
+    stroke-linecap: square;
+  }
+
+  .ink-line.thin {
+    stroke-width: 1.1;
+  }
+
+  .eyes {
+    fill: var(--color-bg);
+  }
+
+  .eyes rect {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .glasses {
+    fill: none;
+    stroke: var(--color-bg);
+    stroke-width: 1.1;
+  }
+
+  /* 体の変形（着地でつぶれる・跳ぶと伸びる）は足もとを中心にする */
+  .pose {
+    transform-box: view-box;
+    transform-origin: 12px 28px;
+  }
+
+  .hands {
+    transform-box: view-box;
+    transform-origin: 12px 1.6px;
+  }
+
+  .item,
+  .flip-center {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .flip-left {
+    transform-box: fill-box;
+    transform-origin: left center;
+  }
+
+  .leg {
+    transform-box: fill-box;
+  }
+
+  /* 手を振る腕：体の左のつけ根で回す。ふだんは見せない */
+  .arm {
+    transform-box: view-box;
+    transform-origin: 4px 14.7px;
+    rotate: 40deg;
+    opacity: 0;
+  }
+
+  /* 相棒版：表情（data-expr）で目の形を替える。口は喋るあいだと驚いたときだけ */
+  .eye-set.line {
+    fill: none;
+    stroke: var(--color-bg);
+    stroke-width: 1.3;
+    stroke-linecap: square;
+  }
+
+  .is-companion .eye-set:not(.open),
+  .is-companion .mouth {
+    display: none;
+  }
+
+  .is-companion[data-expr="happy"] [data-eye="happy"],
+  .is-companion[data-expr="squint"] [data-eye="squint"],
+  .is-companion[data-expr="closed"] [data-eye="closed"],
+  .is-companion[data-expr="wide"] [data-eye="wide"],
+  .is-companion[data-expr="wide"] .mouth,
+  .is-companion.is-talking .mouth {
+    display: inline;
+  }
+
+  .is-companion[data-expr="happy"] .eye-set.open,
+  .is-companion[data-expr="squint"] .eye-set.open,
+  .is-companion[data-expr="closed"] .eye-set.open,
+  .is-companion[data-expr="wide"] .eye-set.open {
+    display: none;
+  }
+
+  .mouth {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .is-companion.is-talking .mouth {
+    animation: buddy-talk 180ms steps(1, end) infinite;
+  }
+
+  @keyframes buddy-talk {
+    50% {
+      scale: 1 0.3;
+    }
+  }
+
+  /* 相棒版：持っている物だけを見せる */
+  .is-companion .item {
+    display: none;
+  }
+
+  .is-companion[data-holding="box"] [data-item="box"],
+  .is-companion[data-holding="flag"] [data-item="flag"],
+  .is-companion[data-holding="paper"] [data-item="paper"],
+  .is-companion[data-holding="clock"] [data-item="clock"],
+  .is-companion[data-holding="cup"] [data-item="cup"],
+  .is-companion[data-holding="question"] [data-item="question"],
+  .is-companion[data-holding="glasses"] [data-item="glasses"] {
+    display: inline;
+  }
+</style>

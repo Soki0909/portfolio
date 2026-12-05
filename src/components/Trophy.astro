@@ -1,0 +1,46 @@
+---
+/**
+ * トロフィーの印。ロゴと同じ部品（正方形・棒・四分円）で組み、画面に入ると組み上がる（site.ts の initAssemble）。
+ * 装飾なので読み上げない。
+ */
+interface Props {
+  class?: string;
+  /** 組み上がりの散らばり方の種 */
+  seed?: number;
+}
+const { class: className, seed = 5 } = Astro.props;
+const PARTS = [
+  "M4 2h12v3H4z", // 縁
+  "M1 5h3v3A3 3 0 0 1 1 5z", // 左の取っ手
+  "M16 5h3A3 3 0 0 1 16 8z", // 右の取っ手
+  "M5 5h10v4H5z", // 胴
+  "M5 9h5v5A5 5 0 0 1 5 9z", // 底（左）
+  "M10 9h5a5 5 0 0 1-5 5z", // 底（右）
+  "M9 14h2v2H9z", // 脚
+  "M6 16h8v2H6z", // 台
+];
+---
+
+<svg class:list={["trophy", className]} viewBox="0 0 20 20" aria-hidden="true" data-assemble={seed}>
+  {PARTS.map((d) => (
+    <path d={d} data-piece />
+  ))}
+</svg>
+
+<style>
+  .trophy {
+    overflow: visible;
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 0.08;
+  }
+
+  .trophy[data-assemble] {
+    cursor: pointer;
+  }
+
+  .trophy path {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+</style>

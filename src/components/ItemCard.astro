@@ -2,25 +2,27 @@
 /**
  * 作品・活動のカード。
  * - タイトルのリンクをカード全体に広げる（どこを押しても詳細へ）
- * - 直接リンク（GitHub・動画など）はカード全体のリンクより手前に置き、入れ子にしない
- * variant="feature" は画像枠付きの大きなカード、"row" は一覧用の行。
+ * - 担当・役割と外部リンクは詳細ページで扱い、一覧では出さない
+ * - 時期と開発形態は文章ではなく札（PeriodStamp）で示す
+ * - ポインター・フォーカスでカバーの各マスが回り、タイトルの矢印が伸びる
+ * - 詳細へ移るとき、作品名とカバーが詳細ページの見出しと画像へ移る（View Transitions）
+ * variant="feature" はカバー付きの大きなカード、"row" は一覧用の行。
  */
-import { actionLinks, formOf, hrefOf, refOf, type Item } from "../lib/content";
-import ExternalLink from "./ExternalLink.astro";
-import Placeholder from "./Placeholder.astro";
+import { formOf, getEventsFor, hrefOf, refOf, type Item } from "../lib/content";
+import Trophy from "./Trophy.astro";
+import ItemCover from "./ItemCover.astro";
+import { mediaOf } from "../lib/media";
+import PeriodStamp from "./PeriodStamp.astro";
+import { site } from "../data/site";
 
 interface Props {
   item: Item;
   variant?: "feature" | "row";
   headingLevel?: 2 | 3 | 4;
-  /** 期間と開発形態の行 */
+  /** 時期と開発形態の札 */
   showMeta?: boolean;
   /** 成果の行（Home の代表作品では冒頭の「主な実績」と重なるため出さない） */
   showHighlight?: boolean;
-  /** 担当・役割の行 */
-  showRole?: boolean;
-  /** 直接リンク（最大2件） */
-  showLinks?: boolean;
   /** 成果の行を差し替える（Home の主な活動など） */
   highlight?: string | undefined;
   /** 期間などの代わりに出す短い補足（関連カードで「作品」「活動」を示すなど） */
@@ -33,49 +35,44 @@ const {
   headingLevel = 3,
   showMeta = true,
   showHighlight = true,
-  showRole = false,
-  showLinks = false,
   highlight,
   note,
 } = Astro.props;
 const Heading = `h${headingLevel}` as "h3";
 const form = formOf(item);
-const meta = note ? [note] : showMeta ? [item.data.period.label, form].filter(Boolean) : [];
-/** 個人での制作は形態だけで担当が分かるので、担当の行を出さない */
-const solo = form?.includes("個人") ?? false;
-const role = showRole && !solo ? item.data.role : undefined;
-const shownHighlight = showHighlight ? (highlight ?? item.data.highlight) : undefined;
-/** 原稿で一言紹介と役割が同じ文のときは、役割として1回だけ出す */
-const achievement = shownHighlight === role ? undefined : shownHighlight;
-const roleLabel = item.collection === "works" ? "担当" : "役割";
-const links = showLinks ? actionLinks(item) : [];
+const achievement = showHighlight ? (highlight ?? item.data.highlight) : undefined;
+/** 受賞のある作品・活動は、成果の行をトロフィーの印で始める（それ以外は縦線） */
+const awarded = (await getEventsFor(item)).some((e) => e.data.lane === "award");
+const ref = refOf(item);
+const hasMedia = mediaOf(ref) !== undefined;
 ---
 
-<article class:list={["card", variant]} data-ref={refOf(item)}>
-  {variant === "feature" && <Placeholder class="thumb" />}
+<article class:list={["card", variant]} data-card data-ref={ref} data-reveal>
+  {variant === "feature" && (hasMedia || site.showImagePlaceholders) && <ItemCover item={item} />}
   <div class="body">
     <Heading class="title">
-      <a href={hrefOf(item)}>{item.data.title}</a>
+      <a href={hrefOf(item)}>
+        <span class="title-text">{item.data.title}</span>
+        <svg class="arrow" viewBox="0 0 16 10" aria-hidden="true">
+          <path d="M0 4.4h13v1.2H0z" />
+          <path d="M10.6 0.6 14.6 5l-4 4.4" fill="none" stroke="currentColor" stroke-width="1.2" />
+        </svg>
+      </a>
     </Heading>
     <p class="summary">{item.data.summary}</p>
-    {meta.length > 0 && <p class="meta">{meta.join(" ・ ")}</p>}
-    {achievement && <p class="achievement">{achievement}</p>}
-    {role && (
-      <p class="role">
-        <span class="label">{roleLabel}</span>
-        {role}
+    {note ? (
+      <p class="meta note">{note}</p>
+    ) : (
+      showMeta && <PeriodStamp class="meta" period={item.data.period} form={form} />
+    )}
+    {achievement && (
+      <p class:list={["achievement", { "is-award": awarded }]}>
+        {awarded && <Trophy class="mini" />}
+        {achievement}
       </p>
     )}
-    {links.length > 0 && (
-      <ul class="links" aria-label={`${item.data.title}のリンク`}>
-        {links.map((l) => (
-          <li>
-            <ExternalLink href={l.url}>{l.label}</ExternalLink>
-          </li>
-        ))}
-      </ul>
-    )}
   </div>
+  {variant === "row" && hasMedia && <ItemCover item={item} size="row" class="row-thumb" />}
 </article>
 
 <style>
@@ -84,15 +81,60 @@ const links = showLinks ? actionLinks(item) : [];
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    gap: var(--space-3);
-  }
-
-  .card:hover .title a {
-    text-decoration-thickness: 2px;
+    gap: var(--space-4);
   }
 
   .title {
     font-size: var(--text-lg);
+    letter-spacing: -0.005em;
+  }
+
+  .title a {
+    background: none;
+    text-decoration: none;
+  }
+
+  .title-text {
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 var(--line-bold);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition: background-size var(--dur-state) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .card:hover .title-text {
+      background-size: 100% var(--line-bold);
+    }
+  }
+
+  .title a:focus-visible .title-text {
+    background-size: 100% var(--line-bold);
+  }
+
+  /* 矢印は普段は短く、ポインターが乗ると伸びる */
+  .arrow {
+    display: inline-block;
+    width: 0.9em;
+    margin-left: 0.35em;
+    fill: currentColor;
+    vertical-align: -0.02em;
+    opacity: 0;
+    translate: -0.4em 0;
+    transition:
+      opacity var(--dur-hover) var(--ease-out),
+      translate var(--dur-state) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .card:hover .arrow {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  .title a:focus-visible .arrow {
+    opacity: 1;
+    translate: 0 0;
   }
 
   /* 見出しのリンクをカード全体に広げる */
@@ -100,6 +142,7 @@ const links = showLinks ? actionLinks(item) : [];
     content: "";
     position: absolute;
     inset: 0;
+    z-index: 1;
   }
 
   .title a:focus-visible {
@@ -107,8 +150,8 @@ const links = showLinks ? actionLinks(item) : [];
   }
 
   .card:has(.title a:focus-visible) {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 4px;
+    outline: var(--line-bold) solid var(--color-focus);
+    outline-offset: 6px;
   }
 
   .body {
@@ -117,52 +160,114 @@ const links = showLinks ? actionLinks(item) : [];
     align-content: start;
   }
 
-  .meta {
+  .summary {
     font-size: var(--text-sm);
+    line-height: 1.8;
+  }
+
+  .note {
+    font-size: var(--text-xs);
     color: var(--color-muted);
+    letter-spacing: 0.02em;
+  }
+
+  .body > :global(.meta) {
+    margin-block: var(--space-1);
   }
 
   .achievement {
+    padding-left: var(--space-3);
+    border-left: var(--line-bold) solid var(--color-fg);
     font-size: var(--text-sm);
     font-weight: var(--weight-bold);
+    line-height: 1.6;
   }
 
-  .role {
-    font-size: var(--text-sm);
+  .achievement.is-award {
+    display: grid;
+    grid-template-columns: 1.1rem 1fr;
+    gap: var(--space-2);
+    padding-left: 0;
+    border-left: 0;
   }
 
-  .label {
-    margin-right: var(--space-2);
-    padding: 0 var(--space-1);
-    border: var(--border);
-    font-size: var(--text-xs);
-    color: var(--color-muted);
+  .achievement :global(.mini) {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: 0.15em;
   }
 
-  /* 直接リンクはカード全体のリンクより手前に置く */
-  .links {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    margin-top: var(--space-1);
-    padding: 0;
-    list-style: none;
-    font-size: var(--text-sm);
-  }
-
-  .links :global(a) {
-    display: inline-block;
-    padding-block: var(--space-1);
-  }
-
+  /* ---------- 行 ---------- */
   .row {
-    padding-block: var(--space-4);
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-4);
+    padding-block: var(--space-5);
     border-bottom: var(--border);
+    isolation: isolate;
+  }
+
+  /* 行の背景が左から伸びる */
+  .row::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--space-3) * -1);
+    z-index: -1;
+    background: var(--color-surface);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--dur-state) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .row:hover::before {
+      transform: scaleX(1);
+    }
   }
 
   .row .title {
     font-size: var(--text-base);
+  }
+
+  .row :global(.row-thumb) {
+    width: 6rem;
+    align-self: start;
+  }
+
+  /* PC では画像の有無にかかわらず右の列を取り、行ごとに日付・成果の列の位置をそろえる */
+  @media (min-width: 48rem) {
+    .row {
+      grid-template-columns: minmax(0, 1fr) 9rem;
+    }
+
+    .row :global(.row-thumb) {
+      width: 9rem;
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .row .body {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: var(--space-6);
+    }
+
+    .row .title,
+    .row .summary {
+      grid-column: 1;
+    }
+
+    .row .body > :global(.meta),
+    .row .achievement {
+      grid-column: 2;
+    }
+
+    .row .body > :global(.meta) {
+      grid-row: 1 / span 2;
+      align-self: start;
+      margin-block: 0;
+    }
+
+    .row .achievement {
+      align-self: start;
+    }
   }
 </style>

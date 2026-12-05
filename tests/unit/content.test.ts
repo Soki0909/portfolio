@@ -87,3 +87,13 @@ describe("参照の整合性", () => {
     for (const a of articles) for (const r of a.related ?? []) expect(refs).toContain(r);
   });
 });
+
+describe("主な実績の大会名と賞", () => {
+  test("分けて組むときも、つなげると出来事の名前と同じ（文言を変えない）", () => {
+    const split = (
+      events as unknown as { title: string; contest?: string; prize?: string }[]
+    ).filter((e) => e.contest !== undefined || e.prize !== undefined);
+    expect(split.length).toBeGreaterThan(0);
+    for (const e of split) expect(`${e.contest} ${e.prize}`).toBe(e.title);
+  });
+});

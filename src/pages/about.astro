@@ -1,5 +1,6 @@
 ---
-import ExternalLink from "../components/ExternalLink.astro";
+import SocialLinks from "../components/SocialLinks.astro";
+import Glasses from "../components/Glasses.astro";
 import PageHeader from "../components/PageHeader.astro";
 import SectionHeading from "../components/SectionHeading.astro";
 import TagList from "../components/TagList.astro";
@@ -51,7 +52,7 @@ const toc = [
   current="about"
 >
   <div class="container">
-    <PageHeader title="About" subtitle="プロフィール">
+    <PageHeader buddy="glasses" title="About" subtitle="プロフィール">
       <nav aria-label="このページの目次" class="toc">
         <ul>
           {toc.map((t) => (
@@ -65,11 +66,14 @@ const toc = [
 
     <section class="section" aria-labelledby="profile">
       <SectionHeading id="profile" title="自己紹介" />
-      <div class="prose">
-        <p>
-          {profile.name}（{profile.nameEn}）。金沢工業大学 工学部
-          情報工学科4年です。2027年4月から同大学大学院 工学研究科 情報工学専攻へ進学予定です。
-        </p>
+      <div class="profile">
+        <Glasses class="profile-icon" label="久米 蒼輝のアイコン（眼鏡）" />
+        <div class="prose">
+          <p>
+            {profile.name}（{profile.nameEn}）。金沢工業大学 工学部
+            情報工学科4年です。2027年4月から同大学大学院 工学研究科 情報工学専攻へ進学予定です。
+          </p>
+        </div>
       </div>
     </section>
 
@@ -97,7 +101,7 @@ const toc = [
       <SectionHeading
         id="awards"
         title="受賞・発表"
-        links={[{ label: "時系列で見る", href: "/history?lane=award" }]}
+        links={[{ label: "時系列で見る", href: "/history?show=award" }]}
       />
       <table class="awards">
         <thead>
@@ -191,18 +195,30 @@ const toc = [
 
     <section class="section" aria-labelledby="links">
       <SectionHeading id="links" title="リンク" />
-      <ul class="social">
-        {socialLinks.map((l) => (
-          <li>
-            <ExternalLink href={l.url}>{l.label}</ExternalLink>
-          </li>
-        ))}
-      </ul>
+      <SocialLinks links={socialLinks} />
     </section>
   </div>
 </BaseLayout>
 
 <style>
+  .profile {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: center;
+  }
+
+  .profile :global(.profile-icon) {
+    width: 100%;
+  }
+
+  @media (max-width: 30rem) {
+    .profile {
+      grid-template-columns: 5rem minmax(0, 1fr);
+      gap: var(--space-4);
+    }
+  }
+
   .toc ul {
     display: flex;
     flex-wrap: wrap;
@@ -282,14 +298,6 @@ const toc = [
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     white-space: nowrap;
-  }
-
-  .social {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    padding: 0;
-    list-style: none;
   }
 
   @media (max-width: 40rem) {

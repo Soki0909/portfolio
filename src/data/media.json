@@ -1,0 +1,198 @@
+{
+  "works/4dx-home": {
+    "source": "jphacks/kz_2504, wildcard-project/4d-at-home-android",
+    "images": [
+      {
+        "file": "works-4dx-home/01.webp",
+        "alt": "4DX@HOME Web版のホーム画面"
+      },
+      {
+        "file": "works-4dx-home/02.webp",
+        "alt": "展示で使った4DX@HOMEの効果装置"
+      },
+      {
+        "file": "works-4dx-home/03.webp",
+        "alt": "4DX@HOMEのアーキテクチャ図"
+      },
+      {
+        "file": "works-4dx-home/04.webp",
+        "alt": "4DX@HOMEのデバイス内の構成図"
+      }
+    ]
+  },
+  "works/chrome-extensions": {
+    "source": "Soki0909/subject_semester_sorter, Soki0909/think_before_ai",
+    "images": [
+      {
+        "file": "works-chrome-extensions/01.webp",
+        "alt": "Chrome拡張機能の画面"
+      },
+      {
+        "file": "works-chrome-extensions/02.webp",
+        "alt": "Chrome拡張機能の画面"
+      }
+    ]
+  },
+  "works/encounter": {
+    "source": "razy6174/EnCounter",
+    "images": [
+      {
+        "file": "works-encounter/01.webp",
+        "alt": "EnCounterのロゴ"
+      },
+      {
+        "file": "works-encounter/02.webp",
+        "alt": "EnCounterの検知画面"
+      },
+      {
+        "file": "works-encounter/03.webp",
+        "alt": "EnCounterのアプリ使用の流れ"
+      },
+      {
+        "file": "works-encounter/04.webp",
+        "alt": "EnCounterのマッチング時の通信"
+      }
+    ]
+  },
+  "works/omoi": {
+    "source": "Ruaku1352/omoi",
+    "images": [
+      {
+        "file": "works-omoi/01.webp",
+        "alt": "omoiのコンセプト"
+      },
+      {
+        "file": "works-omoi/02.webp",
+        "alt": "omoiの写真選択画面"
+      },
+      {
+        "file": "works-omoi/03.webp",
+        "alt": "omoiの生成中画面"
+      }
+    ]
+  },
+  "works/piano-app": {
+    "source": "Soki0909/PianoApp",
+    "images": [
+      {
+        "file": "works-piano-app/01.webp",
+        "alt": "PianoAppの3D鍵盤"
+      },
+      {
+        "file": "works-piano-app/02.webp",
+        "alt": "PianoAppの自動演奏の画面"
+      }
+    ]
+  },
+  "works/recooplay": {
+    "source": "jphacks/kz_2613",
+    "images": [
+      {
+        "file": "works-recooplay/01.webp",
+        "alt": "Re:Cooplayの紹介画像"
+      },
+      {
+        "file": "works-recooplay/02.webp",
+        "alt": "QRコードでスマートフォンから参加する流れ"
+      },
+      {
+        "file": "works-recooplay/03.webp",
+        "alt": "役割ごとのスマートフォンの操作画面"
+      },
+      {
+        "file": "works-recooplay/04.webp",
+        "alt": "Re:Cooplayのシステム構成"
+      }
+    ]
+  },
+  "works/shortcut-manager": {
+    "source": "Soki0909/windows-shortcut-manager",
+    "images": [
+      {
+        "file": "works-shortcut-manager/01.webp",
+        "alt": "Shortcut Managerの画面（設定を適用した状態）"
+      },
+      {
+        "file": "works-shortcut-manager/02.webp",
+        "alt": "Shortcut Managerの登録画面"
+      }
+    ]
+  },
+  "works/sleep-buster": {
+    "source": "Saisei2004/WILDCARD",
+    "images": [
+      {
+        "file": "works-sleep-buster/01.webp",
+        "alt": "Sleep Busterのロボットの構成"
+      },
+      {
+        "file": "works-sleep-buster/02.webp",
+        "alt": "Sleep Busterのアプリ使用の流れ"
+      },
+      {
+        "file": "works-sleep-buster/03.webp",
+        "alt": "Sleep Busterのダッシュボード画面"
+      },
+      {
+        "file": "works-sleep-buster/04.webp",
+        "alt": "ハンマーの機構"
+      }
+    ]
+  },
+  "works/ticket-system": {
+    "source": "Soki0909/happy-chicken-ticket-system",
+    "images": [
+      {
+        "file": "works-ticket-system/01.webp",
+        "alt": "整理番号システムの管理画面"
+      },
+      {
+        "file": "works-ticket-system/02.webp",
+        "alt": "整理番号の表示画面"
+      }
+    ]
+  },
+  "works/yokogawa-ai": {
+    "source": "Soki0909/yokogawa_ai",
+    "images": [
+      {
+        "file": "works-yokogawa-ai/01.webp",
+        "alt": "横川AIの表示画面（待機中）"
+      },
+      {
+        "file": "works-yokogawa-ai/02.webp",
+        "alt": "横川AIの画面（認証成功）"
+      },
+      {
+        "file": "works-yokogawa-ai/03.webp",
+        "alt": "横川AIの画面（システム復旧）"
+      }
+    ]
+  },
+  "works/manim-videos": {
+    "source": "Soki0909/Soki0909.github.io",
+    "images": [
+      {
+        "file": "works-manim-videos/01.webp",
+        "alt": "マージソートを説明する動画の一場面"
+      },
+      {
+        "file": "works-manim-videos/02.webp",
+        "alt": "三平方の定理の証明の動画の一場面"
+      },
+      {
+        "file": "works-manim-videos/03.webp",
+        "alt": "定積分の動画の一場面"
+      }
+    ]
+  },
+  "activities/hackit-2026": {
+    "source": "hackit-2026.vercel.app",
+    "images": [
+      {
+        "file": "activities-hackit-2026/01.webp",
+        "alt": "Hackit 2026のサイトの共有画像"
+      }
+    ]
+  }
+}

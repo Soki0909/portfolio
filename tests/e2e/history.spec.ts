@@ -1,51 +1,86 @@
 import { expect, test } from "@playwright/test";
 
-const entries = (page: import("@playwright/test").Page) => page.locator(".entry:visible");
+const events = (page: import("@playwright/test").Page) => page.locator(".ev:visible");
 
-test("期間と出来事を年ごとに表示する（全 55 件）", async ({ page }) => {
+test("年ごとの章に、作品・活動の棒と出来事（全 30 件）を表示する", async ({ page }) => {
   await page.goto("/history");
-  await expect(page.locator(".entry")).toHaveCount(55);
-  await expect(page.locator(".entry.is-period")).toHaveCount(25);
-  await expect(page.locator(".entry.is-event")).toHaveCount(30);
+  await expect(page.locator(".ev")).toHaveCount(30);
   await expect(page.getByRole("heading", { level: 2, name: "2026" })).toBeVisible();
-  await expect(page.locator(".chart .bar")).toHaveCount(25);
+  // 2026 年の章：作品と活動の見出しの下に棒が並び、受賞は棒の上のトロフィー
+  const y2026 = page.locator("#y2026");
+  await expect(y2026.getByRole("heading", { level: 3, name: "作品" })).toBeVisible();
+  await expect(y2026.getByRole("heading", { level: 3, name: "活動" })).toBeVisible();
+  const screact = y2026.locator('.bar-row[data-ref="works/screact"]');
+  await expect(screact.locator(".mark.is-award")).toHaveCount(5);
+  // 説明の凡例や件数は置かない
+  await expect(page.getByText(/全 \d+ 件/)).toHaveCount(0);
 });
 
-test("JS なしでも全項目が見え、絞り込み UI は出ない", async ({ browser }) => {
+test("JS なしでも全項目が見え、絞り込みのボタンは出ない", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto("/history?lane=award");
-  await expect(entries(page)).toHaveCount(55);
-  await expect(page.locator("[data-history-filters]")).toBeHidden();
+  await page.goto(new URL("/history?show=award", test.info().project.use.baseURL).href);
+  await expect(events(page)).toHaveCount(30);
+  await expect(page.getByRole("button", { name: "絞り込む" })).toBeHidden();
   await context.close();
 });
 
-test("分類で絞り込み、URL に状態が残り、再読み込みで再現する", async ({ page }) => {
+test("「絞り込む」のポップアップで分類と期間を選び、URL に残り、再読み込みで再現する", async ({
+  page,
+}) => {
   await page.goto("/history");
-  await expect(page.locator("[data-history-filters]")).toBeVisible();
-  for (const name of ["制作", "企画運営・課外活動", "発信", "その他", "経歴"]) {
-    await page.getByRole("checkbox", { name: new RegExp(`^${name}`) }).uncheck();
-  }
-  await expect(page).toHaveURL(/[?&]lane=award(&|$)/);
-  await expect(entries(page)).toHaveCount(15);
-  await expect(page.getByRole("status")).toHaveText("15 件を表示中");
-  // 2023 年は受賞がないので年ごと隠れる
-  await expect(page.locator("section.year[data-year='2023']")).toBeHidden();
+  await page.getByRole("button", { name: "絞り込む" }).click();
+  const dialog = page.getByRole("dialog", { name: "絞り込む" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByText("作品", { exact: true }).click();
+  await dialog.getByText("活動", { exact: true }).click();
+  await dialog.getByLabel("開始の年").selectOption("2026");
+  await dialog.getByLabel("終わりの年").selectOption("2026");
+  // 期間は開始と終わりの年だけで選ぶ（決まった期間のボタンは置かない）
+  await expect(dialog.getByRole("button")).toHaveCount(2);
+  await dialog.getByRole("button", { name: "表示する" }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(page).toHaveURL(/[?&]show=award/);
+  await expect(page).toHaveURL(/[?&]from=2026&to=2026/);
+  await expect(page.locator("[data-history-state]")).toHaveText("2026年／受賞・発表");
+  await expect(page.locator("#y2025")).toBeHidden();
+  await expect(page.locator("#y2026 .lane")).toHaveCount(2);
+  await expect(page.locator("#y2026 .lane:visible")).toHaveCount(0);
+  const n = await events(page).count();
+  expect(n).toBeGreaterThan(5);
+  for (const ev of await events(page).all()) await expect(ev).toHaveClass(/is-award/);
 
   await page.reload();
-  await expect(entries(page)).toHaveCount(15);
-  await expect(page.getByRole("checkbox", { name: /^制作/ })).not.toBeChecked();
+  await expect(events(page)).toHaveCount(n);
 
-  await page.getByRole("button", { name: "すべて表示" }).click();
-  await expect(entries(page)).toHaveCount(55);
+  await page.getByRole("button", { name: "絞り込む" }).click();
+  await dialog.getByRole("button", { name: "すべて表示" }).click();
+  await dialog.getByRole("button", { name: "表示する" }).click();
+  await expect(events(page)).toHaveCount(30);
   await expect(page).toHaveURL(/\/history$/);
+  await expect(page.locator("[data-history-state]")).toHaveText("すべての期間／すべての分類");
 });
 
-test("About からの導線（?lane=award）が直接開ける", async ({ page }) => {
+test("「2025年から」のように期間の始まりだけを選べる", async ({ page }) => {
+  await page.goto("/history");
+  await page.getByRole("button", { name: "絞り込む" }).click();
+  const dialog = page.getByRole("dialog", { name: "絞り込む" });
+  await dialog.getByLabel("開始の年").selectOption("2025");
+  await dialog.getByRole("button", { name: "表示する" }).click();
+  await expect(page.locator("[data-history-state]")).toHaveText("2025年から／すべての分類");
+  await expect(page.locator("#y2024")).toBeHidden();
+  await expect(page.locator("#y2025")).toBeVisible();
+  await expect(page.locator("#y2027")).toBeVisible();
+});
+
+test("About からの導線（受賞・発表）と、以前の ?lane= の URL が開ける", async ({ page }) => {
   await page.goto("/about");
   await page.getByRole("link", { name: "時系列で見る" }).click();
-  await expect(page).toHaveURL(/\/history\?lane=award$/);
-  await expect(entries(page)).toHaveCount(15);
+  await expect(page).toHaveURL(/\/history\?show=award$/);
+  await expect(page.locator("[data-history-state]")).toHaveText("すべての期間／受賞・発表");
+  await page.goto("/history?lane=award");
+  await expect(page.locator("[data-history-state]")).toHaveText("すべての期間／受賞・発表");
 });
 
 test("詳細ページの「History で前後を見る」で該当項目を強調し、戻れる", async ({ page }) => {
@@ -53,86 +88,39 @@ test("詳細ページの「History で前後を見る」で該当項目を強調
   await page.getByRole("link", { name: "History で前後を見る" }).first().click();
   await expect(page).toHaveURL(/\/history\?focus=works%2Fscreact$/);
   await expect(page.locator("[data-history-focus]")).toContainText("Screact");
-  // 期間 1 + 出来事 6（キックオフ、予選、本戦、技育博、決勝進出、決勝）
-  await expect(page.locator(".entry.is-focused")).toHaveCount(7);
+  // 棒 1 + 出来事 6（キックオフ、予選、本戦、技育博、決勝進出、決勝）
+  await expect(page.locator(".is-related")).toHaveCount(7);
   await page.getByRole("button", { name: "強調を解除" }).click();
-  await expect(page.locator(".is-focused")).toHaveCount(0);
+  await expect(page.locator(".is-related")).toHaveCount(0);
   await expect(page).toHaveURL(/\/history$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/works\/screact$/);
 });
 
-test("項目にフォーカスすると同じ作品の項目が強調される", async ({ page }) => {
+test("棒にフォーカスすると同じ作品の棒と出来事が強調される", async ({ page }) => {
   await page.goto("/history");
-  await page.locator(".entry.is-period a", { hasText: "Re:Cooplay" }).focus();
-  // ポインターが関係のない場所へ動いても、フォーカスによる強調は残る
+  await page.locator("#y2026 .bar-title", { hasText: "Re:Cooplay" }).focus();
   await page.mouse.move(2, 2);
-  // 期間（年表・チャート）と出来事
-  await expect(page.locator('.entry.is-related[data-ref="works/recooplay"]')).toHaveCount(4);
-  await expect(page.locator('.row.is-related[data-ref="works/recooplay"]')).toHaveCount(1);
+  await expect(page.locator('.is-related[data-ref="works/recooplay"]')).toHaveCount(4);
 });
 
-test("期間チャートの点を押すと出来事を表示し、もう一度押すと閉じる", async ({ page, isMobile }) => {
+test("出来事の行を押すと強調が固定され、もう一度押すと解除される", async ({ page }) => {
   await page.goto("/history");
-  if (isMobile) await page.getByText("期間チャート", { exact: true }).click();
-  const info = page.locator("[data-history-mark-info]");
-  await expect(info).toBeHidden();
-  // 2023年4月の入学（ホバーできないスマホでも押して読める）
-  const mark = page.locator('.mark[data-key="event:college"]');
-  await mark.click();
-  await expect(mark).toHaveAttribute("aria-pressed", "true");
-  await expect(info).toContainText("金沢工業大学 工学部 情報工学科に入学");
-  await mark.click();
-  await expect(info).toBeHidden();
+  const ev = page.locator('#y2026 .ev[data-ref="works/omoi"]').first();
+  await ev.locator(".ev-date").click();
+  await expect(page.locator('.is-related[data-ref="works/omoi"]').first()).toBeVisible();
+  await expect(page.locator(".bar-row.is-related")).toHaveCount(1);
+  await ev.locator(".ev-date").click();
+  await expect(page.locator(".is-related")).toHaveCount(0);
 });
 
-test("期間チャートの行から詳細へ移動できる", async ({ page, isMobile }) => {
+test("棒の名前から詳細へ移動できる", async ({ page }) => {
   await page.goto("/history");
-  if (isMobile) await page.getByText("期間チャート", { exact: true }).click();
-  await page.locator(".chart a.row-label", { hasText: "Sleep Buster" }).click();
+  await page.locator(".bar-title", { hasText: "Sleep Buster" }).click();
   await expect(page).toHaveURL(/\/works\/sleep-buster$/);
 });
 
-test("期間チャートの表示範囲を切り替え、URL に保持する", async ({ page, isMobile }) => {
-  await page.goto("/history");
-  if (isMobile) await page.getByText("期間チャート", { exact: true }).click();
-  const rows = page.locator(".chart .row[data-s]");
-  await expect(rows.locator("visible=true")).toHaveCount(25);
-  await page.getByRole("button", { name: "2026年", exact: true }).click();
-  await expect(page).toHaveURL(/[?&]range=2026(&|$)/);
-  await expect(page.getByRole("button", { name: "2026年", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  // 2026 年と重ならない期間（RoboCup@Home など）は隠れる
-  await expect(page.locator('.row[data-ref="activities/robocup-home"]')).toBeHidden();
-  await expect(page.locator('.row[data-ref="works/screact"]')).toBeVisible();
-  // 1年の表示では月の目盛りを出す
-  await expect(page.locator("[data-history-chart-body]")).toHaveAttribute("data-zoom", "year");
-  // 2026年6月（軸の起点 2023年1月から 41 か月）
-  await expect(page.locator('.tick.is-month[data-p="41"]')).toHaveCSS("display", "block");
-  // 表示範囲より前の目盛り（2025年12月）は出さない
-  await expect(page.locator('.tick[data-p="35"]')).toBeHidden();
-
-  // 複数年の表示では、年の数字に1月の数字を重ねない
-  await page.getByRole("button", { name: "2025年〜", exact: true }).click();
-  await expect(page.locator("[data-history-chart-body]")).toHaveAttribute("data-zoom", "multi");
-  await expect(page.locator('.tick[data-p="24"] .tick-jan')).toBeHidden();
-  await page.getByRole("button", { name: "2026年", exact: true }).click();
-
-  await page.reload();
-  if (isMobile) await page.getByText("期間チャート", { exact: true }).click();
-  await expect(page.locator('.row[data-ref="activities/robocup-home"]')).toBeHidden();
-  await page.getByRole("button", { name: "全期間", exact: true }).click();
-  await expect(page).toHaveURL(/\/history$/);
-  await expect(rows.locator("visible=true")).toHaveCount(25);
-});
-
-test("JS なしでは範囲の切り替えを出さず、全期間を表示する", async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
-  const page = await context.newPage();
+test("以前の ?range= を付けて開いても、全項目を表示する", async ({ page }) => {
   await page.goto("/history?range=2026");
-  await expect(page.locator("[data-history-ranges]")).toBeHidden();
-  await expect(page.locator('.row[data-ref="activities/robocup-home"]')).toBeVisible();
-  await context.close();
+  await expect(events(page)).toHaveCount(30);
 });

@@ -20,6 +20,9 @@
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@fontsource-variable/space-grotesk": "5.3.0",
+    "@fontsource/noto-sans-jp": "5.3.0",
     "astro": "7.4.14"
   },
   "devDependencies": {
