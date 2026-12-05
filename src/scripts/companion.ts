@@ -469,10 +469,23 @@ export function initCompanion() {
       run: Math.max(420, W * 9.5),
       jumpUp: W * 2.6,
       jumpDown: W * 6,
-      jumpX: W * 4.4,
     };
   };
   let D = dims();
+
+  /**
+   * 放物線の横幅の範囲（dy は下向きが正）。跳ぶのは、落下として自然に見える幅だけにし、足りない分は走って詰める。
+   * - 上限：下りは、走って足場から踏み出したときに落ちながら進める距離（落ちる時間 × 走る速さの一部）。
+   *   落差が大きいほど少し広い。上り・同じ高さは狭い。
+   * - 下限：これより狭いと、ほぼ真上・真下への跳びになる。同じ高さなら跳ばずに歩く。
+   */
+  const leapSpan = (dy: number) => ({
+    min: W * 0.5,
+    max:
+      dy > W * 0.5
+        ? clamp(W * 1.3 + Math.sqrt((2 * dy) / G) * D.run * 0.35, W * 1.6, W * 3.2)
+        : W * 1.6,
+  });
 
   // 状態（足もとの中心。文書座標）
   let x = 0;
@@ -698,6 +711,8 @@ export function initCompanion() {
   /** 吹き出しの幅（出ていないときは 0）と、引っ込める時刻 */
   let sayWidth = 0;
   let sayEnd = 0;
+  /** 前のページから引き継いだ一言を言い終える時刻。それまでは急ぎの一言でも上書きしない */
+  let keepUntil = 0;
   /** 吹き出しが画面の左右からはみ出さないようにずらす（しっぽは相棒の上に残す）。動くたびに呼ぶ */
   function placeSay() {
     if (!sayEl) return;
@@ -715,6 +730,7 @@ export function initCompanion() {
     if (!text || !sayEl) return false;
     const now = performance.now();
     if (!urgent && now - lastSay < 4200) return false;
+    if (now < keepUntil) return false;
     // 同じ一言は続けて言わない
     if (sayEl.classList.contains("is-on") && sayEl.dataset.text === text) return false;
     lastSay = now;
@@ -924,22 +940,23 @@ export function initCompanion() {
 
   /** 歩き回り（idle）の途中でスクロールされたら、すぐにやめて追いかける */
   let interrupt = false;
-  const walkTo = async (to: number) => {
+  const walkTo = async (to: number, run = false, stop?: () => boolean) => {
     phase = "walkTo";
     // 体が画面の外へはみ出す位置へは行けない（render で押し戻され、着かないまま歩き続けない）
     const docW = document.documentElement.clientWidth;
     const tx = clamp(to, W / 2, docW - W / 2);
     const dist = Math.abs(tx - x);
     if (dist < 1) return;
-    const fast = hurry || dist > W * 4;
-    const speed = hurry ? D.run * 1.2 : fast ? D.run : D.walk;
+    const fast = run || hurry || dist > W * 4;
+    // 踏み切り点へ走るとき（run）は、もとの長い跳躍と同じくらいの時間で着くよう速めに駆ける
+    const speed = run ? D.run * 1.35 : hurry ? D.run * 1.2 : fast ? D.run : D.walk;
     setFace(tx > x ? 1 : -1);
     look(LOOK * 0.8, 0);
     setWalking(true, fast);
     try {
       let last = await tick();
       while (Math.abs(tx - x) > 0.5) {
-        if (interrupt && busy) break;
+        if ((interrupt && busy) || stop?.()) break;
         const now = await tick();
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
@@ -956,9 +973,70 @@ export function initCompanion() {
    * 放物線で (tx, ty) へ跳ぶ。途中の足場は通り抜ける。
    * 遠いときは重力を強めて、時間がかかりすぎないようにする（形は放物線のまま）
    */
-  const leap = async (tx: number, ty: number, opts: { rise?: number; crouch?: boolean } = {}) => {
+  /**
+   * 跳ぶ前に、足場の上を走って踏み切り点まで行く（放物線の横幅を leapSpan に収める）。
+   * 足場の端で踏み切っても届かないときは、着地点を着地する足場の上で手前に寄せる（あとは歩いて行く）。
+   * 足場の上にいないとき（宙・画面の外から来るとき）は何もしない。
+   * 走っているあいだに画面が大きく動いたら、着地点が古くなっているので跳ばない（次の一手で選び直す）。
+   * 戻り値は着地点の x。跳ぶ必要がなくなった・跳ぶのをやめたときは null
+   */
+  const approach = async (tx: number, ty: number): Promise<number | null> => {
+    const s = world && supportOf(world);
+    if (!s) return tx;
+    const dx = tx - x;
+    const dy = ty - y;
+    const { min, max } = leapSpan(dy);
+    // ほぼ同じ高さで近い：跳ばずに歩く（足場の上に収まるときだけ）
+    if (Math.abs(dy) <= W * 0.5 && Math.abs(dx) < min && tx >= s.x1 && tx <= s.x2) {
+      await walkTo(tx);
+      if (Math.abs(ty - y) > 0.5) {
+        y = ty;
+        render();
+      }
+      return null;
+    }
+    const dir = Math.sign(dx) || face;
+    const want = Math.abs(dx) > max ? tx - dir * max : Math.abs(dx) < min ? tx - dir * min : x;
+    const from = clamp(want, s.x1 + 2, s.x2 - 2);
+    if (Math.abs(from - x) > 2) {
+      phase = "approach";
+      // 走っているあいだにスクロールが始まったら、やめて選び直す（急ぐときは走らずに跳ぶ）
+      const sy = scrollY;
+      const moved = () => Math.abs(velocity()) > 150 || Math.abs(scrollY - sy) > innerHeight * 0.12;
+      await walkTo(from, true, moved);
+      if (grabbed) throw GRAB;
+      if (moved()) return null;
+    }
+    if (Math.abs(tx - x) <= max + 1) return tx;
+    const t = world && supportOf(world, tx, ty);
+    const near = t ? clamp(x + dir * max, t.x1 + D.body / 2, t.x2 - D.body / 2) : tx;
+    if (Math.abs(near - x) <= max * 1.2) return near;
+    // 下へ跳んでも届かない：足場の端から走り出て落ち、着いた所から改めて向かう
+    if (dy > W * 0.5) {
+      await walkTo((dir > 0 ? s.x2 : s.x1) + dir * W * 0.35, true);
+      if (grabbed) throw GRAB;
+      // 文字に重ならない所に着地する
+      await fall(dir * D.run * 0.5, -Infinity, true);
+      return null;
+    }
+    return Math.sign(near - x) === dir && Math.abs(near - x) < Math.abs(tx - x) ? near : tx;
+  };
+
+  const leap = async (
+    tx: number,
+    ty: number,
+    opts: { rise?: number; crouch?: boolean; approach?: boolean } = {},
+  ) => {
+    const by = phase;
+    // 急いでスクロールしている最中は走って寄らない（そのあいだに置いていかれる）。
+    // 着地点は pickIn が放物線の幅に収まるものを選ぶ
+    if (opts.approach !== false && Math.abs(velocity()) <= 150) {
+      const to = await approach(tx, ty);
+      if (to === null) return;
+      tx = to;
+    }
     phase = "leap";
-    trace("leap", { x, y, tx, ty });
+    trace("leap", { x, y, tx, ty, by, on: !!(world && supportOf(world)) });
     setFace(tx >= x ? 1 : -1);
     // 読み進めている最中に下へ跳ぶときは、かがまず、ほとんど上がらない（横へ踏み出す放物線）。
     // 上がると、流れていく画面の上へはみ出してしまう
@@ -1028,6 +1106,11 @@ export function initCompanion() {
 
   /** 跳び板：足もとに出し、縮めてから (tx, ty) へ放り上げる */
   const spring = async (tx: number, ty: number) => {
+    // 跳び板からも、狭い放物線で上がる（横へ離れていれば、先に走って近づく）。
+    // 上へ読み戻っている最中は、走るあいだに画面が流れて置いていかれるので、すぐに上がる
+    const to = velocity() < -150 ? tx : await approach(tx, ty);
+    if (to === null) return;
+    tx = to;
     phase = "spring";
     trace("spring", { x, y, tx, ty });
     mode = "busy";
@@ -1064,7 +1147,7 @@ export function initCompanion() {
         fill: "forwards",
       });
       sayEvent("spring");
-      await leap(tx, ty, { crouch: false });
+      await leap(tx, ty, { crouch: false, approach: false });
     } finally {
       window.setTimeout(() => s.remove(), 500);
     }
@@ -1498,7 +1581,7 @@ export function initCompanion() {
             : Math.min(A.x1 - D.body, B.x2 - D.body / 2);
         }
         const dx = Math.abs(toX - fromX);
-        if (dx > D.jumpX) continue;
+        if (dx > leapSpan(dy).max) continue;
         const rise = Math.max(0, -dy) + W * 0.45 + dx * 0.08;
         const T = Math.sqrt((2 * rise) / G) + Math.sqrt((2 * (rise + dy)) / G);
         // 文字に重なる所への着地は避ける（通り道としては使える）
@@ -1595,22 +1678,24 @@ export function initCompanion() {
       if (s.y >= b.y1 && s.y <= b.y2)
         for (const a of anchorsOf(s, b.x1, b.x2)) {
           let px = a;
-          // 真上・真下の目指す点：同じ区間の横の所に降り、そこから歩く（放物線を描くため）
-          if (lateral && Math.abs(px - x) < W * 1.5) {
+          const reach = leapSpan(s.y - y);
+          // 真上・真下の目指す点：同じ区間の少し横に降り、そこから歩く（放物線を描くため）
+          if (lateral && Math.abs(px - x) < reach.min) {
             const span = s.free.find(([p, q]) => a >= p && a <= q);
             if (span) {
               const lo = Math.max(span[0] + D.body / 2, W / 2);
               const hi = Math.min(span[1] - D.body / 2, docW - W / 2);
-              for (const c of [x + W * 2.5, x - W * 2.5])
-                if (c >= lo && c <= hi && Math.abs(px - x) < W * 1.5) px = c;
+              for (const c of [x + W * 1.2, x - W * 1.2])
+                if (c >= lo && c <= hi && Math.abs(px - x) < reach.min) px = c;
             }
           }
           const ax = Math.abs(px - x);
           const d =
             ax +
             Math.abs(s.y - (b.y1 + b.y2) / 2) * 0.5 +
-            (lateral && ax < W * 1.5 ? W * 4 : 0) +
-            (lateral && ax > W * 9 ? ax - W * 9 : 0);
+            // 放物線の幅に収まる目指す点を選ぶ（収まらなければ、超えた分の 3 倍を遠さに足す）
+            (lateral && ax < reach.min ? W * 4 : 0) +
+            (lateral && ax > reach.max ? (ax - reach.max) * 3 : 0);
           if (d < bd) {
             bd = d;
             best = { x: px, y: s.y };
@@ -2603,6 +2688,7 @@ export function initCompanion() {
           sayWidth = talk.width;
           lastSay = performance.now();
           typeOut([...talk.text], talk.n, talk.left);
+          keepUntil = sayEnd;
           // 引っ込めるときの動きは戻す（インラインスクリプトが出す動きを止めている）
           requestAnimationFrame(() => sayEl.style.removeProperty("transition"));
         }
@@ -2617,6 +2703,7 @@ export function initCompanion() {
         const t =
           pickIn(w, bandOf(v), true) ??
           pickIn(w, { ...v, y1: v.top + D.head, y2: v.bottom - 8, x1: v.left, x2: v.right });
+        trace("arrive", { x, y, t });
         try {
           if (t && t.y > y) await leap(t.x, t.y);
           else await fall();
