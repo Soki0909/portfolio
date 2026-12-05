@@ -4,6 +4,7 @@ import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import Companion from "../components/Companion.astro";
 import { site, type NavKey } from "../data/site";
+import type { PageKey } from "../data/companion";
 import transitions from "../scripts/transitions.inline.js?raw";
 
 interface Props {
@@ -14,9 +15,11 @@ interface Props {
   current?: NavKey;
   /** ヘッダー・フッターを出さない（入口ページ） */
   bare?: boolean;
+  /** ページの種類。相棒の台詞・持ち物を選ぶ（data/companion.ts の pageLines。新しい種類はそこに足す） */
+  page: PageKey;
 }
 
-const { title, description = site.description, current, bare = false } = Astro.props;
+const { title, description = site.description, current, bare = false, page } = Astro.props;
 const fullTitle = title ? `${title} | ${site.shortName}` : site.name;
 ---
 
@@ -74,7 +77,7 @@ const fullTitle = title ? `${title} | ${site.shortName}` : site.name;
         );
       })();
     </script>
-    <Companion path={Astro.url.pathname} />
+    <Companion page={page} />
     <span id="page-end" hidden></span>
   </body>
 </html>

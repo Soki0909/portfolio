@@ -1,19 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { samplePages } from "./helpers";
 
-const pages = [
-  "/",
-  "/home",
-  "/works",
-  "/works/screact",
-  "/works/manim-videos",
-  "/activities",
-  "/activities/teacher-education",
-  "/about",
-  "/articles",
-  "/history",
-  "/no-such-page",
-];
+// 代表のページ（scripts/pages.mjs）
+const pages = samplePages;
 
 for (const path of pages) {
   test(`アクセシビリティ（axe）: ${path}`, async ({ page }) => {

@@ -50,10 +50,12 @@ const toc = [
   title="About"
   description="久米 蒼輝のプロフィール。開発で大切にしていること、受賞・発表、技術と作品、学歴、学修・資格。"
   current="about"
+
+  page="about"
 >
   <div class="container">
     <PageHeader buddy="glasses" title="About" subtitle="プロフィール">
-      <nav aria-label="このページの目次" class="toc">
+      <nav aria-label="このページの目次" class="toc" data-spot="toc">
         <ul>
           {toc.map((t) => (
             <li>

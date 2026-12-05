@@ -3,10 +3,11 @@
  * 実ブラウザでの目視確認の代わりに、はみ出し・主要要素の表示・History の絞り込みを機械的に確かめる。
  */
 import { expect, test, type Page } from "@playwright/test";
-import { basicPages } from "./helpers";
+import { samplePages } from "./helpers";
 
 const widths = [320, 375, 768, 1024, 1440, 1920];
-const pages = [...basicPages, "/works/recooplay", "/activities/hackit-2026"];
+// 代表のページ（一覧と、詳細ページの部品をひととおり通るもの。scripts/pages.mjs）
+const pages = samplePages;
 
 async function overflowOf(page: Page) {
   return page.evaluate(() => {

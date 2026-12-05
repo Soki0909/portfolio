@@ -29,6 +29,8 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
   title="History"
   description="久米 蒼輝のこれまでの歩み。作品と活動の期間、受賞や公開などの出来事を年ごとに。"
   current="history"
+
+  page="history"
 >
   <div class="container">
     <PageHeader buddy="clock" title="History" subtitle="これまでの歩み">
@@ -44,7 +46,7 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
     </PageHeader>
 
     {/* 絞り込み：ボタンだけを置き、押すとポップアップで分類と期間を選ぶ（JS が動くときだけ出す） */}
-    <div class="toolbar" data-history-toolbar hidden>
+    <div class="toolbar" data-history-toolbar data-spot="toolbar" hidden>
       <button type="button" class="open-filter" aria-haspopup="dialog" data-history-open>
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M1 3h14v2H1zM4 7h8v2H4zM6.5 11h3v2h-3z"></path>
@@ -121,7 +123,11 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
           </h2>
 
           {b.bars.length > 0 && (
-            <div class="chart" style={b.now !== undefined ? `--now: ${pct(b.now)}` : undefined}>
+            <div
+              class="chart"
+              data-spot="chart"
+              style={b.now !== undefined ? `--now: ${pct(b.now)}` : undefined}
+            >
               <ol class="months num" aria-hidden="true">
                 {MONTHS.map((m) => (
                   <li>{m}</li>
@@ -184,7 +190,7 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
           )}
 
           {b.events.length > 0 && (
-            <ol class="events">
+            <ol class="events" data-spot="events">
               {b.events.map((ev) => (
                 <li
                   class:list={["ev", ev.award && "is-award", ev.planned && "is-planned"]}

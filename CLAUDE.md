@@ -2,7 +2,7 @@
 
 久米 蒼輝（KUME Soki）のエンジニア向けポートフォリオ。完全新規開発。現在は白黒ワイヤーフレーム段階（情報配置・文章量・遷移の検証）で、後からデザインとインタラクションを加えて本番へ育てる。
 
-全体計画は Issue #1。主要な技術判断と理由は `docs/decisions/`。
+全体計画は Issue #1。主要な技術判断と理由は `docs/decisions/`。内容を変える・足すときの手順は `docs/operations.md`。
 
 ## プロジェクトの思想
 
@@ -52,9 +52,10 @@ src/
                       companion.ts（相棒）、companion-viz.ts（相棒の経路探索の可視化）
   styles/             tokens.css（デザイントークン）、global.css
 integrations/         ビルド後に dist/_redirects を生成
-scripts/verify-dist.mjs  公開物の安全検査
+scripts/verify-dist.mjs  公開物の安全検査（相棒の場所の参照も）
+scripts/pages.mjs        ページの一覧と表示確認の代表ページ（src/pages とコンテンツから）
 tests/unit/           Vitest（日付、History 生成、原稿の件数・参照）
-tests/e2e/            Playwright（全ページ、遷移、404・転送、History、axe）
+tests/e2e/            Playwright（全ページ、遷移、404・転送、History、axe）。ページの一覧は scripts/pages.mjs
 docs/decisions/       ADR
 ```
 
@@ -70,7 +71,7 @@ docs/decisions/       ADR
 - 動きは transform / opacity 中心、`prefers-reduced-motion` を尊重し、情報の順序と配置は変えない。
 - 動きの時間とイージングは `tokens.css` の `--dur-*` / `--ease-*` だけを使う。弾み（オーバーシュート）は使わない。
 - ロゴは `Logo`（正方形グリッドの字形）、眼鏡は `Glasses`。意味のない幾何学装飾・飾りの通し番号・装飾的な英字ラベルは置かない。
-- 相棒（ページを一緒に見て回るキャラクター）は `Companion`、振る舞いは `scripts/companion.ts`（ADR 0015）。ページの要素を足場にし、スクロールと遷移についてくる。立ち止まるのは目指す点（空いた区間の端）だけで、移動は放物線の跳躍と跳び板。掴んで運べ、場所ごとに置いてある持ち物を拾う。入口にもいる。見出しの静止版 `Buddy`（`PageHeader` の `buddy`）は現れる位置の目印で、JS なし・動きを減らす設定のときに見える。足場の線が擬似要素のときは `data-perch="bottom"` を付ける。台詞（気さくな案内役の常体。その場所の見方・使い方の補足と、押したときの場所の説明）・持ち物・性格は `src/data/companion.ts`（掲載内容の事実は言わせない）。`?buddy-debug` で測った足場と状態を確認できる。フッターの切り替えで、見に来た人も経路探索の可視化（`scripts/companion-viz.ts`）を見られる。振る舞いを変えたら `pnpm build` → `pnpm preview` のあと `node scripts/companion-stress.mjs`（`--widths` `--pages` `--quick` `--no-tour` `--tour-only`。メモリが少ないときは分けて実行）で、ついて来られなくなる場面がないかを確かめる。
+- 相棒（ページを一緒に見て回るキャラクター）は `Companion`、振る舞いは `scripts/companion.ts`（ADR 0015）。ページの要素を足場にし、スクロールと遷移についてくる。立ち止まるのは目指す点（空いた区間の端）だけで、移動は放物線の跳躍と跳び板。掴んで運べ、場所ごとに置いてある持ち物を拾う。入口にもいる。見出しの静止版 `Buddy`（`PageHeader` の `buddy`）は現れる位置の目印で、JS なし・動きを減らす設定のときに見える。足場の線が擬似要素のときは `data-perch="bottom"` を付ける。台詞（気さくな案内役の常体。その場所の見方・使い方の補足と、押したときの場所の説明）・持ち物・性格は `src/data/companion.ts`（掲載内容の事実は言わせない）。ページは `BaseLayout` の `page` で種類を名乗り、場所は要素の `data-spot`（`SectionHeading` は id）で名乗る。台詞はその名前で引き、書いた場所がページにないと `pnpm verify:dist` が失敗する（ADR 0016）。`?buddy-debug` で測った足場と状態を確認できる。フッターの切り替えで、見に来た人も経路探索の可視化（`scripts/companion-viz.ts`）を見られる。振る舞いを変えたら `pnpm build` → `pnpm preview` のあと `node scripts/companion-stress.mjs`（`--widths` `--pages` `--quick` `--no-tour` `--tour-only`。メモリが少ないときは分けて実行）で、ついて来られなくなる場面がないかを確かめる。
 
 ## コマンド
 

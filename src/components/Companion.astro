@@ -7,13 +7,14 @@
  * JS なし・動きを減らす設定では出さない（見出しの静止版が見える）。
  */
 import Buddy from "./Buddy.astro";
-import { eventLines, linesFor } from "../data/companion";
+import { eventLines, pageLines, templates, type PageKey } from "../data/companion";
 
 interface Props {
-  /** ページのパス（持ち物と台詞を選ぶ） */
-  path: string;
+  /** ページの種類（持ち物と台詞を選ぶ） */
+  page: PageKey;
 }
-const page = linesFor(Astro.props.path);
+const key = Astro.props.page;
+const page = pageLines[key];
 const item = page.item;
 ---
 
@@ -24,7 +25,7 @@ const item = page.item;
 <script
   type="application/json"
   id="companion-lines"
-  set:html={JSON.stringify({ ...page, events: eventLines })}
+  set:html={JSON.stringify({ page: key, ...page, events: eventLines, templates })}
 />
 <script is:inline>
   // 前のページから来たとき：最初の描画の前に、前のページと同じ画面上の位置に置く

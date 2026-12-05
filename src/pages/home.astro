@@ -34,11 +34,11 @@ const articles = await getArticles();
 const targets = await getTargetMap();
 ---
 
-<BaseLayout current="home">
+<BaseLayout current="home" page="home">
   <div class="container">
     <section class="hero" aria-labelledby="name">
       <div class="who">
-        <h1 id="name" data-reveal>
+        <h1 id="name" data-reveal data-spot="name">
           {profile.name}
           <span class="en" lang="en">
             {profile.nameEn}
@@ -68,12 +68,12 @@ const targets = await getTargetMap();
           <Glasses label="久米 蒼輝のアイコン（眼鏡）" />
         </div>
       </figure>
-      <div class="elsewhere" data-reveal>
+      <div class="elsewhere" data-reveal data-spot="elsewhere">
         <SocialLinks links={socialLinks} layout="rail" />
       </div>
     </section>
 
-    <section class="highlights" aria-labelledby="highlights">
+    <section class="highlights" aria-labelledby="highlights" data-spot="highlights">
       <Buddy item="cup" class="h-buddy" />
       <div class="h-head">
         <h2 id="highlights">主な実績</h2>

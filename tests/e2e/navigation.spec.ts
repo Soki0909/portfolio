@@ -155,12 +155,23 @@ test.describe("相棒", () => {
     const say = page.locator("[data-companion] [data-say]");
     await expect(say).toHaveClass(/is-on/, { timeout: 5000 });
     const text = await say.getAttribute("data-text");
+    // 新しいページで吹き出しに出た文字を記録する（言い終えたあと、次の一言に替わることがあるため）
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      Object.assign(window, { __said: seen });
+      new MutationObserver(() => {
+        const t = document.querySelector("[data-companion] [data-say]")?.textContent;
+        if (t) seen.push(t);
+      }).observe(document, { subtree: true, childList: true, characterData: true });
+    });
     await page.locator(".site-header").getByRole("link", { name: "History" }).click();
     await expect(page).toHaveURL(/\/history$/);
-    // 新しいページでも同じ一言が出ていて、最後まで出し切る
-    await expect(say).toHaveClass(/is-on/);
-    await expect(say).toHaveAttribute("data-text", text!);
-    await expect(say).toHaveText(text!, { timeout: 4000 });
+    // 新しいページでも同じ一言の続きが出て、最後まで出し切る
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __said: string[] }).__said), {
+        timeout: 6000,
+      })
+      .toContain(text!);
   });
 
   test("ページの下の切り替えで経路探索を表示でき、次のページでも続く", async ({ page }) => {

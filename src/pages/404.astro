@@ -3,7 +3,11 @@ import PageHeader from "../components/PageHeader.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
-<BaseLayout title="ページが見つかりませんでした" description="ページが見つかりませんでした。">
+<BaseLayout
+  title="ページが見つかりませんでした"
+  description="ページが見つかりませんでした。"
+  page="notFound"
+>
   <div class="container">
     <PageHeader buddy="question" title="ページが見つかりませんでした" subtitle="404 Not Found" />
     <ul class="links">
