@@ -261,6 +261,12 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
     display: none;
   }
 
+  /* JS が動くときは、出す前から場所を取っておく（出たときに下の内容を押し下げない） */
+  :global(.js) .toolbar[hidden] {
+    display: flex;
+    visibility: hidden;
+  }
+
   .open-filter {
     display: inline-flex;
     align-items: center;

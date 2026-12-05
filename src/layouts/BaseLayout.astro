@@ -6,6 +6,8 @@ import Companion from "../components/Companion.astro";
 import { site, type NavKey } from "../data/site";
 import type { PageKey } from "../data/companion";
 import transitions from "../scripts/transitions.inline.js?raw";
+// 本文の欧文（Space Grotesk）は最初の描画から使うので先に読む（後から差し替わって行の折り返しがずれるのを防ぐ）
+import bodyFont from "@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url";
 
 interface Props {
   /** ページ名。省略時はサイト名のみ */
@@ -34,6 +36,7 @@ const fullTitle = title ? `${title} | ${site.shortName}` : site.name;
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#ffffff" />
     <script is:inline>

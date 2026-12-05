@@ -32,6 +32,7 @@
   - 作品の開発形態 `form` は原稿に根拠があるときだけ書く。担当（`role`）・成果を創作しない。
   - Home 冒頭の「主な実績」は出来事の `highlight`（順番）で選ぶ。
 - 参照整合性（関連 ID、出来事の対象）は `src/lib/` でビルド時に検査し、不整合ならビルドが失敗する。
+- フォント：和文見出しの Noto Sans JP 700 は、ビルド時に見出しの文字だけへ絞った 1 ファイルを作る（`integrations/heading-font.ts`、ADR 0017）。`/_astro/*` は `public/_headers` で 1 年キャッシュ。
 - スタイル：`src/styles/tokens.css` のデザイントークン（CSS カスタムプロパティ）を全体で参照する。色・余白・文字を直接書かない。
 - 配信：Cloudflare Workers Static Assets（`wrangler.jsonc`、assets のみ）。デプロイは Workers Builds（Git 連携）。GitHub Actions はデプロイしない。
 - URL：末尾スラッシュなし（`build.format: "file"`）。旧 URL の転送は `_redirects` をビルド時に生成。
@@ -51,7 +52,7 @@ src/
                       transitions.inline.js（ページ間遷移。head に直接埋め込む）、history.ts（History）、
                       companion.ts（相棒）、companion-viz.ts（相棒の経路探索の可視化）
   styles/             tokens.css（デザイントークン）、global.css
-integrations/         ビルド後に dist/_redirects を生成
+integrations/         ビルド後に dist/_redirects を生成、見出しのフォントを作る
 scripts/verify-dist.mjs  公開物の安全検査（相棒の場所の参照も）
 scripts/pages.mjs        ページの一覧と表示確認の代表ページ（src/pages とコンテンツから）
 tests/unit/           Vitest（日付、History 生成、原稿の件数・参照）
