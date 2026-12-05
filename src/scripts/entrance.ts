@@ -1,14 +1,41 @@
 /**
  * 入口の振る舞い。
  * - ロゴ：部品から組み上がる（同じタブで 2 回目以降は短く）
- * - 画面のどこを押しても /home へ進む（リンクの押せる範囲を画面全体に広げている）。Enter キーでも進む
- * - 移るときの動き（ロゴがヘッダーの位置へ移り、本編が降りてくる）はページ間の遷移で行う（global.css の entrance）
+ * - 開くボタン（または Enter キー）で /home へ進む。移るときの動き（ロゴがヘッダーの位置へ移り、
+ *   本編が開く）はページ間の遷移で行う（global.css の entrance）
+ * - ボタン以外の場所を押すと、押した位置からロゴと同じ部品（正方形・四分円・棒）が縦横に飛び出し、
+ *   いちばん近い文字が一度ほどけて組み直る。遷移はしない
  */
 import { assemblePieces } from "./site";
+
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+const EASE = "cubic-bezier(0.7, 0, 0.18, 1)";
+const SVG_NS = "http://www.w3.org/2000/svg";
+/** ロゴの viewBox の幅と、線の太さ（1 マス）。Logo.astro と対応 */
+const LOGO_W = 49.1;
+const UNIT = 2.6;
+/** 同時に出ている部品の上限（連打しても重くならないように） */
+const MAX_LIVE = 48;
+
+/** 1 マスを 10 とした部品の形 */
+const SHAPES = [
+  "M0 0h10v10H0z", // 正方形
+  "M0 10V0a10 10 0 0 1 10 10z", // 四分円
+  "M0 0h20v10H0z", // 棒
+  "M0 0h10v10H0z",
+];
+const DIRS: [number, number][] = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
 
 export function initEntrance() {
   const link = document.querySelector<HTMLAnchorElement>("[data-entrance-link]");
   const logo = document.querySelector<SVGSVGElement>("[data-logo-wrap] [data-kume]");
+  const stage = document.querySelector<HTMLElement>("[data-stage]");
+  const fx = document.querySelector<HTMLElement>("[data-fx]");
   if (!link || !logo) return;
 
   const seen = (() => {
@@ -29,7 +56,7 @@ export function initEntrance() {
     } catch {
       /* 保存できなくても続ける */
     }
-    // 組み上がりの途中なら終わらせ、完成した形で移す
+    // 組み上がりや反応の途中なら終わらせ、完成した形で移す
     for (const a of logo.getAnimations({ subtree: true })) a.finish();
   };
   link.addEventListener("click", leave);
@@ -42,5 +69,114 @@ export function initEntrance() {
       return;
     leave();
     location.assign(link.href);
+  });
+
+  if (!stage || !fx) return;
+  stage.addEventListener("pointerdown", (event) => {
+    if (reduce.matches || !event.isPrimary) return;
+    if (event.target instanceof Element && event.target.closest("a")) return;
+    const unit = (logo.getBoundingClientRect().width / LOGO_W) * UNIT;
+    const box = stage.getBoundingClientRect();
+    burst(fx, event.clientX - box.left, event.clientY - box.top, unit);
+    nudgeLetter(logo, event.clientX, event.clientY);
+  });
+}
+
+/** 押した位置から、部品を縦横（斜めなし）に飛ばし、90° 回して収めてから消す */
+function burst(layer: HTMLElement, x: number, y: number, unit: number) {
+  const live = layer.childElementCount;
+  if (live > MAX_LIVE) return;
+  const count = 4 + Math.floor(Math.random() * 3);
+  // 4 方向を偏りなく使う
+  const dirs = [...DIRS].sort(() => Math.random() - 0.5);
+  for (let i = 0; i < count; i++) {
+    const [dx, dy] = dirs[i % 4]!;
+    const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)]!;
+    const wide = shape.includes("h20");
+    const svg = document.createElementNS(SVG_NS, "svg");
+    const w = unit * (wide ? 2 : 1);
+    svg.setAttribute("viewBox", wide ? "0 0 20 10" : "0 0 10 10");
+    svg.setAttribute("width", String(w));
+    svg.setAttribute("height", String(unit));
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", shape);
+    svg.append(path);
+    layer.append(svg);
+
+    // 同じ方向の部品は 1 マスずつ離し、格子に乗った位置で止める
+    const dist = unit * (2 + Math.floor(i / 4) * 1.5 + Math.floor(Math.random() * 3));
+    const ox = x - w / 2;
+    const oy = y - unit / 2;
+    const tx = ox + dx * dist;
+    const ty = oy + dy * dist;
+    const turn = (Math.random() < 0.5 ? 1 : -1) * 90 * (1 + Math.floor(Math.random() * 2));
+    const anim = svg.animate(
+      [
+        { translate: `${ox}px ${oy}px`, rotate: "0deg", scale: 0.3, opacity: 1 },
+        { translate: `${tx}px ${ty}px`, rotate: `${turn}deg`, scale: 1, opacity: 1, offset: 0.55 },
+        { translate: `${tx}px ${ty}px`, rotate: `${turn}deg`, scale: 1, opacity: 1, offset: 0.8 },
+        { translate: `${tx}px ${ty}px`, rotate: `${turn}deg`, scale: 0.6, opacity: 0 },
+      ],
+      { duration: 1100 + i * 40, delay: i * 30, easing: EASE, fill: "both" },
+    );
+    anim.finished.then(
+      () => svg.remove(),
+      () => svg.remove(),
+    );
+  }
+}
+
+/** いちばん近い文字を、押した位置から離れる向きに一度ほどき、組み直す */
+function nudgeLetter(logo: SVGSVGElement, x: number, y: number) {
+  const groups = new Map<string, SVGGraphicsElement[]>();
+  for (const p of logo.querySelectorAll<SVGGraphicsElement>("[data-piece]")) {
+    const key = p.closest<SVGGElement>("[data-char]")?.dataset.char ?? "";
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  let best: SVGGraphicsElement[] | undefined;
+  let bestD = Infinity;
+  let dirX = 0;
+  let dirY = 0;
+  for (const pieces of groups.values()) {
+    const r = pieces
+      .map((p) => {
+        const b = p.getBoundingClientRect();
+        return { left: b.left, right: b.right, top: b.top, bottom: b.bottom };
+      })
+      .reduce((a, b) => ({
+        left: Math.min(a.left, b.left),
+        right: Math.max(a.right, b.right),
+        top: Math.min(a.top, b.top),
+        bottom: Math.max(a.bottom, b.bottom),
+      }));
+    const cx = (r.left + r.right) / 2;
+    const cy = (r.top + r.bottom) / 2;
+    const d = Math.hypot(cx - x, cy - y);
+    if (d < bestD) {
+      bestD = d;
+      best = pieces;
+      // 縦横のうち、離れている方の向きに逃げる
+      if (Math.abs(cx - x) > Math.abs(cy - y)) {
+        dirX = Math.sign(cx - x) || 1;
+        dirY = 0;
+      } else {
+        dirX = 0;
+        dirY = Math.sign(cy - y) || 1;
+      }
+    }
+  }
+  if (!best) return;
+  best.forEach((p, i) => {
+    for (const a of p.getAnimations()) a.finish();
+    const step = UNIT * (0.6 + (i % 2) * 0.5);
+    const turn = (i % 2 === 0 ? 1 : -1) * 90;
+    p.animate(
+      [
+        { translate: "0 0", rotate: "0deg" },
+        { translate: `${dirX * step}px ${dirY * step}px`, rotate: `${turn}deg`, offset: 0.4 },
+        { translate: "0 0", rotate: "0deg" },
+      ],
+      { duration: 720, delay: i * 30, easing: EASE },
+    );
   });
 }

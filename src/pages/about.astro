@@ -1,5 +1,5 @@
 ---
-import ExternalLink from "../components/ExternalLink.astro";
+import SocialLinks from "../components/SocialLinks.astro";
 import Glasses from "../components/Glasses.astro";
 import PageHeader from "../components/PageHeader.astro";
 import SectionHeading from "../components/SectionHeading.astro";
@@ -101,7 +101,7 @@ const toc = [
       <SectionHeading
         id="awards"
         title="受賞・発表"
-        links={[{ label: "時系列で見る", href: "/history?lane=award" }]}
+        links={[{ label: "時系列で見る", href: "/history?show=award" }]}
       />
       <table class="awards">
         <thead>
@@ -195,13 +195,7 @@ const toc = [
 
     <section class="section" aria-labelledby="links">
       <SectionHeading id="links" title="リンク" />
-      <ul class="social">
-        {socialLinks.map((l) => (
-          <li>
-            <ExternalLink href={l.url}>{l.label}</ExternalLink>
-          </li>
-        ))}
-      </ul>
+      <SocialLinks links={socialLinks} />
     </section>
   </div>
 </BaseLayout>
@@ -304,14 +298,6 @@ const toc = [
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     white-space: nowrap;
-  }
-
-  .social {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    padding: 0;
-    list-style: none;
   }
 
   @media (max-width: 40rem) {

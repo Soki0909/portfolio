@@ -98,6 +98,13 @@ function initAssemble() {
     { threshold: 0.6 },
   );
   svgs.forEach((s) => io.observe(s));
+  // トロフィーなど、押すとその場で組み直る印（遷移はしない）
+  for (const s of document.querySelectorAll<SVGElement>(".trophy[data-assemble]")) {
+    s.addEventListener("pointerdown", () => {
+      for (const a of s.getAnimations({ subtree: true })) a.cancel();
+      assemblePieces(s, { duration: 640, stagger: 40, seed: Math.floor(Math.random() * 1000) });
+    });
+  }
 }
 
 /* ---------- 既存アイコン（眼鏡） ---------- */

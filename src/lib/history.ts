@@ -2,8 +2,9 @@
  * History の表示データを作る純粋関数。
  * 期間は作品・活動の period から、出来事は events から作り、同じレコードを二重に管理しない。
  *
- * 表示は縦の時間軸（上が新しい）。1 か月を超える期間は縦の線（レール）として列に割り当て、
- * その作品・活動の出来事はレールの上の点にする。項目のある行だけが高さを持ち、空いた月は短い空白に詰める。
+ * 表示は「年ごとの章」。各年に 12 か月の目盛りを引き、その年に取り組んでいた作品・活動を横棒で、
+ * その作品・活動の出来事（受賞など）を棒の上の印で示す。出来事の一覧は棒の下に新しい順で並べる。
+ * 分類は 3 つだけ（作品・活動・受賞）。凡例を読まなくても分かるよう、棒は「作品」「活動」の見出しの下に分ける。
  */
 import type { LaneKey } from "../data/lanes";
 import { formatRange, toMonthPosition, yearOf } from "./dates";
@@ -36,84 +37,78 @@ export interface EventInput {
   targetTitle: string;
 }
 
-export interface TimelineEntry {
-  kind: "period" | "event";
-  key: string;
-  year: number;
-  /** 並び替え用（月単位の位置） */
-  sortKey: number;
-  dateText: string;
+/** 表示の分類。作品（制作・発信）／活動（企画運営・その他・経歴）／受賞（受賞・発表） */
+export type Group = "work" | "act" | "award";
+export const GROUPS: { key: Group; label: string }[] = [
+  { key: "work", label: "作品" },
+  { key: "act", label: "活動" },
+  { key: "award", label: "受賞・発表" },
+];
+
+export function groupOfLane(lane: LaneKey): Group {
+  if (lane === "award") return "award";
+  if (lane === "dev" || lane === "output") return "work";
+  return "act";
+}
+
+/** 棒の上の印（その年にあった、その作品・活動の出来事） */
+export interface BarMark {
+  id: string;
   title: string;
-  lane: LaneKey;
+  /** 年の中の位置（0〜12、月単位） */
+  at: number;
+  award: boolean;
+}
+
+export interface YearBar {
+  ref: string;
+  title: string;
   href: string;
-  ref?: string | undefined;
-  targetTitle?: string | undefined;
-  planned: boolean;
+  group: "work" | "act";
+  /** 原稿の期間の表記 */
+  label: string;
+  /** 年の中の位置（0〜12、月単位） */
+  from: number;
+  to: number;
+  /** 前の年から続いている */
+  fromBefore: boolean;
+  /** 次の年へ続く（継続中で今年が今日の年なら false、ongoing が true） */
+  toAfter: boolean;
+  /** 継続中で、この年の棒の右端が今日 */
   ongoing: boolean;
   approximate: boolean;
+  marks: BarMark[];
 }
 
-/** レール（期間の縦線）のうち、ある行を通る部分 */
-export interface RailSegment {
-  col: number;
-  ref: string;
-  lane: LaneKey;
-  /** この行で始まる（点から上へ伸びる） */
-  start: boolean;
-  /** この行で終わる（上端に横棒） */
-  cap: boolean;
-  /** 継続中で、この行（現在）から上へ伸び続ける（上端に矢印） */
-  arrow: boolean;
-  /** 保守・運用の期間 */
-  maintenance: boolean;
-  /** 時期が目安 */
-  approximate: boolean;
+export interface YearEvent {
+  key: string;
+  title: string;
+  href: string;
+  ref?: string | undefined;
+  targetTitle: string;
+  group: Group;
+  award: boolean;
+  planned: boolean;
+  dateText: string;
 }
 
-interface RowBase {
-  segments: RailSegment[];
+export interface YearBlock {
+  year: number;
+  bars: YearBar[];
+  events: YearEvent[];
+  /** 今日の年なら、年の中の今日の位置 */
+  now?: number | undefined;
 }
-export type GraphRow =
-  | (RowBase & { type: "year"; year: number })
-  | (RowBase & { type: "now"; label: string })
-  | (RowBase & { type: "gap"; months: number })
-  | (RowBase & {
-      type: "entry";
-      entry: TimelineEntry;
-      /** 点を置く列（0 は軸） */
-      col: number;
-      glyph: "start" | "award" | "event" | "planned";
-      /** 期間の行：その作品・活動の受賞・発表の数 */
-      awards: number;
-    });
 
 export interface HistoryData {
+  /** 新しい順 */
   years: number[];
-  entries: TimelineEntry[];
-  graph: {
-    /** 列の数（軸を含む） */
-    columns: number;
-    rows: GraphRow[];
-  };
+  blocks: YearBlock[];
 }
 
 export interface BuildOptions {
-  /** 継続中の期間の上端に使う日（"YYYY-MM-DD"） */
+  /** 継続中の期間の右端に使う日（"YYYY-MM-DD"） */
   today: string;
-}
-
-/** これ以下の長さ（月）の期間はレールを引かず、軸の上の点にする */
-const SHORT = 1.05;
-
-interface Rail {
-  ref: string;
-  lane: LaneKey;
-  col: number;
-  s: number;
-  e: number;
-  ongoing: boolean;
-  approximate: boolean;
-  maintenance?: number | undefined;
 }
 
 export function buildHistory(
@@ -122,163 +117,85 @@ export function buildHistory(
   opts: BuildOptions,
 ): HistoryData {
   const todayPos = toMonthPosition(opts.today, "end");
-  const entries: TimelineEntry[] = [
-    ...periods.map((p): TimelineEntry => ({
-      kind: "period",
-      key: `period:${p.ref}`,
-      year: yearOf(p.start),
-      sortKey: toMonthPosition(p.start, "start"),
-      dateText: p.label,
-      title: p.title,
-      lane: p.lane,
-      href: p.href,
-      ref: p.ref,
-      planned: false,
-      ongoing: p.end === null,
-      approximate: p.approximate,
-    })),
-    ...events.map((e): TimelineEntry => ({
-      kind: "event",
-      key: `event:${e.id}`,
-      year: yearOf(e.start),
-      sortKey: toMonthPosition(e.start, "start"),
-      dateText: e.dateLabel ?? formatRange(e.start, e.end),
-      title: e.title,
-      lane: e.lane,
-      href: e.href,
-      ref: e.ref,
-      targetTitle: e.targetTitle,
-      planned: e.planned,
-      ongoing: false,
-      approximate: false,
-    })),
-  ];
-  // 新しい順。同じ時期なら出来事を先、期間（開始）を後に
-  entries.sort(
-    (a, b) =>
-      b.sortKey - a.sortKey ||
-      (a.kind === b.kind ? 0 : a.kind === "event" ? -1 : 1) ||
-      a.title.localeCompare(b.title, "ja"),
-  );
-  const years = [...new Set(entries.map((e) => e.year))].sort((a, b) => b - a);
+  const todayYear = yearOf(opts.today);
 
-  // レールの列：開始の早い順に、空いている一番左の列へ（列 0 は軸）
-  const rails: Rail[] = periods
-    .map((p) => ({
-      ref: p.ref,
-      lane: p.lane,
-      col: 0,
-      s: toMonthPosition(p.start, "start"),
-      e: p.end === null ? todayPos : toMonthPosition(p.end, "end"),
-      ongoing: p.end === null,
-      approximate: p.approximate,
-      maintenance: p.maintenanceFrom ? toMonthPosition(p.maintenanceFrom, "start") : undefined,
-    }))
-    .filter((r) => r.e - r.s > SHORT)
-    .sort((a, b) => a.s - b.s || b.e - a.e || a.ref.localeCompare(b.ref));
-  const colEnd: number[] = [];
-  for (const r of rails) {
-    let c = colEnd.findIndex((end) => end <= r.s);
-    if (c < 0) c = colEnd.length;
-    colEnd[c] = r.ongoing ? Infinity : r.e;
-    r.col = c + 1;
-  }
-  const railOf = new Map(rails.map((r) => [r.ref, r]));
-  const awardsOf = (ref: string) =>
-    events.filter((e) => e.ref === ref && e.lane === "award").length;
+  const spans = periods.map((p) => ({
+    p,
+    s: toMonthPosition(p.start, "start"),
+    e:
+      p.end === null
+        ? Math.max(todayPos, toMonthPosition(p.start, "end"))
+        : toMonthPosition(p.end, "end"),
+  }));
 
-  // 行（位置 t の新しい順）。年の見出しはその年の項目の上、現在は今日の位置
-  type Draft =
-    | { type: "year"; t: number; year: number }
-    | { type: "now"; t: number }
-    | { type: "gap"; t: number; months: number }
-    | { type: "entry"; t: number; entry: TimelineEntry };
-  const drafts: Draft[] = [
-    ...entries.map((entry): Draft => ({ type: "entry", t: entry.sortKey, entry })),
-    { type: "now", t: todayPos },
-  ];
-  const rank = (d: Draft) => (d.type === "year" ? -2 : d.type === "now" ? -1 : 0);
-  for (const y of new Set(drafts.map((d) => Math.floor(d.t / 12))))
-    drafts.push({ type: "year", t: (y + 1) * 12 - 1e-6, year: y });
-  // 同じ位置では、年の見出し → 現在 → 項目（項目どうしは entries の順を保つ）
-  const order = new Map(entries.map((e, i) => [e.key, i]));
-  drafts.sort(
-    (a, b) =>
-      b.t - a.t ||
-      rank(a) - rank(b) ||
-      (a.type === "entry" && b.type === "entry"
-        ? order.get(a.entry.key)! - order.get(b.entry.key)!
-        : 0),
-  );
+  const yearSet = new Set<number>(events.map((e) => yearOf(e.start)));
+  for (const { s, e } of spans)
+    for (let y = Math.floor(s / 12); y <= Math.floor((e - 1e-9) / 12); y++) yearSet.add(y);
+  const years = [...yearSet].sort((a, b) => b - a);
 
-  // 空いた月を詰める（年の見出しの直後は入れない）
-  const withGaps: Draft[] = [];
-  drafts.forEach((d, i) => {
-    withGaps.push(d);
-    const next = drafts[i + 1];
-    if (!next || d.type === "year") return;
-    const bottom = next.type === "year" ? (next.year + 1) * 12 : Math.floor(next.t) + 1;
-    const months = Math.floor(d.t) - bottom;
-    if (months >= 1) withGaps.push({ type: "gap", t: (d.t + next.t) / 2, months });
-  });
+  const blocks = years.map((year): YearBlock => {
+    const y0 = year * 12;
+    const y1 = y0 + 12;
+    const clamp = (v: number) => Math.min(12, Math.max(0, v - y0));
 
-  // レールが通る行：開始行より上で、終わりより前。継続中は「現在」の行まで
-  const startRow = new Map<string, number>();
-  withGaps.forEach((d, i) => {
-    if (d.type === "entry" && d.entry.kind === "period" && d.entry.ref)
-      startRow.set(d.entry.ref, i);
-  });
-  const passes = (r: Rail, i: number): boolean => {
-    const d = withGaps[i];
-    const s = startRow.get(r.ref);
-    if (!d || s === undefined || i >= s) return false;
-    return d.t < r.e || (r.ongoing && d.type === "now");
-  };
-  const segmentsAt = (i: number): RailSegment[] => {
-    const d = withGaps[i]!;
-    const out: RailSegment[] = [];
-    for (const r of rails) {
-      const start = startRow.get(r.ref) === i;
-      if (!start && !passes(r, i)) continue;
-      const top = !passes(r, i - 1);
-      out.push({
-        col: r.col,
-        ref: r.ref,
-        lane: r.lane,
-        start,
-        cap: top && !(r.ongoing && d.type === "now"),
-        arrow: top && r.ongoing && d.type === "now",
-        maintenance: r.maintenance !== undefined && d.t >= r.maintenance,
-        approximate: r.approximate,
-      });
-    }
-    return out;
-  };
+    const bars = spans
+      .filter(({ s, e }) => s < y1 && e > y0)
+      .map(({ p, s, e }): YearBar => {
+        const ongoing = p.end === null && e > y0 && e <= y1 && year === todayYear;
+        return {
+          ref: p.ref,
+          title: p.title,
+          href: p.href,
+          group: p.ref.startsWith("works/") ? "work" : "act",
+          label: p.label,
+          from: clamp(s),
+          to: clamp(e),
+          fromBefore: s < y0,
+          toAfter: e > y1,
+          ongoing,
+          approximate: p.approximate,
+          marks: events
+            .filter((ev) => ev.ref === p.ref && yearOf(ev.start) === year && !ev.planned)
+            .map((ev) => ({
+              id: ev.id,
+              title: ev.title,
+              // 月までの日付は月の中央、日付まであればその日
+              at: clamp(
+                (toMonthPosition(ev.start, "start") + toMonthPosition(ev.start, "end")) / 2,
+              ),
+              award: ev.lane === "award",
+            })),
+        };
+      })
+      // 始まりの早い順（階段状に並ぶ）。同じなら長い方を上に
+      .sort((a, b) => a.from - b.from || b.to - a.to || a.title.localeCompare(b.title, "ja"));
 
-  const rows: GraphRow[] = withGaps.map((d, i): GraphRow => {
-    const segments = segmentsAt(i);
-    if (d.type === "year") return { type: "year", year: d.year, segments };
-    if (d.type === "gap") return { type: "gap", months: d.months, segments };
-    if (d.type === "now")
-      return { type: "now", label: formatRange(opts.today.slice(0, 7)), segments };
-    const e = d.entry;
-    const rail = e.ref ? railOf.get(e.ref) : undefined;
+    const yearEvents = events
+      .filter((ev) => yearOf(ev.start) === year)
+      .sort(
+        (a, b) =>
+          toMonthPosition(b.start, "start") - toMonthPosition(a.start, "start") ||
+          a.title.localeCompare(b.title, "ja"),
+      )
+      .map((ev): YearEvent => ({
+        key: `event:${ev.id}`,
+        title: ev.title,
+        href: ev.href,
+        ref: ev.ref,
+        targetTitle: ev.targetTitle,
+        group: groupOfLane(ev.lane),
+        award: ev.lane === "award",
+        planned: ev.planned,
+        dateText: ev.dateLabel ?? formatRange(ev.start, ev.end),
+      }));
+
     return {
-      type: "entry",
-      entry: e,
-      col: rail?.col ?? 0,
-      glyph:
-        e.kind === "period"
-          ? "start"
-          : e.planned
-            ? "planned"
-            : e.lane === "award"
-              ? "award"
-              : "event",
-      awards: e.kind === "period" && e.ref ? awardsOf(e.ref) : 0,
-      segments,
+      year,
+      bars,
+      events: yearEvents,
+      now: year === todayYear ? clamp(todayPos) : undefined,
     };
   });
 
-  return { years, entries, graph: { columns: colEnd.length + 1, rows } };
+  return { years, blocks };
 }

@@ -2,29 +2,27 @@
 /**
  * 作品・活動のカード。
  * - タイトルのリンクをカード全体に広げる（どこを押しても詳細へ）
- * - 直接リンク（GitHub・動画など）はカード全体のリンクより手前に置き、入れ子にしない
+ * - 担当・役割と外部リンクは詳細ページで扱い、一覧では出さない
+ * - 時期と開発形態は文章ではなく札（PeriodStamp）で示す
  * - ポインター・フォーカスでカバーの各マスが回り、タイトルの矢印が伸びる
  * - 詳細へ移るとき、作品名とカバーが詳細ページの見出しと画像へ移る（View Transitions）
  * variant="feature" はカバー付きの大きなカード、"row" は一覧用の行。
  */
-import { actionLinks, formOf, hrefOf, refOf, type Item } from "../lib/content";
+import { formOf, getEventsFor, hrefOf, refOf, type Item } from "../lib/content";
+import Trophy from "./Trophy.astro";
 import ItemCover from "./ItemCover.astro";
 import { mediaOf } from "../lib/media";
-import ExternalLink from "./ExternalLink.astro";
+import PeriodStamp from "./PeriodStamp.astro";
 import { site } from "../data/site";
 
 interface Props {
   item: Item;
   variant?: "feature" | "row";
   headingLevel?: 2 | 3 | 4;
-  /** 期間と開発形態の行 */
+  /** 時期と開発形態の札 */
   showMeta?: boolean;
   /** 成果の行（Home の代表作品では冒頭の「主な実績」と重なるため出さない） */
   showHighlight?: boolean;
-  /** 担当・役割の行 */
-  showRole?: boolean;
-  /** 直接リンク（最大2件） */
-  showLinks?: boolean;
   /** 成果の行を差し替える（Home の主な活動など） */
   highlight?: string | undefined;
   /** 期間などの代わりに出す短い補足（関連カードで「作品」「活動」を示すなど） */
@@ -37,22 +35,14 @@ const {
   headingLevel = 3,
   showMeta = true,
   showHighlight = true,
-  showRole = false,
-  showLinks = false,
   highlight,
   note,
 } = Astro.props;
 const Heading = `h${headingLevel}` as "h3";
 const form = formOf(item);
-const meta = note ? [note] : showMeta ? [item.data.period.label, form].filter(Boolean) : [];
-/** 個人での制作は形態だけで担当が分かるので、担当の行を出さない */
-const solo = form?.includes("個人") ?? false;
-const role = showRole && !solo ? item.data.role : undefined;
-const shownHighlight = showHighlight ? (highlight ?? item.data.highlight) : undefined;
-/** 原稿で一言紹介と役割が同じ文のときは、役割として1回だけ出す */
-const achievement = shownHighlight === role ? undefined : shownHighlight;
-const roleLabel = item.collection === "works" ? "担当" : "役割";
-const links = showLinks ? actionLinks(item) : [];
+const achievement = showHighlight ? (highlight ?? item.data.highlight) : undefined;
+/** 受賞のある作品・活動は、成果の行をトロフィーの印で始める（それ以外は縦線） */
+const awarded = (await getEventsFor(item)).some((e) => e.data.lane === "award");
 const ref = refOf(item);
 const hasMedia = mediaOf(ref) !== undefined;
 ---
@@ -70,22 +60,16 @@ const hasMedia = mediaOf(ref) !== undefined;
       </a>
     </Heading>
     <p class="summary">{item.data.summary}</p>
-    {meta.length > 0 && <p class="meta">{meta.join(" ・ ")}</p>}
-    {achievement && <p class="achievement">{achievement}</p>}
-    {role && (
-      <p class="role">
-        <span class="label">{roleLabel}</span>
-        {role}
-      </p>
+    {note ? (
+      <p class="meta note">{note}</p>
+    ) : (
+      showMeta && <PeriodStamp class="meta" period={item.data.period} form={form} />
     )}
-    {links.length > 0 && (
-      <ul class="links" aria-label={`${item.data.title}のリンク`}>
-        {links.map((l) => (
-          <li>
-            <ExternalLink href={l.url}>{l.label}</ExternalLink>
-          </li>
-        ))}
-      </ul>
+    {achievement && (
+      <p class:list={["achievement", { "is-award": awarded }]}>
+        {awarded && <Trophy class="mini" />}
+        {achievement}
+      </p>
     )}
   </div>
   {variant === "row" && hasMedia && <ItemCover item={item} size="row" class="row-thumb" />}
@@ -181,10 +165,14 @@ const hasMedia = mediaOf(ref) !== undefined;
     line-height: 1.8;
   }
 
-  .meta {
+  .note {
     font-size: var(--text-xs);
     color: var(--color-muted);
     letter-spacing: 0.02em;
+  }
+
+  .body > :global(.meta) {
+    margin-block: var(--space-1);
   }
 
   .achievement {
@@ -195,38 +183,18 @@ const hasMedia = mediaOf(ref) !== undefined;
     line-height: 1.6;
   }
 
-  .role {
-    font-size: var(--text-sm);
-    line-height: 1.7;
+  .achievement.is-award {
+    display: grid;
+    grid-template-columns: 1.1rem 1fr;
+    gap: var(--space-2);
+    padding-left: 0;
+    border-left: 0;
   }
 
-  .label {
-    display: inline-block;
-    margin-right: var(--space-2);
-    padding: 0 var(--space-1);
-    border: var(--border);
-    font-size: var(--text-2xs);
-    line-height: 1.6;
-    color: var(--color-muted);
-    vertical-align: 0.1em;
-  }
-
-  /* 直接リンクはカード全体のリンクより手前に置く */
-  .links {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    margin-top: var(--space-1);
-    padding: 0;
-    list-style: none;
-    font-size: var(--text-sm);
-  }
-
-  .links :global(a) {
-    display: inline-block;
-    padding-block: var(--space-1);
+  .achievement :global(.mini) {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: 0.15em;
   }
 
   /* ---------- 行 ---------- */
@@ -287,16 +255,15 @@ const hasMedia = mediaOf(ref) !== undefined;
       grid-column: 1;
     }
 
-    .row .meta,
-    .row .achievement,
-    .row .role,
-    .row .links {
+    .row .body > :global(.meta),
+    .row .achievement {
       grid-column: 2;
     }
 
-    .row .meta {
-      grid-row: 1;
-      align-self: center;
+    .row .body > :global(.meta) {
+      grid-row: 1 / span 2;
+      align-self: start;
+      margin-block: 0;
     }
 
     .row .achievement {

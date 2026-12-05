@@ -3,8 +3,8 @@
  * フッター。ページの終わりの印として、ロゴが画面に入ると部品から組み上がる（入口と同じ動き）。
  */
 import { socialLinks } from "../data/profile";
+import SocialLinks from "./SocialLinks.astro";
 import { nav, site } from "../data/site";
-import ExternalLink from "./ExternalLink.astro";
 import Logo from "./Logo.astro";
 ---
 
@@ -28,13 +28,7 @@ import Logo from "./Logo.astro";
     </nav>
     <div class="col col-elsewhere">
       <p class="label-en">Elsewhere</p>
-      <ul class="social">
-        {socialLinks.map((l) => (
-          <li>
-            <ExternalLink href={l.url}>{l.label}</ExternalLink>
-          </li>
-        ))}
-      </ul>
+      <SocialLinks links={socialLinks} />
     </div>
     <p class="copyright">
       <small>© {site.name}</small>

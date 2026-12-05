@@ -1,25 +1,28 @@
 import { expect, test } from "@playwright/test";
 
-test("入口：Enter の合図を押すと Home へ", async ({ page }) => {
+test("入口：Open のボタンを押すと Home へ", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: /Enter/ }).click();
+  await page.getByRole("link", { name: /Open/ }).click();
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("久米 蒼輝");
 });
 
-test("入口：画面のどこを押しても Home へ", async ({ page }) => {
+test("入口：ボタン以外を押しても遷移せず、押した位置から部品が飛び出す", async ({ page }) => {
   await page.goto("/");
   const vp = page.viewportSize()!;
   await page.mouse.click(vp.width * 0.15, vp.height * 0.8);
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.locator("[data-fx] svg").first()).toBeAttached();
+  await page.waitForTimeout(600);
+  await expect(page).toHaveURL(/\/$/);
+  // 演出が終わると部品は消える
+  await expect(page.locator("[data-fx] svg")).toHaveCount(0, { timeout: 4000 });
 });
 
-test("入口：JS なしでも画面を押すと Home へ", async ({ browser }) => {
+test("入口：JS なしでもボタンで Home へ", async ({ browser }) => {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
   const page = await ctx.newPage();
   await page.goto(new URL("/", test.info().project.use.baseURL).href);
-  const vp = page.viewportSize()!;
-  await page.mouse.click(vp.width * 0.85, vp.height * 0.3);
+  await page.getByRole("link", { name: /Open/ }).click();
   await expect(page).toHaveURL(/\/home$/);
   await ctx.close();
 });
@@ -58,7 +61,7 @@ test("Home → 作品詳細 → 戻る", async ({ page }) => {
   await expect(page).toHaveURL(/\/home$/);
 });
 
-test("作品一覧 → 詳細 → 関連する活動 → パンくずで一覧へ", async ({ page }) => {
+test("作品一覧 → 詳細 → 関連する活動 → 戻る導線で一覧へ", async ({ page }) => {
   await page.goto("/works");
   await page.getByRole("link", { name: "横川AI（劇中システム）" }).click();
   await expect(page).toHaveURL(/\/works\/yokogawa-ai$/);
@@ -67,7 +70,7 @@ test("作品一覧 → 詳細 → 関連する活動 → パンくずで一覧�
     .getByRole("link", { name: "7号館からの脱出" })
     .click();
   await expect(page).toHaveURL(/\/activities\/escape-from-building-7$/);
-  await page.getByRole("navigation", { name: "パンくずリスト" }).getByRole("link").click();
+  await page.getByRole("navigation", { name: "一覧へ戻る" }).getByRole("link").click();
   await expect(page).toHaveURL(/\/activities$/);
   await page.goBack();
   await page.goBack();

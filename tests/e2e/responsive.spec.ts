@@ -1,6 +1,6 @@
 /**
  * さまざまな画面幅での表示。desktop / mobile の 2 プロジェクトの間と外側の幅を補う。
- * 実ブラウザでの目視確認の代わりに、はみ出し・主要要素の表示・History の範囲切り替えを機械的に確かめる。
+ * 実ブラウザでの目視確認の代わりに、はみ出し・主要要素の表示・History の絞り込みを機械的に確かめる。
  */
 import { expect, test, type Page } from "@playwright/test";
 import { basicPages } from "./helpers";
@@ -38,9 +38,13 @@ for (const width of widths) {
       });
     }
 
-    test("History で分類を絞り込んでもはみ出さない", async ({ page }) => {
-      await page.goto("/history");
-      await page.getByRole("checkbox", { name: /^制作/ }).uncheck();
+    test("History の絞り込みのポップアップがはみ出さない", async ({ page }) => {
+      await page.goto("/history?show=award");
+      await page.getByRole("button", { name: "絞り込む" }).click();
+      const box = await page.getByRole("dialog", { name: "絞り込む" }).boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
       expect((await overflowOf(page)).overflow).toBeLessThanOrEqual(0);
     });
   });

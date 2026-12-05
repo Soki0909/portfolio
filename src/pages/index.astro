@@ -1,7 +1,8 @@
 ---
 /**
- * 入口。ロゴ（kume）が部品から組み上がり、名前と「Enter」の合図を中央に置く。
- * - 画面のどこを押しても（Enter キーでも）/home へ進む。リンクの押せる範囲を画面全体に広げているので、JS なしでも同じ
+ * 入口。中央に小さな PORTFOLIO、部品から組み上がるロゴ（kume）、開くボタンをまとめる。
+ * - ボタン（または Enter キー）で /home へ進む。JS なしでもボタンは普通のリンク
+ * - ほかの場所を押すと、押した位置からロゴと同じ部品が飛び出し、近い文字が組み直る（scripts/entrance.ts）
  * - 進むとき：ページ間の遷移で、ロゴ（kume-logo）がヘッダーのロゴの位置へ移り、
  *   本編がヘッダーの下から降りてくる（global.css の entrance、scripts/transitions.inline.js）
  * - 動きを減らす設定では、組み上がりや移動をせず、そのまま移る
@@ -24,29 +25,21 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
   <link rel="prefetch" href="/home" slot="head" />
 
   <div class="stage" data-stage>
-    <p class="corner tl label-en" data-fade>
-      Portfolio
-    </p>
-    <p class="corner tr" data-fade>
-      {profile.affiliation.split("。")[0]}
-    </p>
-
+    <div class="fx" aria-hidden="true" data-fx></div>
     <div class="center">
+      <h1 class="visually-hidden">{profile.name}のポートフォリオ</h1>
+      <p class="kicker label-en" lang="en" aria-hidden="true">
+        Portfolio
+      </p>
       <div class="logo-wrap" style="view-transition-name: kume-logo" data-logo-wrap>
         <Logo class="logo" label="kume" />
       </div>
-      <h1 class="name" data-fade>
-        {profile.name}
-        <span class="en" lang="en">
-          {profile.nameEn}
-        </span>
-      </h1>
-      <a class="enter" href="/home" data-entrance-link data-fade>
+      <a class="open" href="/home" data-entrance-link>
         <span class="cue" aria-hidden="true"></span>
         <span class="label" lang="en">
-          Enter
+          Open
         </span>
-        <span class="visually-hidden">（Home へ進む）</span>
+        <span class="visually-hidden">（ポートフォリオを開く）</span>
       </a>
     </div>
   </div>
@@ -61,39 +54,45 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
   .stage {
     position: relative;
     display: grid;
-    grid-template:
-      "tl tr" auto
-      "c c" 1fr / 1fr 1fr;
+    place-items: center;
     min-height: 100vh;
     min-height: 100dvh;
     padding: var(--space-5) var(--gutter);
     overflow: hidden;
+    touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
-  .corner {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    color: var(--color-muted);
+  /* 押した位置から飛び出す部品の層（scripts/entrance.ts） */
+  .fx {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
   }
 
-  .tl {
-    grid-area: tl;
-  }
-
-  .tr {
-    grid-area: tr;
-    justify-self: end;
-    text-align: right;
+  .fx :global(svg) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    fill: var(--color-fg);
   }
 
   .center {
-    grid-area: c;
+    position: relative;
     display: grid;
     justify-items: center;
-    align-content: center;
-    gap: var(--space-6);
-    padding-block: var(--space-8);
+    gap: var(--space-5);
+  }
+
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+    letter-spacing: 0.4em;
+    margin-right: -0.4em;
   }
 
   .logo-wrap {
@@ -106,53 +105,36 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
     height: auto;
   }
 
-  .name {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-1);
-    font-size: var(--text-lg);
-    letter-spacing: 0.12em;
-  }
-
-  .en {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-medium);
-    color: var(--color-muted);
-    letter-spacing: var(--tracking-label);
-  }
-
-  /* 押せる範囲を画面全体に広げる（どこを押しても進む） */
-  .enter {
+  .open {
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
     margin-top: var(--space-5);
+    padding: var(--space-3) var(--space-5);
+    border: var(--border-strong);
+    background: var(--color-bg);
     font-family: var(--font-mono);
     font-size: var(--text-sm);
-    letter-spacing: 0.16em;
+    letter-spacing: 0.24em;
     text-transform: uppercase;
     text-decoration: none;
+    transition:
+      background-color var(--dur-hover) var(--ease-out),
+      color var(--dur-hover) var(--ease-out);
   }
 
-  .enter::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    cursor: pointer;
+  @media (hover: hover) {
+    .open:hover {
+      background: var(--color-fg);
+      color: var(--color-bg);
+    }
   }
 
-  .enter:focus-visible {
-    outline: none;
+  .open:focus-visible {
+    outline-offset: 4px;
   }
 
-  .enter:focus-visible .label {
-    outline: var(--border-strong);
-    outline-offset: 0.4em;
-  }
-
-  /* 合図：押す位置を示す四角。ゆっくり明滅する（入力を待つカーソルの見立て） */
+  /* 合図：入力を待つカーソルの見立て。ゆっくり明滅する */
   .cue {
     width: 0.7em;
     height: 0.7em;
@@ -172,10 +154,6 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
   }
 
   @media (max-width: 40rem) {
-    .tr {
-      display: none;
-    }
-
     .logo-wrap {
       width: min(80vw, 28rem);
     }

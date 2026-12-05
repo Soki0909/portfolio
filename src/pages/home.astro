@@ -9,7 +9,9 @@ import ItemCard from "../components/ItemCard.astro";
 import Glasses from "../components/Glasses.astro";
 import SectionHeading from "../components/SectionHeading.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { primarySocialLabels, profile, socialLinks } from "../data/profile";
+import { profile, socialLinks } from "../data/profile";
+import SocialLinks from "../components/SocialLinks.astro";
+import Trophy from "../components/Trophy.astro";
 import { formatPartialDate } from "../lib/dates";
 import {
   getActivities,
@@ -29,9 +31,6 @@ const highlights = await getHighlights();
 const recent = (await getEvents()).filter((e) => !e.data.planned).slice(0, 5);
 const articles = await getArticles();
 const targets = await getTargetMap();
-const links = socialLinks.filter((l) =>
-  (primarySocialLabels as readonly string[]).includes(l.label),
-);
 ---
 
 <BaseLayout current="home">
@@ -53,16 +52,10 @@ const links = socialLinks.filter((l) =>
         <p class="intro" data-reveal>
           {profile.intro}
         </p>
-        <ul class="links" data-reveal>
-          <li>
-            <a href="/about">プロフィール</a>
-          </li>
-          {links.map((l) => (
-            <li>
-              <ExternalLink href={l.url}>{l.label}</ExternalLink>
-            </li>
-          ))}
-        </ul>
+        <div class="links" data-reveal>
+          <a href="/about">プロフィール</a>
+          <SocialLinks links={socialLinks} />
+        </div>
       </div>
       <figure class="icon">
         <div class="frame">
@@ -87,14 +80,19 @@ const links = socialLinks.filter((l) =>
       </div>
       <ol>
         {highlights.map((h, i) => (
-          <li data-reveal>
-            <span class="h-num num" aria-hidden="true">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <span class="h-title">{h.data.title}</span>
+          <li class="award" data-reveal>
+            <Trophy class="cup" seed={i * 3 + 2} />
+            <p class="when num">{h.data.start.slice(0, 7).replace("-", ".")}</p>
+            <p class="contest" lang="en">
+              {h.data.contest ?? ""}
+            </p>
+            <h3 class="prize">{h.data.prize ?? h.data.title}</h3>
             {h.item && (
               <a href={hrefOf(h.item)} class="h-work">
                 {h.item.data.title}
+                <span class="arrow" aria-hidden="true">
+                  →
+                </span>
               </a>
             )}
           </li>
@@ -110,7 +108,7 @@ const links = socialLinks.filter((l) =>
       />
       <div class="feature-grid">
         {featured.map((item) => (
-          <ItemCard item={item} variant="feature" showHighlight={false} showRole showLinks />
+          <ItemCard item={item} variant="feature" showHighlight={false} />
         ))}
       </div>
     </section>
@@ -123,11 +121,7 @@ const links = socialLinks.filter((l) =>
       />
       <div class="rows">
         {mainActivities.map((item) => (
-          <ItemCard
-            item={item}
-            highlight={item.data.achievements ?? item.data.highlight}
-            showRole
-          />
+          <ItemCard item={item} highlight={item.data.achievements ?? item.data.highlight} />
         ))}
       </div>
     </section>
@@ -211,9 +205,8 @@ const links = socialLinks.filter((l) =>
   .links {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    padding: 0;
-    list-style: none;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
   }
 
   .icon {
@@ -317,11 +310,21 @@ const links = socialLinks.filter((l) =>
     border-top: var(--border);
   }
 
-  .highlights li {
+  /* 受賞：トロフィー・大会名・賞の名前・作品の順に組む。作品名のリンクを札全体に広げる */
+  .award {
+    position: relative;
     display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "cup when"
+      "contest contest"
+      "prize prize"
+      "work work";
     align-content: start;
-    gap: var(--space-2);
-    padding: var(--space-4) var(--space-5) var(--space-5) 0;
+    align-items: end;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-5) var(--space-5) var(--space-5) 0;
+    isolation: isolate;
   }
 
   .highlights li + li {
@@ -337,19 +340,60 @@ const links = socialLinks.filter((l) =>
     }
   }
 
-  .h-num {
+  .award :global(.cup) {
+    position: relative;
+    z-index: 2;
+    grid-area: cup;
+    width: 2.25rem;
+    height: 2.25rem;
+    transition: translate var(--dur-state) var(--ease-out);
+  }
+
+  .when {
+    grid-area: when;
+    justify-self: end;
     font-size: var(--text-xs);
     color: var(--color-muted);
   }
 
-  .h-title {
-    font-weight: var(--weight-bold);
-    line-height: 1.5;
+  .contest {
+    grid-area: contest;
+    margin-top: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+  }
+
+  .prize {
+    grid-area: prize;
+    font-size: var(--text-lg);
+    line-height: 1.45;
   }
 
   .h-work {
+    grid-area: work;
     justify-self: start;
+    margin-top: var(--space-2);
     font-size: var(--text-sm);
+  }
+
+  .h-work::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  @media (hover: hover) {
+    .award:hover :global(.cup) {
+      translate: 0 -0.25rem;
+    }
+
+    .award:hover .h-work {
+      background-size: 100% var(--line-bold);
+      text-decoration-color: transparent;
+    }
   }
 
   /* ---------- セクション ---------- */

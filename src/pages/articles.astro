@@ -3,6 +3,7 @@
  * 記事と発表。件数が少ないうちは年の見出しを作らず、種類ごとに新しい順で並べる。
  * 件数が増えたら年ごとの見出しを検討する。
  */
+import SocialLinks from "../components/SocialLinks.astro";
 import ExternalLink from "../components/ExternalLink.astro";
 import PageHeader from "../components/PageHeader.astro";
 import SectionHeading from "../components/SectionHeading.astro";
@@ -23,13 +24,7 @@ const platforms = socialLinks.filter((l) => l.label === "note" || l.label === "M
 <BaseLayout title="Articles" description="久米 蒼輝の記事と発表。" current="articles">
   <div class="container">
     <PageHeader title="Articles" subtitle="記事・発表">
-      <ul class="platforms">
-        {platforms.map((l) => (
-          <li>
-            <ExternalLink href={l.url}>{l.label}</ExternalLink>
-          </li>
-        ))}
-      </ul>
+      <SocialLinks links={platforms} />
     </PageHeader>
 
     {groups.map((g) => (
@@ -64,15 +59,6 @@ const platforms = socialLinks.filter((l) => l.label === "note" || l.label === "M
 </BaseLayout>
 
 <style>
-  .platforms {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    padding: 0;
-    list-style: none;
-    font-size: var(--text-sm);
-  }
-
   .section {
     margin-top: var(--space-8);
   }
