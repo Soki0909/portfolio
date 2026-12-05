@@ -241,9 +241,6 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
 
   /* ---------- 絞り込み ---------- */
   .toolbar {
-    position: sticky;
-    top: var(--header-h, 0px);
-    z-index: 3;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -454,7 +451,7 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
   /* ---------- 年の章 ---------- */
   .year {
     margin-top: var(--space-8);
-    scroll-margin-top: calc(var(--header-h, 0px) + 4.5rem);
+    scroll-margin-top: calc(var(--header-h, 0px) + var(--space-4));
   }
 
   .year[hidden] {
@@ -462,9 +459,6 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
   }
 
   .year-label {
-    position: sticky;
-    top: calc(var(--header-h, 0px) + 3.5rem);
-    z-index: 2;
     padding-block: var(--space-2);
     background: var(--color-bg);
     border-bottom: var(--border-strong);

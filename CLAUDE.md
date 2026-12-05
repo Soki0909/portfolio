@@ -49,7 +49,7 @@ src/
   pages/              ルーティング（index=入口、home、works、activities、about、articles、history、404）
   scripts/            クライアント JS：site.ts（出現・ロゴと眼鏡の組み上がり・見出し）、entrance.ts（入口）、
                       transitions.inline.js（ページ間遷移。head に直接埋め込む）、history.ts（History）、
-                      companion.ts（相棒）
+                      companion.ts（相棒）、companion-viz.ts（相棒の経路探索の可視化）
   styles/             tokens.css（デザイントークン）、global.css
 integrations/         ビルド後に dist/_redirects を生成
 scripts/verify-dist.mjs  公開物の安全検査
@@ -70,7 +70,7 @@ docs/decisions/       ADR
 - 動きは transform / opacity 中心、`prefers-reduced-motion` を尊重し、情報の順序と配置は変えない。
 - 動きの時間とイージングは `tokens.css` の `--dur-*` / `--ease-*` だけを使う。弾み（オーバーシュート）は使わない。
 - ロゴは `Logo`（正方形グリッドの字形）、眼鏡は `Glasses`。意味のない幾何学装飾・飾りの通し番号・装飾的な英字ラベルは置かない。
-- 相棒（ページを一緒に見て回るキャラクター）は `Companion`、振る舞いは `scripts/companion.ts`（ADR 0015）。ページの要素を足場にし、スクロールと遷移についてくる。立ち止まるのは目指す点（空いた区間の端）だけで、移動は放物線の跳躍と跳び板。掴んで運べ、場所ごとに置いてある持ち物を拾う。入口にもいる。見出しの静止版 `Buddy`（`PageHeader` の `buddy`）は現れる位置の目印で、JS なし・動きを減らす設定のときに見える。足場の線が擬似要素のときは `data-perch="bottom"` を付ける。台詞（その場所の見方・使い方の補足）・持ち物・性格は `src/data/companion.ts`（掲載内容の事実は言わせない）。`?buddy-debug` で測った足場と状態を確認できる。振る舞いを変えたら `pnpm build` → `pnpm preview` のあと `node scripts/companion-stress.mjs`（`--widths` `--pages` `--quick` `--no-tour` `--tour-only`。メモリが少ないときは分けて実行）で、ついて来られなくなる場面がないかを確かめる。
+- 相棒（ページを一緒に見て回るキャラクター）は `Companion`、振る舞いは `scripts/companion.ts`（ADR 0015）。ページの要素を足場にし、スクロールと遷移についてくる。立ち止まるのは目指す点（空いた区間の端）だけで、移動は放物線の跳躍と跳び板。掴んで運べ、場所ごとに置いてある持ち物を拾う。入口にもいる。見出しの静止版 `Buddy`（`PageHeader` の `buddy`）は現れる位置の目印で、JS なし・動きを減らす設定のときに見える。足場の線が擬似要素のときは `data-perch="bottom"` を付ける。台詞（気さくな案内役の常体。その場所の見方・使い方の補足と、押したときの場所の説明）・持ち物・性格は `src/data/companion.ts`（掲載内容の事実は言わせない）。`?buddy-debug` で測った足場と状態を確認できる。フッターの切り替えで、見に来た人も経路探索の可視化（`scripts/companion-viz.ts`）を見られる。振る舞いを変えたら `pnpm build` → `pnpm preview` のあと `node scripts/companion-stress.mjs`（`--widths` `--pages` `--quick` `--no-tour` `--tour-only`。メモリが少ないときは分けて実行）で、ついて来られなくなる場面がないかを確かめる。
 
 ## コマンド
 
@@ -107,7 +107,7 @@ pnpm format         # 整形
 - 掲載内容と分類の見直し（#43、ADR 0010）：受賞名を主催者の表記に統一、「開発の歩み」と状態（現在）、関連の基準、4D@HOME Android の統合、授業での制作の分類、History の点のタップ表示。
 - 配信：https://portfolio.9me.workers.dev （認証なしで公開・noindex、main へのマージで自動デプロイ。ADR 0007・0008）。main に入れたものはすぐ公開されるので、公開してよい内容だけをマージする。
 - 本人確認の反映（#45）：THE HACK キックオフ 7/5、4DX@HOME は 2026年3月から保守・運用、Hack Day の賞名は「HackDay Audience Award」、CNN の演習と音響ミックスは掲載しない、Screact のリポジトリは非公開のため載せない。
-- ビジュアル・インタラクション（#19）：ブランチ `design/integrated-visual`。初版の評価を受けて第2版（#60）、第3版（#70）、第4版（#77）、相棒（#78・#79）と作り直し、本人確認待ち（ADR 0011〜0015、`docs/design/worklog.md`）。本人の承認前に main へマージしない。
+- ビジュアル・インタラクション（#19）：ブランチ `design/integrated-visual`。初版の評価を受けて第2版（#60）、第3版（#70）、第4版（#77）、相棒（#78〜#80）と作り直し、本人確認待ち（ADR 0011〜0015、`docs/design/worklog.md`）。本人の承認前に main へマージしない。
 - 未着手：公開前の確認（#20）。
 
 ## 参照資料（Google Drive、非公開）

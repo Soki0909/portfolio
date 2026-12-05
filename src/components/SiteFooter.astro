@@ -28,9 +28,15 @@ import Logo from "./Logo.astro";
     <div class="col col-elsewhere">
       <SocialLinks links={socialLinks} />
     </div>
-    <p class="copyright">
-      <small>© {site.name}</small>
-    </p>
+    <div class="bottom">
+      <p class="copyright">
+        <small>© {site.name}</small>
+      </p>
+      {/* 相棒の経路探索を見る（JS があり、相棒が動くときだけ現れる。scripts/companion.ts） */}
+      <button type="button" class="viz-toggle" data-viz-toggle aria-pressed="false" hidden>
+        <span class="switch" aria-hidden="true"></span>相棒の経路探索を表示
+      </button>
+    </div>
   </div>
 </footer>
 
@@ -78,11 +84,70 @@ import Logo from "./Logo.astro";
     list-style: none;
   }
 
-  .copyright {
+  .bottom {
     grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
     padding-top: var(--space-4);
     border-top: var(--border);
+  }
+
+  .copyright {
     color: var(--color-muted);
+  }
+
+  .viz-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) 0;
+    border: 0;
+    background: none;
+    color: var(--color-muted);
+    font-family: var(--font-mono), var(--font-jp);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.02em;
+    cursor: pointer;
+  }
+
+  .viz-toggle[hidden] {
+    display: none;
+  }
+
+  .viz-toggle[aria-pressed="true"] {
+    color: var(--color-fg);
+  }
+
+  /* 切り替えの印：枠の中の四角が左右へ動く */
+  .switch {
+    position: relative;
+    width: 1.75rem;
+    height: 0.875rem;
+    border: var(--line) solid currentColor;
+  }
+
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: calc(0.875rem - 6px);
+    height: calc(0.875rem - 6px);
+    background: currentColor;
+    transition: translate var(--dur-hover) var(--ease-turn);
+  }
+
+  [aria-pressed="true"] > .switch::after {
+    translate: calc(1.75rem - 0.875rem) 0;
+  }
+
+  @media (hover: hover) {
+    .viz-toggle:hover {
+      color: var(--color-fg);
+    }
   }
 
   @media (min-width: 48rem) {

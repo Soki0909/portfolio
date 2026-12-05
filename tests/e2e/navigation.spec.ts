@@ -150,6 +150,40 @@ test.describe("相棒", () => {
     await expect(c).toHaveCSS("mix-blend-mode", "difference");
   });
 
+  test("喋っている途中でページを移っても、一言が途切れない", async ({ page }) => {
+    await page.goto("/works");
+    const say = page.locator("[data-companion] [data-say]");
+    await expect(say).toHaveClass(/is-on/, { timeout: 5000 });
+    const text = await say.getAttribute("data-text");
+    await page.locator(".site-header").getByRole("link", { name: "History" }).click();
+    await expect(page).toHaveURL(/\/history$/);
+    // 新しいページでも同じ一言が出ていて、最後まで出し切る
+    await expect(say).toHaveClass(/is-on/);
+    await expect(say).toHaveAttribute("data-text", text!);
+    await expect(say).toHaveText(text!, { timeout: 4000 });
+  });
+
+  test("ページの下の切り替えで経路探索を表示でき、次のページでも続く", async ({ page }) => {
+    await page.goto("/works");
+    const toggle = page.locator("[data-viz-toggle]");
+    await toggle.scrollIntoViewIfNeeded();
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("canvas.buddy-viz")).toHaveCount(1);
+    const hud = page.locator(".buddy-viz-hud");
+    await expect(hud).toBeVisible();
+    await expect(hud).toContainText("経路");
+    // 閲覧者ごとに覚える
+    await page.goto("/about");
+    await expect(page.locator("canvas.buddy-viz")).toHaveCount(1);
+    // 閉じると消え、切り替えも戻る
+    await hud.getByRole("button", { name: "経路探索の表示を閉じる" }).click();
+    await expect(page.locator("canvas.buddy-viz")).toHaveCount(0);
+    await expect(page.locator("[data-viz-toggle]")).toHaveAttribute("aria-pressed", "false");
+  });
+
   test("動きを減らす設定では出さず、見出しの静止版を見せる", async ({ browser }) => {
     const ctx = await browser.newContext({ reducedMotion: "reduce" });
     const page = await ctx.newPage();

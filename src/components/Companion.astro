@@ -44,6 +44,16 @@ const item = page.item;
     el.style.position = "fixed";
     el.style.translate = s.vx - w / 2 + "px " + (s.vy - w) + "px";
     el.style.viewTransitionName = "buddy";
+    // 喋っている途中だった一言：同じ所まで出しておく（続きは scripts/companion.ts）
+    const say = el.querySelector("[data-say]");
+    if (s.talk && say) {
+      el.dataset.talk = JSON.stringify(s.talk);
+      say.dataset.text = s.talk.text;
+      say.textContent = Array.from(s.talk.text).slice(0, s.talk.n).join("");
+      say.style.width = s.talk.width + "px";
+      say.style.setProperty("--say-shift", s.talk.shift || "0px");
+      say.classList.add("is-on");
+    }
   })();
 </script>
 
@@ -279,6 +289,179 @@ const item = page.item;
 
   @media print {
     .companion {
+      display: none;
+    }
+  }
+  /* ---------- 経路探索の可視化（scripts/companion-viz.ts） ---------- */
+  .buddy-viz {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    /* 相棒（15）の下、ヘッダー（20）の下 */
+    z-index: 14;
+    pointer-events: none;
+    mix-blend-mode: difference;
+  }
+
+  .buddy-viz-hud {
+    position: fixed;
+    left: var(--space-3);
+    bottom: var(--space-3);
+    z-index: 21;
+    width: min(17rem, calc(100vw - var(--space-3) * 2));
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    border: var(--border-strong);
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-mono), var(--font-jp);
+    font-size: var(--text-2xs);
+    line-height: 1.5;
+  }
+
+  .buddy-viz-hud header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: var(--space-1);
+    margin-bottom: var(--space-2);
+    border-bottom: var(--border);
+  }
+
+  .buddy-viz-hud .title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-label);
+  }
+
+  .buddy-viz-hud .live {
+    width: 0.45rem;
+    height: 0.45rem;
+    background: var(--color-fg);
+    animation: buddy-viz-live var(--dur-scene) var(--ease-in-out) infinite alternate;
+  }
+
+  @keyframes buddy-viz-live {
+    to {
+      opacity: 0.2;
+    }
+  }
+
+  .buddy-viz-hud .close {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-right: calc(var(--space-2) * -1);
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  .buddy-viz-hud dl {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: 0.15rem var(--space-2);
+    margin: 0;
+  }
+
+  .buddy-viz-hud dt {
+    color: var(--color-muted);
+  }
+
+  .buddy-viz-hud dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .buddy-viz-hud details {
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: var(--border);
+  }
+
+  .buddy-viz-hud summary {
+    color: var(--color-muted);
+    cursor: pointer;
+  }
+
+  .buddy-viz-hud ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.15rem var(--space-2);
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .buddy-viz-hud li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .buddy-viz-hud details p {
+    margin: var(--space-2) 0 0;
+    color: var(--color-muted);
+  }
+
+  /* 凡例の見本 */
+  .buddy-viz-hud i {
+    flex: none;
+    width: 1rem;
+    height: 0.5rem;
+    background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+  }
+
+  .buddy-viz-hud .k-blocked {
+    background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 4px) center /
+      100% 1px no-repeat;
+  }
+
+  .buddy-viz-hud .k-box {
+    background: var(--color-highlight);
+  }
+
+  .buddy-viz-hud .k-anchor {
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-inline: 0.3rem;
+    background: none;
+    border: var(--line) solid currentColor;
+  }
+
+  .buddy-viz-hud .k-arc {
+    background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px) center /
+      100% 2px no-repeat;
+  }
+
+  .buddy-viz-hud .k-band {
+    width: 3px;
+    height: 0.75rem;
+    margin-inline: calc((1rem - 3px) / 2);
+    background: currentColor;
+  }
+
+  .buddy-viz-hud .k-free {
+    background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat;
+  }
+
+  /* 狭い画面では、状態・判断・経路だけにして、ページを覆いすぎない */
+  @media (max-width: 30rem) {
+    .buddy-viz-hud {
+      left: var(--space-2);
+      bottom: var(--space-2);
+      width: min(13rem, calc(100vw - var(--space-2) * 2));
+      padding: var(--space-1) var(--space-2) var(--space-2);
+    }
+
+    .buddy-viz-hud .more {
       display: none;
     }
   }

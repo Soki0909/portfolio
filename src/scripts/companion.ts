@@ -19,6 +19,8 @@
  */
 
 const STORE = "kume-buddy";
+/** 経路探索の可視化を表示している（閲覧者ごと） */
+const VIZ_STORE = "kume-buddy-viz";
 /** 重力（px/s²） */
 const G = 3000;
 const EASE_TURN = "cubic-bezier(0.7, 0, 0.18, 1)";
@@ -72,7 +74,7 @@ const pickOne = <T>(list: T[] | undefined) =>
  * ========================================================================= */
 
 const SKIP =
-  ".site-header, .skip-link, [data-companion], [data-buddy], .buddy-dust, .buddy-bar, .buddy-spring, .buddy-loot, [data-ink], [data-fx], .wave, [hidden], dialog:not([open])";
+  ".site-header, .skip-link, [data-companion], [data-buddy], .buddy-viz, .buddy-viz-hud, .buddy-dust, .buddy-bar, .buddy-spring, .buddy-loot, [data-ink], [data-fx], .wave, [hidden], dialog:not([open])";
 const REPLACED = new Set(["IMG", "VIDEO", "CANVAS", "IFRAME"]);
 const SHAPES = "path, rect, circle, ellipse, polygon, polyline, line";
 
@@ -348,11 +350,13 @@ interface Spot {
   at: string;
   item?: string;
   say?: string[];
+  about?: string[];
 }
 interface Lines {
   item: string;
   itemAt?: string;
   arrive: string[];
+  about?: string[];
   spots?: Spot[];
   events: Record<string, string[]>;
 }
@@ -370,6 +374,59 @@ interface Loot {
   visited: boolean;
   /** 拾いに行った回数（届かないときにあきらめる） */
   tries: number;
+}
+
+/** 経路探索の可視化（scripts/companion-viz.ts）に渡す、測った足場と経路 */
+export interface VizSeg {
+  kind: "walk" | "arc";
+  pts: [number, number][];
+}
+export interface VizScan {
+  surfaces: {
+    x1: number;
+    x2: number;
+    y: number;
+    free: [number, number][];
+    made: boolean;
+    floor: boolean;
+    /** 探索で確定した、そこまでの時間（秒） */
+    cost: number | undefined;
+  }[];
+  obstacles: Box[];
+  anchors: [number, number][];
+  band: [number, number];
+  wide: [number, number];
+  segs: VizSeg[];
+  goal: { x: number; y: number } | null;
+  cost: number | null;
+  steps: number | null;
+  explored: number;
+  loots: { x: number; y: number; item: string }[];
+}
+export interface VizLive {
+  x: number;
+  y: number;
+  W: number;
+  body: number;
+  head: number;
+  mode: string;
+  phase: string;
+  intent: string;
+  vel: number;
+  flight: {
+    x0: number;
+    y0: number;
+    tx: number;
+    ty: number;
+    apexY: number;
+    t1: number;
+    T: number;
+    at: number;
+  } | null;
+}
+export interface VizProbe {
+  scan: () => VizScan;
+  live: () => VizLive;
 }
 
 export function initCompanion() {
@@ -437,6 +494,18 @@ export function initCompanion() {
   let lastActive = performance.now();
   /** 検証用：今している動き */
   let phase = "";
+  /** 可視化用：今の判断と、跳んでいる放物線 */
+  let intent = "";
+  let flight: {
+    x0: number;
+    y0: number;
+    tx: number;
+    ty: number;
+    apexY: number;
+    t1: number;
+    T: number;
+    at: number;
+  } | null = null;
   /** 検証用の記録（直近だけ） */
   const traces: string[] = [];
   const trace = (k: string, o: object) => {
@@ -471,6 +540,7 @@ export function initCompanion() {
     const docW = document.documentElement.clientWidth;
     x = clamp(x, W / 2, docW - W / 2);
     el.style.translate = `${(x - W / 2).toFixed(1)}px ${(y - W).toFixed(1)}px`;
+    if (sayWidth) placeSay();
   };
   const setFace = (f: 1 | -1) => {
     if (f === face) return;
@@ -622,6 +692,18 @@ export function initCompanion() {
   let sayTimer: number | undefined;
   let typeTimer: number | undefined;
   const said = new Set<string>();
+  /** 吹き出しの幅（出ていないときは 0）と、引っ込める時刻 */
+  let sayWidth = 0;
+  let sayEnd = 0;
+  /** 吹き出しが画面の左右からはみ出さないようにずらす（しっぽは相棒の上に残す）。動くたびに呼ぶ */
+  function placeSay() {
+    if (!sayEl) return;
+    const vw = document.documentElement.clientWidth;
+    const left = x - scrollX - sayWidth / 2;
+    const room = sayWidth / 2 - 12;
+    const shift = left < 8 ? 8 - left : left + sayWidth > vw - 8 ? vw - 8 - (left + sayWidth) : 0;
+    sayEl.style.setProperty("--say-shift", `${clamp(shift, -room, room).toFixed(1)}px`);
+  }
   /**
    * 吹き出しで一言。一字ずつ出す（吹き出しの幅は先に全文で決め、途中で伸び縮みさせない）。
    * 続けて喋りすぎないよう、急ぎでなければ間をあける
@@ -637,20 +719,19 @@ export function initCompanion() {
     sayEl.dataset.text = text;
     sayEl.style.width = "";
     sayEl.textContent = text;
-    sayEl.style.setProperty("--say-shift", "0px");
-    // 画面の左右からはみ出さないようにずらす（しっぽは相棒の上に残す）
-    const width = sayEl.offsetWidth;
-    sayEl.style.width = `${width}px`;
-    const vw = document.documentElement.clientWidth;
-    const left = x - scrollX - width / 2;
-    const room = width / 2 - 12;
-    const shift = left < 8 ? 8 - left : left + width > vw - 8 ? vw - 8 - (left + width) : 0;
-    sayEl.style.setProperty("--say-shift", `${clamp(shift, -room, room).toFixed(1)}px`);
-    sayEl.textContent = "";
+    sayWidth = sayEl.offsetWidth;
+    sayEl.style.width = `${sayWidth}px`;
+    placeSay();
     sayEl.classList.add("is-on");
-    el.classList.add("is-talking");
-    const chars = [...text];
-    let n = 0;
+    typeOut([...text], 0, 1900 + [...text].length * 150);
+    return true;
+  };
+  /** 一字ずつ出す（from 字目から）。ms 後に引っ込める */
+  const typeOut = (chars: string[], from: number, ms: number) => {
+    if (!sayEl) return;
+    let n = from;
+    sayEl.textContent = chars.slice(0, n).join("");
+    el.classList.toggle("is-talking", n < chars.length);
     clearInterval(typeTimer);
     typeTimer = window.setInterval(() => {
       n++;
@@ -661,13 +742,15 @@ export function initCompanion() {
       }
     }, 55);
     clearTimeout(sayTimer);
-    sayTimer = window.setTimeout(hush, 1900 + chars.length * 150);
-    return true;
+    sayEnd = performance.now() + ms;
+    sayTimer = window.setTimeout(hush, ms);
   };
   const hush = () => {
     clearInterval(typeTimer);
+    clearTimeout(sayTimer);
     el.classList.remove("is-talking");
     sayEl?.classList.remove("is-on");
+    sayWidth = 0;
     spotSaying = false;
   };
   const sayEvent = (kind: string, urgent = false) => say(pickOne(lines.events[kind]), urgent);
@@ -702,7 +785,7 @@ export function initCompanion() {
     let key: number | null = null;
     let size = Infinity;
     lines.spots.forEach((s, i) => {
-      if (!s.say) return;
+      if (!s.say && !s.about) return;
       for (const e of document.querySelectorAll(s.at)) {
         const r = regionOf(e).getBoundingClientRect();
         if (r.height > 0 && fy >= r.top - 8 && fy <= r.bottom + 4 && r.height < size) {
@@ -715,6 +798,7 @@ export function initCompanion() {
     spotKey = key;
     if (key === null || said.has(`spot${key}`)) return;
     const spot = lines.spots[key]!;
+    if (!spot.say) return;
     if (say(pickOne(spot.say), false, true)) {
       said.add(`spot${key}`);
       look(0, LOOK * 0.8);
@@ -887,6 +971,7 @@ export function initCompanion() {
     const T = t1 + Math.sqrt((2 * b) / g);
     const vy0 = -g * t1;
     mode = "air";
+    flight = { x0, y0, tx, ty, apexY, t1, T, at: performance.now() };
     pose.animate([{ scale: "0.88 1.14" }, { scale: "1 1" }], {
       duration: Math.max(160, t1 * 1000),
       easing: EASE_OUT,
@@ -1303,6 +1388,8 @@ export function initCompanion() {
     at?: number;
   }
 
+  /** 横へ d px 移る時間（遠いときは走る。walkTo と同じ基準） */
+  const walkCost = (d: number) => d / (d > W * 4 ? D.run : D.walk);
   /** 最短時間の経路（ダイクストラ）。行き先は、帯の中の目指す点 */
   function search(w: World, start: number, band: Band) {
     const S = w.surfaces;
@@ -1322,7 +1409,7 @@ export function initCompanion() {
       if (s.y < band.y1 || s.y > band.y2) return null;
       if (band.at !== undefined)
         return band.at >= s.x1 && band.at <= s.x2
-          ? { x: band.at, cost: Math.abs(band.at - ex) / D.walk }
+          ? { x: band.at, cost: walkCost(Math.abs(band.at - ex)) }
           : null;
       let bx = 0;
       let bd = Infinity;
@@ -1331,7 +1418,7 @@ export function initCompanion() {
           bd = Math.abs(px - ex);
           bx = px;
         }
-      return bd === Infinity ? null : { x: bx, cost: bd / D.walk };
+      return bd === Infinity ? null : { x: bx, cost: walkCost(bd) };
     };
     const relax = (j: number, c: number, ex: number, from: number, e: Edge) => {
       if (c < dist[j]!) {
@@ -1363,7 +1450,7 @@ export function initCompanion() {
         // 歩いて移れる（ほぼ同じ高さで重なる・接する）
         if (Math.abs(dy) <= 6 && B.x1 <= A.x2 + 6 && B.x2 >= A.x1 - 6) {
           const tx = clamp(xa, Math.max(A.x1, B.x1 - 2), Math.min(A.x2, B.x2 + 2));
-          relax(b, ca + Math.abs(tx - xa) / D.walk + 0.03, clamp(tx, B.x1, B.x2), a, {
+          relax(b, ca + walkCost(Math.abs(tx - xa)) + 0.03, clamp(tx, B.x1, B.x2), a, {
             kind: "walk",
             x: tx,
             to: b,
@@ -1393,7 +1480,7 @@ export function initCompanion() {
         const T = Math.sqrt((2 * rise) / G) + Math.sqrt((2 * (rise + dy)) / G);
         // 文字に重なる所への着地は避ける（通り道としては使える）
         const crowd = B.free.some(([p, q]) => toX >= p && toX <= q) ? 0 : 0.35;
-        relax(b, ca + Math.abs(fromX - xa) / D.walk + T + 0.12 + crowd, toX, a, {
+        relax(b, ca + walkCost(Math.abs(fromX - xa)) + T + 0.12 + crowd, toX, a, {
           kind: "jump",
           fromX,
           x: toX,
@@ -1412,7 +1499,7 @@ export function initCompanion() {
         if (hit < 0 || fin[hit]) continue;
         const T = Math.sqrt((2 * (S[hit]!.y - A.y)) / G);
         const crowd = S[hit]!.free.some(([p, q]) => lx >= p && lx <= q) ? 0 : 0.35;
-        relax(hit, ca + Math.abs(edgeX - xa) / D.walk + T + 0.1 + crowd, lx, a, {
+        relax(hit, ca + walkCost(Math.abs(edgeX - xa)) + T + 0.1 + crowd, lx, a, {
           kind: "drop",
           edgeX,
           dir,
@@ -1421,10 +1508,27 @@ export function initCompanion() {
       }
     }
     if (goal < 0) return null;
-    // 最初の一歩を返す
+    // 最初の一歩を返す（可視化のために、経路全体と調べた足場も）
     const path: Edge[] = [];
-    for (let i = goal; i !== start && i >= 0; i = prev[i]!) path.unshift(via[i]!);
-    return { first: path[0] ?? null, restX: goalX, steps: path.length, cost: best };
+    const from: number[] = [];
+    for (let i = goal; i !== start && i >= 0; i = prev[i]!) {
+      path.unshift(via[i]!);
+      from.unshift(prev[i]!);
+    }
+    return {
+      first: path[0] ?? null,
+      restX: goalX,
+      steps: path.length,
+      cost: best,
+      path,
+      from,
+      goal,
+      explored: () => {
+        const out: [number, number][] = [];
+        for (let i = 0; i < n; i++) if (fin[i]) out.push([i, dist[i]!]);
+        return out;
+      },
+    };
   }
 
   /**
@@ -1504,13 +1608,17 @@ export function initCompanion() {
     for (const bar of [...bars]) if (sup?.made !== bar) dropBar(bar);
 
     if (!sup) {
+      intent = "足場がない：落ちる";
       await fall();
       return true;
     }
     restFree = !!sup.made || freeAt(sup, x);
     anchored = isAnchored(sup, v);
     if (rest && !anchored) rest = null;
-    if (comfortable()) return false;
+    if (comfortable()) {
+      intent = "落ち着いている";
+      return false;
+    }
 
     const wideBand = (): Band => ({
       ...band,
@@ -1521,6 +1629,7 @@ export function initCompanion() {
     // 文字に重なっている：急いで退く
     hurry = !restFree && y - D.head >= v.top && y <= v.bottom;
     if (hurry) {
+      intent = "文字に重なっている：急いで退く";
       emote("!", 700);
       if (!said.has("flee")) {
         said.add("flee");
@@ -1541,6 +1650,7 @@ export function initCompanion() {
       x = clamp(t.x - side * W * 3.5, v.left + W, v.right - W);
       y = v.top - W * 0.2;
       render();
+      intent = "画面の上に置いていかれた：上から跳び込む";
       sayEvent("catchUp");
       // ヘッダーの裏から出てすぐ下へ（上がるとヘッダーに隠れたままになる）
       await leap(t.x, t.y, { crouch: false, rise: W * 0.05 });
@@ -1556,6 +1666,7 @@ export function initCompanion() {
       x = clamp(t.x - side * W * 3, v.left + W, v.right - W);
       y = v.bottom + W * 0.4;
       render();
+      intent = "画面の下に置いていかれた：下から跳び上がる";
       sayEvent("spring");
       await leap(t.x, t.y, { crouch: false });
       return true;
@@ -1571,6 +1682,7 @@ export function initCompanion() {
         return true;
       }
       loot.tries++;
+      intent = "置いてある物を拾いに行く";
       const start = w.surfaces.indexOf(sup);
       const r = search(w, start, {
         y1: at.y - 1,
@@ -1593,6 +1705,7 @@ export function initCompanion() {
       const lead = { ...band, y1: band.y1 + vel * 0.4, y2: band.y2 + vel * 0.4 };
       const t = pick(lead, true) ?? pick(band, true) ?? pick(wideBand(), true);
       if (t && t.y > y + 4) {
+        intent = "読み進めている：先回りして跳び降りる";
         await leap(t.x, t.y);
         return true;
       }
@@ -1610,26 +1723,32 @@ export function initCompanion() {
     if (velocity() < -150 && (!r || r.cost > 0.3)) {
       const t = pick(upBand, true) ?? pick(band, true);
       if (t && t.y < y - 4) {
+        intent = "読み戻っている：跳び板で上がる";
         await spring(t.x, t.y);
         return true;
       }
     }
     // 遠回りになるときは近道する：下へは跳び降り、上へは跳び板で
+    // （ほぼ同じ高さなら跳ばずに走る）
     if (r && r.cost > 1.1) {
       const t = pick(band, true) ?? pick(wb, true);
-      if (t && t.y > y - 4) {
+      if (t && t.y > y + W * 0.5) {
+        intent = "遠回りになる：近道して跳び降りる";
         await leap(t.x, t.y);
         return true;
       }
-      if (t) {
+      if (t && t.y < y - W * 0.5) {
+        intent = "遠回りになる：跳び板で上がる";
         await spring(t.x, t.y);
         return true;
       }
     }
     if (r) {
+      intent = r.first ? "最短経路に沿って移動" : "目指す点まで歩く";
       await advance(r, w);
       return true;
     }
+    intent = "経路がない：目指す点へ直接跳ぶ";
     // 経路がない：目指す点へ跳ぶ。どこにもなければ足場を作る
     const t = pick(band, true) ?? pick(wideBand(), true) ?? makeRest(v, band);
     if (t.y < y - 2) await spring(t.x, t.y);
@@ -1800,7 +1919,12 @@ export function initCompanion() {
     );
     expr(Math.random() < 0.5 ? "happy" : "wide", 600);
     itemReaction();
-    sayEvent("poke", true);
+    // 今いる場所の説明（なければページの説明）と、ふだんの反応を織り交ぜる
+    updateSpot();
+    const about = (spotKey !== null ? lines.spots?.[spotKey]?.about : undefined) ?? lines.about;
+    if (about && Math.random() < 0.65) {
+      if (say(pickOne(about), true)) void point(1900 + 600);
+    } else sayEvent("poke", true);
   };
 
   let press: { id: number; x0: number; y0: number; timer: number } | null = null;
@@ -1833,6 +1957,8 @@ export function initCompanion() {
       let swing = 0;
       while (grabbed) {
         const now = await frame();
+        // 放された後の 1 フレームで傾きを書き戻さない（体が斜めのまま残る）
+        if (!grabbed) break;
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         const tx = holdAt.cx + scrollX;
@@ -1875,6 +2001,8 @@ export function initCompanion() {
       easing: EASE_OUT,
     });
     hop.style.rotate = "";
+    hop.style.transformOrigin = "";
+    hop.style.transformBox = "";
     expr("wide");
     trace("release", { x, y, vx, vy });
     running = true;
@@ -2185,9 +2313,20 @@ export function initCompanion() {
     const vy = y - scrollY;
     if (vy < 0 || vy - W > innerHeight || vx < 0 || vx > innerWidth) return;
     try {
+      // 喋っている途中なら、続きを新しいページで言い終える
+      const text = sayWidth && sayEl ? (sayEl.dataset.text ?? "") : "";
+      const talk = text
+        ? {
+            text,
+            n: [...(sayEl?.textContent ?? "")].length,
+            left: Math.max(900, sayEnd - performance.now()),
+            width: sayWidth,
+            shift: sayEl?.style.getPropertyValue("--say-shift") ?? "0px",
+          }
+        : null;
       sessionStorage.setItem(
         STORE,
-        JSON.stringify({ vx, vy, face, item: el.dataset.holding, t: Date.now() }),
+        JSON.stringify({ vx, vy, face, item: el.dataset.holding, talk, t: Date.now() }),
       );
     } catch {}
     el.style.viewTransitionName = "buddy";
@@ -2248,8 +2387,164 @@ export function initCompanion() {
       },
     });
 
+  /* ---------- 経路探索の可視化（フッターの切り替え。scripts/companion-viz.ts） ---------- */
+  const arc = (x0: number, y0: number, tx: number, ty: number, rise: number) => {
+    const apexY = Math.min(y0, ty) - rise;
+    const t1 = Math.sqrt((2 * (y0 - apexY)) / G);
+    const T = t1 + Math.sqrt((2 * (ty - apexY)) / G);
+    const pts: [number, number][] = [];
+    for (let i = 0; i <= 18; i++) {
+      const t = (T * i) / 18;
+      pts.push([x0 + ((tx - x0) * t) / T, y0 - G * t1 * t + 0.5 * G * t * t]);
+    }
+    return pts;
+  };
+  const probe: VizProbe = {
+    scan: () => {
+      const v = view();
+      const h = v.bottom - v.top;
+      const w = refresh(v.top - h * 0.3, v.bottom + h * 0.3);
+      const band = bandOf(v);
+      const wide = { ...band, y1: v.top + D.head + h * 0.2, y2: v.bottom - h * 0.22 };
+      const sup = mode === "stand" ? supportOf(w) : null;
+      let r: ReturnType<typeof search> = null;
+      if (sup) {
+        const start = w.surfaces.indexOf(sup);
+        const inZone = y >= wide.y1 && y <= wide.y2;
+        r = inZone
+          ? (search(w, start, wide) ?? search(w, start, band))
+          : (search(w, start, band) ?? search(w, start, wide));
+      }
+      const S = w.surfaces;
+      const segs: VizSeg[] = [];
+      let goal: { x: number; y: number } | null = null;
+      if (r && sup) {
+        let cx = x;
+        r.path.forEach((e, k) => {
+          const A = S[r!.from[k]!]!;
+          const B = S[e.to]!;
+          if (e.kind === "walk") {
+            segs.push({
+              kind: "walk",
+              pts: [
+                [cx, A.y],
+                [e.x, A.y],
+              ],
+            });
+            cx = clamp(e.x, B.x1, B.x2);
+            if (Math.abs(B.y - A.y) > 0.5)
+              segs.push({
+                kind: "walk",
+                pts: [
+                  [cx, A.y],
+                  [cx, B.y],
+                ],
+              });
+          } else if (e.kind === "jump") {
+            segs.push({
+              kind: "walk",
+              pts: [
+                [cx, A.y],
+                [e.fromX, A.y],
+              ],
+            });
+            const rise = Math.max(0, A.y - B.y) + W * 0.45 + Math.abs(e.x - e.fromX) * 0.08;
+            segs.push({ kind: "arc", pts: arc(e.fromX, A.y, e.x, B.y, rise) });
+            cx = e.x;
+          } else {
+            const ex = e.edgeX - e.dir;
+            segs.push({
+              kind: "walk",
+              pts: [
+                [cx, A.y],
+                [ex, A.y],
+              ],
+            });
+            const lx = clamp(e.edgeX + e.dir * Math.max(16, W * 0.7), B.x1 + 2, B.x2 - 2);
+            segs.push({
+              kind: "arc",
+              pts: arc(ex, A.y, lx, B.y, W * 0.45 + Math.abs(lx - ex) * 0.08),
+            });
+            cx = lx;
+          }
+        });
+        const gy = S[r.goal]!.y;
+        segs.push({
+          kind: "walk",
+          pts: [
+            [cx, gy],
+            [r.restX, gy],
+          ],
+        });
+        goal = { x: r.restX, y: gy };
+      }
+      const explored = new Map(r ? r.explored() : []);
+      const anchors: [number, number][] = [];
+      for (const q of S)
+        if (q.y >= v.top && q.y <= v.bottom)
+          for (const a of anchorsOf(q, v.left, v.right)) anchors.push([a, q.y]);
+      return {
+        surfaces: S.map((q, i) => ({
+          x1: q.x1,
+          x2: q.x2,
+          y: q.y,
+          free: q.free,
+          made: !!q.made,
+          floor: !!q.floor,
+          cost: explored.get(i),
+        })),
+        obstacles: w.obstacles,
+        anchors,
+        band: [band.y1, band.y2],
+        wide: [wide.y1, wide.y2],
+        segs,
+        goal,
+        cost: r?.cost ?? null,
+        steps: r?.steps ?? null,
+        explored: explored.size,
+        loots: loots.map((l) => ({ x: l.x, y: l.y, item: l.item })),
+      };
+    },
+    live: () => ({
+      x,
+      y,
+      W,
+      body: D.body,
+      head: D.head,
+      mode,
+      phase,
+      intent,
+      vel: velocity(),
+      flight,
+    }),
+  };
+  const vizButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-viz-toggle]")];
+  let unmountViz: (() => void) | null = null;
+  const setViz = async (on: boolean) => {
+    try {
+      if (on) localStorage.setItem(VIZ_STORE, "1");
+      else localStorage.removeItem(VIZ_STORE);
+    } catch {}
+    for (const b of vizButtons) b.setAttribute("aria-pressed", String(on));
+    if (!on) {
+      unmountViz?.();
+      unmountViz = null;
+      return;
+    }
+    if (unmountViz) return;
+    const m = await import("./companion-viz");
+    unmountViz = m.mountViz(probe, () => void setViz(false));
+  };
+  for (const b of vizButtons) {
+    b.hidden = false;
+    b.addEventListener("click", () => void setViz(b.getAttribute("aria-pressed") !== "true"));
+  }
+
   /* ---------- 始まり ---------- */
   const begin = async () => {
+    try {
+      if (localStorage.getItem(VIZ_STORE) === "1") void setViz(true);
+    } catch {}
     blink();
     idle();
     if (el.hasAttribute("data-arrive")) {
@@ -2269,6 +2564,24 @@ export function initCompanion() {
       el.style.position = "";
       el.style.viewTransitionName = "";
       el.removeAttribute("data-arrive");
+      // 前のページで喋っていた一言の続き（インラインスクリプトが途中まで出している）
+      let carried = false;
+      try {
+        const talk = JSON.parse(el.dataset.talk ?? "null") as {
+          text: string;
+          n: number;
+          left: number;
+          width: number;
+        } | null;
+        delete el.dataset.talk;
+        if (talk && sayEl) {
+          carried = true;
+          sayEl.dataset.text = talk.text;
+          sayWidth = talk.width;
+          lastSay = performance.now();
+          typeOut([...talk.text], talk.n, talk.left);
+        }
+      } catch {}
       el.classList.add("is-on");
       render();
       mode = "stand";
@@ -2285,7 +2598,9 @@ export function initCompanion() {
         } catch {}
       }
       mode = "stand";
-      say(pickOne(lines.arrive), true);
+      if (carried)
+        window.setTimeout(() => say(pickOne(lines.arrive)), sayEnd - performance.now() + 600);
+      else say(pickOne(lines.arrive), true);
       placeLoots();
       run();
       return;
