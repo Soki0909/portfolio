@@ -221,9 +221,9 @@ test.describe("相棒", () => {
       await expect(body).toHaveCount(1, { timeout: 5000 });
       await expect(body).toBeInViewport();
       await expect(page.locator("[data-guest]")).toBeHidden();
-      // 初めて会ったときは、自己紹介と作品の紹介をする
+      // 初めて会ったときは、相棒の紹介を待ってから、自己紹介と作品の紹介をする
       const say = page.locator("[data-guest-say]");
-      await expect(say).toHaveText(hello, { timeout: 5000 });
+      await expect(say).toHaveText(hello, { timeout: 10000 });
       // 「作品について」を読み始めると、その近くで案内する
       await page.evaluate(() => {
         const r = document.getElementById("作品について")!.getBoundingClientRect();
@@ -242,6 +242,30 @@ test.describe("相棒", () => {
       await expect(say).toHaveText(poke);
     });
   }
+
+  test("作品のキャラクターがいるページでは、相棒は説明を任せて補助に回る", async ({ page }) => {
+    await page.goto("/works/recooplay");
+    // しばらくのあいだ、相棒とキャラクターの吹き出しを見張る
+    const seen = await page.evaluate(async () => {
+      const buddy: string[] = [];
+      let both = 0;
+      for (let i = 0; i < 60; i++) {
+        const b = document.querySelector<HTMLElement>("[data-companion] [data-say].is-on");
+        const g = document.querySelector("[data-guest-say].is-on");
+        if (b?.dataset.text && !buddy.includes(b.dataset.text)) buddy.push(b.dataset.text);
+        if (b && g) both++;
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      return { buddy, both };
+    });
+    // 場所ごとの説明やいつもの到着の一言は言わず、キャラクターを紹介する
+    for (const t of seen.buddy)
+      expect(t).not.toMatch(/くわしく見ていこう|ここから実物を見に行けるよ|どんなものか/);
+    if (test.info().project.name === "desktop")
+      expect(seen.buddy.join("/")).toMatch(/わんぴーが案内してくれるよ|わんぴーにまかせよう/);
+    // 話すときは交代で（吹き出しが同時に出たままにならない）
+    expect(seen.both).toBeLessThanOrEqual(1);
+  });
 
   for (const path of ["/works/recooplay", "/works/screact"]) {
     test(`作品のキャラクターは相棒とは別の点に立ち止まって動き回る（${path}）`, async ({
