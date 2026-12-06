@@ -553,6 +553,85 @@ export function initGuest() {
     }
   };
 
+  /* ---------- 会話（掴んで相棒と会わせたとき） ---------- */
+  const CHAT = `kume-guest-${kind}-chat`;
+  let nextChat = 0;
+  try {
+    nextChat = Number(sessionStorage.getItem(CHAT) ?? 0) || 0;
+  } catch {}
+  let chatting = false;
+  let lastChat = -Infinity;
+  /** 相棒がすぐそばにいるか（相棒の足もとと、この体の足もとで測る） */
+  const nearBuddy = () => {
+    const p = bus.pos;
+    return (
+      joined && !!p && Math.abs(p.x - x) < Math.max(w, 40) * 2.6 && Math.abs(p.y - y) < h * 1.6 + 30
+    );
+  };
+  /** 会話の途中で掴まれた・投げられた */
+  const interrupted = () => grabbed || mode === "thrown";
+  const bubbleOn = () =>
+    say.classList.contains("is-on") ||
+    !!document.querySelector("[data-companion] [data-say].is-on");
+  /** 相棒の番の一言（scripts/companion.ts）。言えたら true */
+  const buddySay = (text: string) => {
+    const detail: { text: string; at: number; said?: boolean } = { text, at: x };
+    hush();
+    document.dispatchEvent(new CustomEvent("kume:buddy-say", { detail }));
+    return !!detail.said;
+  };
+  /**
+   * 掴んで会わせたら、会話する（chats を順に一つ）。説明が先：案内・紹介の途中なら、それが終わってから。
+   * 会ったかどうかは降ろした時点で決める（そのあと近くの立ち止まる点へ少し移っても続ける）
+   */
+  const converse = async () => {
+    if (chatting || performance.now() - lastChat < 4000) return;
+    chatting = true;
+    try {
+      for (let t = 0; t < 60 && (talking || guiding || bubbleOn()); t++) await sleep(200);
+      if (talking || guiding || interrupted()) return;
+      talking = true;
+      const talk = lines.chats[nextChat % lines.chats.length] ?? [];
+      nextChat++;
+      try {
+        sessionStorage.setItem(CHAT, String(nextChat));
+      } catch {}
+      for (const [who, text] of talk) {
+        if (interrupted()) break;
+        if (who === "buddy") {
+          if (buddySay(text)) await sleep([...text].length * TYPE_MS + 1200);
+          else await sleep(300);
+        } else {
+          await speak(text);
+          await sleep(500);
+        }
+      }
+      happy(1000);
+    } finally {
+      lastChat = performance.now();
+      chatting = false;
+      talking = false;
+    }
+  };
+  /**
+   * どちらかを、もう一方のすぐそばで放したら会話する。放した瞬間か、落ち着いた所のどちらかがそばならよい
+   * （放したあと落ちたり漂ったりして離れても、会わせたことにする）
+   */
+  let releasedNear = false;
+  const meetAfterDrop = () => {
+    if (releasedNear || nearBuddy()) {
+      // 立ち止まる点は、相棒と同じ高さの近くから選ぶ（並んで話す）
+      focusY = bus.pos?.y ?? focusY;
+      void converse();
+      if (mode === "rest") window.setTimeout(() => check(false, true), 300);
+    }
+    releasedNear = false;
+  };
+  document.addEventListener("kume:buddy-released", () => {
+    releasedNear = nearBuddy();
+  });
+  document.addEventListener("kume:buddy-dropped", meetAfterDrop);
+
   /** 自己紹介と作品の紹介（同じタブで初めて会ったときだけ）。終わったら案内を始める（途中で掴まれたら、そこでやめる） */
   const greet = async () => {
     let first = true;
@@ -757,6 +836,8 @@ export function initGuest() {
     // 投げられた所の近くで落ち着く（案内の場所へは、少し間をおいてから寄る）
     focusY = null;
     thrownAt = performance.now();
+    // 相棒のそばに投げ込まれたら、会話になる
+    if (talk) meetAfterDrop();
     // 落ち着いたら、近くの立ち止まる点へ（着地できなかった・YouRay は宙にいるので、早めに）
     window.setTimeout(() => check(false, true), ok && !ghost ? 900 : 400);
   };
@@ -777,6 +858,7 @@ export function initGuest() {
     }
     grabbed = false;
     hist = [];
+    releasedNear = nearBuddy();
     delete el.dataset.held;
     hop.style.rotate = "";
     hop.style.transformOrigin = "";

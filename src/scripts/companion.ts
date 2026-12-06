@@ -594,14 +594,17 @@ export function initCompanion() {
   };
   /* 作品のキャラクター（scripts/guest.ts）に足もとを知らせる */
   const bus = buddyBus();
+  // 足もとは、読んだときの今の状態から返す（現れてから一度も動いていなくても、正しく読める）
+  let posAt = { t: 0, x: NaN, y: NaN };
+  Object.defineProperty(bus, "pos", {
+    configurable: true,
+    get: () => (mode === "hidden" ? null : { t: posAt.t, x, y }),
+  });
+  /** 動いたら知らせる */
   const publish = () => {
-    if (mode === "hidden") {
-      bus.pos = null;
-      return;
-    }
-    const last = bus.pos;
-    if (last && Math.abs(last.x - x) < 0.3 && Math.abs(last.y - y) < 0.3) return;
-    bus.pos = { t: performance.now(), x, y };
+    if (mode === "hidden") return;
+    if (Math.abs(posAt.x - x) < 0.3 && Math.abs(posAt.y - y) < 0.3) return;
+    posAt = { t: performance.now(), x, y };
     bus.listeners.forEach((f) => f());
   };
   const setFace = (f: 1 | -1) => {
@@ -821,6 +824,19 @@ export function initCompanion() {
     spotSaying = false;
   };
   const sayEvent = (kind: string, urgent = false) => say(pickOne(lines.events[kind]), urgent);
+  /*
+   * 作品のキャラクター（scripts/guest.ts）との会話で、相棒の番の一言。立っていれば相手（at：ページの x 座標）の
+   * ほうを向いて言う。言えたら detail.said を true にする
+   */
+  document.addEventListener("kume:buddy-say", (e) => {
+    const d = (e as CustomEvent<{ text: string; at: number; said?: boolean }>).detail;
+    if (mode === "hidden" || mode === "held") return;
+    if (mode === "stand" && Math.abs(d.at - x) > W * 0.3) setFace(d.at < x ? -1 : 1);
+    if (say(d.text, true)) {
+      d.said = true;
+      look(LOOK * 0.8 * Math.sign(d.at - x), 0);
+    }
+  });
   // キャラクターの案内を聞いたら、話し終えるのを待って、ときどき相づちを打つ（そちらを向いて）
   document.addEventListener("kume:guest-guided", (e) => {
     const at = (e as CustomEvent<{ at: number }>).detail.at;
@@ -2219,12 +2235,16 @@ export function initCompanion() {
     hop.style.transformBox = "";
     expr("wide");
     trace("release", { x, y, vx, vy });
+    // 作品のキャラクターのそばで放したか（scripts/guest.ts。落ちて離れても、会わせたことにする）
+    document.dispatchEvent(new CustomEvent("kume:buddy-released"));
     running = true;
     try {
       await fall(vx, -Infinity, false, vy, true);
       expr();
       mode = "stand";
       sayEvent("drop");
+      // 作品のキャラクターの近くに降ろされたら、会話になる（scripts/guest.ts）
+      document.dispatchEvent(new CustomEvent("kume:buddy-dropped"));
       await wait(250);
     } catch (e) {
       if (e !== GRAB) mode = "stand";
