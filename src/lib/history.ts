@@ -110,6 +110,11 @@ export interface BuildOptions {
   today: string;
 }
 
+/** 日付の中央の位置。月までの日付（"2026-01"）は月の中央として、印の位置と並びに使う（#160） */
+function midOf(date: string): number {
+  return (toMonthPosition(date, "start") + toMonthPosition(date, "end")) / 2;
+}
+
 export function buildHistory(
   periods: PeriodInput[],
   events: EventInput[],
@@ -159,9 +164,7 @@ export function buildHistory(
               id: ev.id,
               title: ev.title,
               // 月までの日付は月の中央、日付まであればその日
-              at: clamp(
-                (toMonthPosition(ev.start, "start") + toMonthPosition(ev.start, "end")) / 2,
-              ),
+              at: clamp(midOf(ev.start)),
               award: ev.lane === "award" && !ev.showcase,
             })),
         };
@@ -171,11 +174,7 @@ export function buildHistory(
 
     const yearEvents = events
       .filter((ev) => yearOf(ev.start) === year)
-      .sort(
-        (a, b) =>
-          toMonthPosition(b.start, "start") - toMonthPosition(a.start, "start") ||
-          a.title.localeCompare(b.title, "ja"),
-      )
+      .sort((a, b) => midOf(b.start) - midOf(a.start) || a.title.localeCompare(b.title, "ja"))
       .map((ev): YearEvent => ({
         key: `event:${ev.id}`,
         title: ev.title,

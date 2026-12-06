@@ -106,3 +106,15 @@ test("賞ではない受賞・発表（展示・発表など）は、分類は�
   expect(y.events.map((e) => [e.group, e.award])).toEqual([["award", false]]);
   expect(y.bars.find((b) => b.ref === "works/a")!.marks[0]!.award).toBe(false);
 });
+
+test("月までの日付は月の中央として並ぶ（同じ月の上旬の出来事より新しい側）", () => {
+  const evs: EventInput[] = [
+    { ...events[0]!, id: "d", title: "上旬", start: "2026-08-06" },
+    { ...events[0]!, id: "m", title: "月だけ", start: "2026-08" },
+    { ...events[0]!, id: "l", title: "下旬", start: "2026-08-28" },
+  ];
+  const y = buildHistory(periods, evs, { today: "2026-12-03" }).blocks.find(
+    (b) => b.year === 2026,
+  )!;
+  expect(y.events.map((e) => e.title)).toEqual(["下旬", "月だけ", "上旬"]);
+});

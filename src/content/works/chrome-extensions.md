@@ -8,7 +8,7 @@ period: { label: 2025年10月〜, start: "2025-10", end: null }
 highlight: KITナビ向け2種類を知人計5人が手動導入
 achievements: KITナビ向け2種類を知人計5人が手動導入
 role: 個人開発
-tech: [JavaScript, Manifest V3]
+tech: [Chrome拡張, JavaScript, Manifest V3]
 links:
   - { label: "GitHub: Soki0909/subject_semester_sorter", url: "https://github.com/Soki0909/subject_semester_sorter", kind: repo }
   - { label: "GitHub: Soki0909/kit_navi_autofocus", url: "https://github.com/Soki0909/kit_navi_autofocus", kind: repo }
