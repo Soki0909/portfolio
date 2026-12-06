@@ -240,18 +240,26 @@
     ]
   },
   "works/screact": {
-    "source": "Screactチームの資料",
+    "source": "Screactチームの資料（チラシ、アプリの画面）",
     "images": [
       {
         "file": "works-screact/01.webp",
-        "alt": "普通のモニターを指で操作している様子"
+        "alt": "Screactのチラシ（スマホとPCだけで、今ある画面に描く・クリック・ドラッグ・スクロールの操作を後付けする）"
       },
       {
         "file": "works-screact/02.webp",
-        "alt": "Screactのコンセプト（画面を買い替えず、操作できるようにする）"
+        "alt": "普通のモニターを指で操作している様子"
       },
       {
         "file": "works-screact/03.webp",
+        "alt": "スマートフォンのアプリで手の骨格を検出している画面"
+      },
+      {
+        "file": "works-screact/04.webp",
+        "alt": "Screactのコンセプト（画面を買い替えず、操作できるようにする）"
+      },
+      {
+        "file": "works-screact/05.webp",
         "alt": "Screactの操作フロー（指の状態と位置から操作を決める）"
       }
     ]
