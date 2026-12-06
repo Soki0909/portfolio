@@ -81,7 +81,7 @@ const toc = [
 
     <section class="section" aria-labelledby="approach">
       <SectionHeading id="approach" title="開発で大切にしていること" />
-      <div class="prose">
+      <div class="approach">
         <p>
           既存のものに新しい体験を加える開発が好きです。映像に身体感覚を加える
           <a href="/works/4dx-home">4DX@HOME</a>、普通の画面を指で操作する
@@ -95,7 +95,7 @@ const toc = [
         <p>
           チームでは、先頭に立って引っ張るよりも、誰も置いていかないことを大切にしています。理解が追いついていない人がいるまま先へ進まず、説明と確認を重ねて全員が同じ理解を持てるようにし、認識のずれがあれば早めにすり合わせます。一部の人だけで決めず、チームとして合意してから進めます。
         </p>
-        <p>興味があれば、まず挑戦する。</p>
+        <p class="motto">興味があれば、まず挑戦する。</p>
       </div>
     </section>
 
@@ -203,6 +203,33 @@ const toc = [
 </BaseLayout>
 
 <style>
+  /* 3 つの考え（体験・設計と文書・チーム）を横に並べ、幅を使い切る。読む順は左から右、最後に一言 */
+  .approach {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .approach > p {
+    margin: 0;
+    max-width: var(--width-prose);
+  }
+
+  .motto {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+  }
+
+  @media (min-width: 64rem) {
+    .approach {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: var(--space-6);
+    }
+
+    .motto {
+      grid-column: 1 / -1;
+    }
+  }
+
   .profile {
     display: grid;
     grid-template-columns: 7rem minmax(0, 1fr);

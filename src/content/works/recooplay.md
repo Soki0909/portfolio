@@ -1,5 +1,5 @@
 ---
-title: Re:Cooplay（リコープレイ）
+title: Re:Cooplay
 summary: 一人用のPCゲームを改造せず、2〜4人で一つのキャラクターを分担操作できるシステム。
 group: featured
 form: チーム開発
