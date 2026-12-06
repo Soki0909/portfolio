@@ -306,7 +306,7 @@ export interface GuestLines {
  * 作品のキャラクターを詳細ページに出すか。作り込みが済むまで公開を止めている（2026-12-06、本人の判断）。
  * true に戻すと、ItemDetail が出し、tests/e2e/guests.spec.ts も走る
  */
-export const guestsEnabled = false;
+export const guestsEnabled = true;
 
 export const guests = {
   recooplay: {
