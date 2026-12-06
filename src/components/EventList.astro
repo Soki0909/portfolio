@@ -1,5 +1,6 @@
 ---
 /** 日付付きの出来事リスト（Home の最近の出来事、詳細ページの経緯） */
+import Phrase from "./Phrase.astro";
 import { formatRange } from "../lib/dates";
 import type { EventEntry } from "../lib/content";
 import Trophy from "./Trophy.astro";
@@ -20,7 +21,7 @@ const { events, targets } = Astro.props;
         <span class="date">{e.data.dateLabel ?? formatRange(e.data.start, e.data.end)}</span>
         <span class:list={["title", { "is-award": e.data.lane === "award" }]}>
           {e.data.lane === "award" && <Trophy class="mini" />}
-          {e.data.title}
+          <Phrase text={e.data.title} />
           {target && (
             <>
               {" — "}
