@@ -1,4 +1,5 @@
 ---
+import Phrase from "../components/Phrase.astro";
 import SocialLinks from "../components/SocialLinks.astro";
 import Glasses from "../components/Glasses.astro";
 import PageHeader from "../components/PageHeader.astro";
@@ -119,7 +120,13 @@ const toc = [
             <tr>
               <td class="date">{formatPartialDate(a.data.start).slice(0, 7)}</td>
               <td>{a.data.award}</td>
-              <td class="work">{a.item && <a href={hrefOf(a.item)}>{a.item.data.title}</a>}</td>
+              <td class="work">
+                {a.item && (
+                  <a href={hrefOf(a.item)}>
+                    <Phrase text={a.item.data.title} />
+                  </a>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

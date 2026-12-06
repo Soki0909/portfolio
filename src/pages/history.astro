@@ -7,6 +7,7 @@
  * - データは src/lib/history.ts でビルド時に作る（JS なしでも全項目を閲覧できる）
  * - 絞り込み（ポップアップで分類と期間）・関連の強調・?focus=・棒の伸びる動きは src/scripts/history.ts
  */
+import Phrase from "../components/Phrase.astro";
 import PageHeader from "../components/PageHeader.astro";
 import Trophy from "../components/Trophy.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -160,7 +161,7 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
                             data-group={bar.group}
                           >
                             <a class="bar-title" href={bar.href}>
-                              {bar.title}
+                              <Phrase text={bar.title} />
                               <span class="visually-hidden">（{bar.label}）</span>
                             </a>
                             <span class="track" aria-hidden="true">
@@ -198,14 +199,28 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
                   data-ref={ev.ref}
                   data-reveal
                 >
-                  <span class="ev-date num">{shortDate(ev.dateText, b.year)}</span>
+                  <span class="ev-date num">
+                    {/* 「2024年夏まで」を「夏ま／で」と切らず、年のあとで折り返す（#155） */}
+                    {shortDate(ev.dateText, b.year)
+                      .split(/(?<=年)/)
+                      .map((p, i) =>
+                        i > 0 ? (
+                          <>
+                            <wbr />
+                            {p}
+                          </>
+                        ) : (
+                          p
+                        ),
+                      )}
+                  </span>
                   <span class="ev-mark" aria-hidden="true">
                     {ev.award && <Trophy class="ev-trophy" />}
                   </span>
                   <span class="ev-body">
                     <span class="ev-title">
                       {ev.award && <span class="visually-hidden">受賞・発表：</span>}
-                      {ev.title}
+                      <Phrase text={ev.title} />
                       {ev.planned && <span class="tag">予定</span>}
                     </span>
                     <a class="ev-target" href={ev.href}>

@@ -3,6 +3,7 @@
  * Home。冒頭で「誰か・何を達成したか」を同時に見せ、代表作品・主な活動・最近の出来事・記事へつなぐ。
  * 代表作品のカードは「何ができるか・担当・直接リンク」、受賞は冒頭の「主な実績」に役割を分ける。
  */
+import Phrase from "../components/Phrase.astro";
 import EventList from "../components/EventList.astro";
 import ExternalLink from "../components/ExternalLink.astro";
 import ItemCard from "../components/ItemCard.astro";
@@ -95,7 +96,7 @@ const targets = await getTargetMap();
             <h3 class="prize">{h.data.prize ?? h.data.title}</h3>
             {h.item && (
               <a href={hrefOf(h.item)} class="h-work">
-                {h.item.data.title}
+                <Phrase text={h.item.data.title} />
                 <span class="arrow" aria-hidden="true">
                   →
                 </span>

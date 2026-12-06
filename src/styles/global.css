@@ -24,6 +24,10 @@ body {
   font-size: var(--text-base);
   line-height: var(--leading-normal);
   font-feature-settings: "palt" 0;
+  /* 文節で折り返し（語の途中で切らない）、段落の最後に 1〜2 文字だけ残さない。
+     文節が行より長いときだけ、どこでも折り返す（#155） */
+  word-break: auto-phrase;
+  text-wrap: pretty;
   overflow-wrap: anywhere;
   line-break: strict;
   -webkit-font-smoothing: antialiased;

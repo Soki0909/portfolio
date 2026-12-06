@@ -1,0 +1,20 @@
+---
+/** 欧文の長い語と和文の境目で折り返せるようにした文字列（src/lib/text.ts の splitPhrase） */
+import { splitPhrase } from "../lib/text";
+
+interface Props {
+  text: string;
+}
+const parts = splitPhrase(Astro.props.text);
+---
+
+{parts.map((p, i) =>
+  i > 0 ? (
+    <>
+      <wbr />
+      {p}
+    </>
+  ) : (
+    p
+  ),
+)}

@@ -3,6 +3,7 @@
  * ページの見出し（h1）。大きな欧文の見出しと日本語の補足。
  * 読み込み時、見出しの文字が下から 1 文字ずつ現れる。
  */
+import Phrase from "./Phrase.astro";
 import Buddy, { type BuddyItem } from "./Buddy.astro";
 
 interface Props {
@@ -38,7 +39,7 @@ const perch = ja
       <span class:list={["title", ja && "is-ja"]} aria-hidden="true">
         {chars.map((c, i) => (
           <span class="char" style={`--ci: ${i}`}>
-            {c === " " ? " " : c}
+            {c === " " ? " " : ja ? <Phrase text={c} /> : c}
             {buddy && i === chars.length - 1 && (
               <Buddy item={buddy} class={`perch perch-${perch}`} delay={260 + chars.length * 40} />
             )}
