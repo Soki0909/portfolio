@@ -522,6 +522,8 @@ export function initGuest() {
   /** 読んでいる場所の近くへ移り、初めて来た場所なら一言で案内する（スクロールが止まっているときだけ） */
   const guide = async () => {
     if (!joined || guiding || talking || mode !== "rest") return;
+    // 何か言っているあいだ（押された・止まったときの一言も）は、さえぎらない
+    if (say.classList.contains("is-on")) return;
     // 投げられたあとは、しばらくその場で落ち着いてから案内に戻る
     if (performance.now() - thrownAt < 10000) return;
     if (performance.now() - lastScroll < 500) return;
