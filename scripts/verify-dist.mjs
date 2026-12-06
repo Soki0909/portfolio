@@ -3,7 +3,7 @@
 // 2. 全ページに noindex（正式公開まで）
 // 3. サイト内リンク（href="/..."）とページ内アンカーの参照先が存在するか
 // 4. 相棒の台詞（src/data/companion.ts）で場所のキーを書いたのに、その場所（data-spot）が
-//    どのページにもない（id の変更などで、台詞と持ち物が黙って消える）。作品のキャラクターの案内（guests の guide）も同じ
+//    どのページにもない（id の変更などで、台詞と持ち物が黙って消える）
 // 問題があれば一覧を出力して終了コード 1 で終わる。
 import { readFile, readdir, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
@@ -132,23 +132,6 @@ for (const [file, html] of htmlById) {
   for (const m of html.matchAll(/\sdata-spot="([^"]+)"/g)) entry.found.add(m[1]);
   entry.files.push(file);
   spotsByPage.set(key, entry);
-}
-// 作品のキャラクターの案内：書いた場所（見出しの id か data-spot）がそのページにあるか
-for (const [file, html] of htmlById) {
-  const json = html.match(/<script[^>]*id="guest-lines"[^>]*>([\s\S]*?)<\/script>/)?.[1];
-  if (!json) continue;
-  let lines;
-  try {
-    lines = JSON.parse(json);
-  } catch {
-    problems.push(`${file}: キャラクターの台詞（guest-lines）が読めない`);
-    continue;
-  }
-  const ids = idsOf(html);
-  const spots = new Set([...html.matchAll(/\sdata-spot="([^"]+)"/g)].map((m) => m[1]));
-  for (const k of Object.keys(lines.guide ?? {}))
-    if (!ids.has(k) && !spots.has(k))
-      problems.push(`${file}: キャラクター（${lines.kind}）の案内の場所「${k}」がページにない`);
 }
 const unconfigured = [];
 for (const { configured, found, files: pages, kinds } of spotsByPage.values()) {

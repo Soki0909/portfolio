@@ -25,8 +25,6 @@ import { Picture } from "astro:assets";
 import SectionHeading from "./SectionHeading.astro";
 import PeriodStamp from "./PeriodStamp.astro";
 import Trophy from "./Trophy.astro";
-import PageGuest from "./PageGuest.astro";
-import { guests, guestsEnabled } from "../data/companion";
 
 interface Props {
   item: Item;
@@ -62,12 +60,6 @@ const awarded = events.some((e) => e.data.lane === "award");
 const role = data.role === form ? undefined : data.role;
 /** 一覧のカードから移るときの共有要素の名前（scripts/transitions.inline.js と対応） */
 const slug = refOf(item).replace("/", "-");
-/**
- * 作品のキャラクターがいれば置く（data/companion.ts の guests。Re:Cooplay と Screact）。JS なし・動きを減らす設定では画像の下に立つ。
- * いまは公開を止めている（guestsEnabled）
- */
-const guest =
-  guestsEnabled && isWork && item.id in guests ? (item.id as keyof typeof guests) : undefined;
 ---
 
 <article class="detail container">
@@ -136,15 +128,12 @@ const guest =
     </div>
 
     {visual && (
-      <div class="side">
-        <div
-          class="visual"
-          style={`view-transition-name: cover-${slug}; view-transition-class: cover`}
-          data-detail-cover
-        >
-          <ItemCover item={item} size="hero" eager />
-        </div>
-        {guest && <PageGuest kind={guest} />}
+      <div
+        class="visual"
+        style={`view-transition-name: cover-${slug}; view-transition-class: cover`}
+        data-detail-cover
+      >
+        <ItemCover item={item} size="hero" eager />
       </div>
     )}
   </div>
@@ -333,7 +322,7 @@ const guest =
 
   /* 1列のときは画像が本文を押し下げすぎないよう、幅を抑える */
   @media (max-width: 55.99rem) {
-    .hero .side {
+    .hero :global(.visual) {
       max-width: 32rem;
     }
   }

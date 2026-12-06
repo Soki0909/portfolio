@@ -18,8 +18,6 @@
  * 動きを減らす設定では動かさない（相棒は出さず、見出しの静止版が見える）。
  */
 
-import { buddyBus } from "./buddy-bus";
-
 const STORE = "kume-buddy";
 /** 経路探索の可視化を表示している（閲覧者ごと） */
 const VIZ_STORE = "kume-buddy-viz";
@@ -76,7 +74,7 @@ const pickOne = <T>(list: T[] | undefined) =>
  * ========================================================================= */
 
 const SKIP =
-  ".site-header, .skip-link, [data-companion], [data-buddy], .buddy-viz, .buddy-viz-hud, .buddy-dust, .buddy-bar, .buddy-spring, .buddy-loot, [data-ink], [data-fx], [data-guest-layer], [data-guest], .wave, [hidden], dialog:not([open])";
+  ".site-header, .skip-link, [data-companion], [data-buddy], .buddy-viz, .buddy-viz-hud, .buddy-dust, .buddy-bar, .buddy-spring, .buddy-loot, [data-ink], [data-fx], .wave, [hidden], dialog:not([open])";
 const REPLACED = new Set(["IMG", "VIDEO", "CANVAS", "IFRAME"]);
 const SHAPES = "path, rect, circle, ellipse, polygon, polyline, line";
 
@@ -154,14 +152,7 @@ interface World {
 }
 
 /** 文書の縦の範囲 [y1, y2]（文書座標）にある足場と、立ち止まりを妨げる物を集める */
-function measure(
-  y1: number,
-  y2: number,
-  bars: Bar[],
-  headroom: number,
-  minFree: number,
-  ignore?: string,
-): World {
+function measure(y1: number, y2: number, bars: Bar[], headroom: number, minFree: number): World {
   const sx = scrollX;
   const sy = scrollY;
   const vy1 = y1 - sy;
@@ -289,11 +280,6 @@ function measure(
     }
     flush();
   }
-
-  // 作品のキャラクター（scripts/guest.ts）が立ち止まる点：そこには立ち止まらない
-  for (const [id, c] of buddyBus().claims)
-    if (id !== ignore)
-      obstacles.push({ x1: c.x - c.w / 2, x2: c.x + c.w / 2, y1: c.y - c.h, y2: c.y });
 
   // 自分で作った足場
   for (const bar of bars) {
@@ -465,25 +451,6 @@ export function initCompanion() {
       ...JSON.parse(document.getElementById("companion-lines")?.textContent ?? "{}"),
     };
   } catch {}
-  /*
-   * 作品のキャラクター（scripts/guest.ts）がいるページでは、説明はキャラクターに任せ、相棒は補助に回る
-   * （data/companion.ts の guests の buddy）。場所ごとの一言は言わず、押されたらキャラクターに任せ、
-   * キャラクターが話しているあいだは黙り、案内のあとにときどき相づちを打つ
-   */
-  let helper: { arrive: string[]; about: string[]; listen: string[]; idle: string[] } | null = null;
-  try {
-    helper =
-      JSON.parse(document.getElementById("guest-lines")?.textContent ?? "null")?.buddy ?? null;
-  } catch {}
-  if (helper) {
-    lines.arrive = helper.arrive;
-    lines.about = helper.about;
-    lines.spots = Object.fromEntries(
-      Object.entries(lines.spots ?? {}).map(([k, { say: _, ...s }]) => [k, s]),
-    );
-    lines.events = { ...lines.events, idle: helper.idle };
-  }
-  const guestSaying = () => !!document.querySelector("[data-guest-say].is-on");
   const pageItem = lines.item;
 
   // 大きさから決まる値（px）。持ち物で体の外形が変わる
@@ -590,22 +557,6 @@ export function initCompanion() {
     x = clamp(x, W / 2, docW - W / 2);
     el.style.translate = `${(x - W / 2).toFixed(1)}px ${(y - W).toFixed(1)}px`;
     if (sayWidth) placeSay();
-    publish();
-  };
-  /* 作品のキャラクター（scripts/guest.ts）に足もとを知らせる */
-  const bus = buddyBus();
-  // 足もとは、読んだときの今の状態から返す（現れてから一度も動いていなくても、正しく読める）
-  let posAt = { t: 0, x: NaN, y: NaN };
-  Object.defineProperty(bus, "pos", {
-    configurable: true,
-    get: () => (mode === "hidden" ? null : { t: posAt.t, x, y }),
-  });
-  /** 動いたら知らせる */
-  const publish = () => {
-    if (mode === "hidden") return;
-    if (Math.abs(posAt.x - x) < 0.3 && Math.abs(posAt.y - y) < 0.3) return;
-    posAt = { t: performance.now(), x, y };
-    bus.listeners.forEach((f) => f());
   };
   const setFace = (f: 1 | -1) => {
     if (f === face) return;
@@ -777,8 +728,6 @@ export function initCompanion() {
    */
   const say = (text: string | undefined, urgent = false, spot = false) => {
     if (!text || !sayEl) return false;
-    // キャラクターが話しているあいだは、さえぎらない
-    if (helper && guestSaying()) return false;
     const now = performance.now();
     if (!urgent && now - lastSay < 4200) return false;
     if (now < keepUntil) return false;
@@ -824,36 +773,6 @@ export function initCompanion() {
     spotSaying = false;
   };
   const sayEvent = (kind: string, urgent = false) => say(pickOne(lines.events[kind]), urgent);
-  /*
-   * 作品のキャラクター（scripts/guest.ts）との会話で、相棒の番の一言。立っていれば相手（at：ページの x 座標）の
-   * ほうを向いて言う。言えたら detail.said を true にする
-   */
-  document.addEventListener("kume:buddy-say", (e) => {
-    const d = (e as CustomEvent<{ text: string; at: number; said?: boolean }>).detail;
-    if (mode === "hidden" || mode === "held") return;
-    if (mode === "stand" && Math.abs(d.at - x) > W * 0.3) setFace(d.at < x ? -1 : 1);
-    if (say(d.text, true)) {
-      d.said = true;
-      look(LOOK * 0.8 * Math.sign(d.at - x), 0);
-    }
-  });
-  // キャラクターの案内を聞いたら、話し終えるのを待って、ときどき相づちを打つ（そちらを向いて）
-  document.addEventListener("kume:guest-guided", (e) => {
-    const at = (e as CustomEvent<{ at: number }>).detail.at;
-    if (!helper || Math.random() > 0.5) return;
-    let n = 0;
-    const wait = window.setInterval(() => {
-      if (guestSaying() && ++n < 40) return;
-      clearInterval(wait);
-      if (mode !== "stand") return;
-      if (Math.abs(at - x) > W * 0.3) setFace(at < x ? -1 : 1);
-      window.setTimeout(() => say(pickOne(helper!.listen), true), 300);
-    }, 200);
-  });
-  // キャラクターが話し始めたら、吹き出しが重ならないよう引っ込める（前のページから引き継いだ一言は除く）
-  document.addEventListener("kume:buddy-hush", () => {
-    if (performance.now() >= keepUntil) hush();
-  });
 
   /** 持ち物を持ち替える */
   const setItem = (item: string, turn = true) => {
@@ -893,7 +812,7 @@ export function initCompanion() {
   const configOf = (e: HTMLElement | null) => (e ? lines.spots?.[e.dataset.spot ?? ""] : undefined);
   /** 押されたときの、今いる場所の説明 */
   const aboutHere = () => {
-    if (!spotEl || helper) return lines.about;
+    if (!spotEl) return lines.about;
     const c = configOf(spotEl);
     if (c?.about) return c.about;
     const label = headingOf(spotEl).textContent?.replace(/\s+/g, " ").trim() ?? "";
@@ -1026,7 +945,6 @@ export function initCompanion() {
     // 体が画面の外へはみ出す位置へは行けない（render で押し戻され、着かないまま歩き続けない）
     const docW = document.documentElement.clientWidth;
     const tx = clamp(to, W / 2, docW - W / 2);
-    bus.target = { x: tx, y };
     const dist = Math.abs(tx - x);
     if (dist < 1) return;
     const fast = run || hurry || dist > W * 4;
@@ -1110,7 +1028,6 @@ export function initCompanion() {
     opts: { rise?: number; crouch?: boolean; approach?: boolean } = {},
   ) => {
     const by = phase;
-    bus.target = { x: tx, y: ty };
     // 急いでスクロールしている最中は走って寄らない（そのあいだに置いていかれる）。
     // 着地点は pickIn が放物線の幅に収まるものを選ぶ
     if (opts.approach !== false && Math.abs(velocity()) <= 150) {
@@ -1189,7 +1106,6 @@ export function initCompanion() {
 
   /** 跳び板：足もとに出し、縮めてから (tx, ty) へ放り上げる */
   const spring = async (tx: number, ty: number) => {
-    bus.target = { x: tx, y: ty };
     // 跳び板からも、狭い放物線で上がる（横へ離れていれば、先に走って近づく）。
     // 上へ読み戻っている最中は、走るあいだに画面が流れて置いていかれるので、すぐに上がる
     const to = velocity() < -150 ? tx : await approach(tx, ty);
@@ -1558,44 +1474,6 @@ export function initCompanion() {
     world = measure(y1, y2, bars, D.head, D.body + 6);
     return world;
   }
-
-  /*
-   * 作品のキャラクターが立ち止まれる点：画面に見えている足場の、幅 w・高さ h が空いた区間の端。
-   * 相棒の立っている所（と跳んでいく先）は除く
-   */
-  bus.spans = (y1, y2, w, h, ignore) => {
-    const m = measure(y1, y2, bars, h, w + 4, ignore);
-    const out: { x1: number; x2: number; y: number }[] = [];
-    for (const s of m.surfaces)
-      if (!s.made) for (const [a, b] of s.free) out.push({ x1: a, x2: b, y: s.y });
-    return out;
-  };
-  bus.standable = (w, h, ignore, lead = 0) => {
-    // lead：スクロールの先回り。その分ずらした画面で測る
-    const now = view();
-    const v = { ...now, top: now.top + lead, bottom: now.bottom + lead };
-    const vh = v.bottom - v.top;
-    const m = measure(v.top - vh * 0.1, v.bottom + vh * 0.1, bars, h, w + 4, ignore);
-    const out: { x: number; y: number }[] = [];
-    const away = (px: number, py: number, bx: number, by: number) =>
-      Math.abs(py - by) > Math.max(h, W) || Math.abs(px - bx) > (D.body + w) / 2 + 6;
-    for (const s of m.surfaces) {
-      if (s.floor || s.made || s.y - h < v.top || s.y > v.bottom) continue;
-      for (const [a, b] of s.free) {
-        const lo = Math.max(a, v.left) + w / 2 + 2;
-        const hi = Math.min(b, v.right) - w / 2 - 2;
-        if (hi < lo) continue;
-        for (const px of hi - lo > w * 1.5 ? [hi, lo] : [hi])
-          if (
-            away(px, s.y, x, y) &&
-            (mode !== "air" || !flight || away(px, s.y, flight.tx, flight.ty)) &&
-            (!bus.target || away(px, s.y, bus.target.x, bus.target.y))
-          )
-            out.push({ x: px, y: s.y });
-      }
-    }
-    return out;
-  };
 
   /** 足もとの足場。重なる足場が 1〜2px ずれて並ぶときは、いちばん近い高さ（同じなら広いほう）を選ぶ */
   const supportOf = (w: World, px = x, py = y) => {
@@ -2235,16 +2113,12 @@ export function initCompanion() {
     hop.style.transformBox = "";
     expr("wide");
     trace("release", { x, y, vx, vy });
-    // 作品のキャラクターのそばで放したか（scripts/guest.ts。落ちて離れても、会わせたことにする）
-    document.dispatchEvent(new CustomEvent("kume:buddy-released"));
     running = true;
     try {
       await fall(vx, -Infinity, false, vy, true);
       expr();
       mode = "stand";
       sayEvent("drop");
-      // 作品のキャラクターの近くに降ろされたら、会話になる（scripts/guest.ts）
-      document.dispatchEvent(new CustomEvent("kume:buddy-dropped"));
       await wait(250);
     } catch (e) {
       if (e !== GRAB) mode = "stand";
