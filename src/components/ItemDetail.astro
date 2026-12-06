@@ -144,12 +144,16 @@ const slug = refOf(item).replace("/", "-");
     </div>
 
     {visual && (
-      <div
-        class="visual"
-        style={`view-transition-name: cover-${slug}; view-transition-class: cover`}
-        data-detail-cover
-      >
-        <ItemCover item={item} size="hero" eager />
+      <div class="visual-col">
+        <div
+          class="visual"
+          style={`view-transition-name: cover-${slug}; view-transition-class: cover`}
+          data-detail-cover
+        >
+          <ItemCover item={item} size="hero" eager />
+        </div>
+        {/* ほかの画像がないときは、出典を冒頭の画像のすぐ下に置く（#156） */}
+        {media && gallery.length === 0 && <p class="credit">画像の出典：{media.source}</p>}
       </div>
     )}
   </div>
@@ -225,8 +229,6 @@ const slug = refOf(item).replace("/", "-");
         <p class="credit">画像の出典：{media.source}</p>
       </section>
     )}
-
-    {media && gallery.length === 0 && <p class="credit">画像の出典：{media.source}</p>}
 
     {showTimeline && (
       <section aria-labelledby="timeline">
@@ -347,7 +349,7 @@ const slug = refOf(item).replace("/", "-");
 
   /* 1列のときは画像が本文を押し下げすぎないよう、幅を抑える */
   @media (max-width: 55.99rem) {
-    .hero :global(.visual) {
+    .visual-col {
       max-width: 32rem;
     }
   }
@@ -358,11 +360,28 @@ const slug = refOf(item).replace("/", "-");
       gap: var(--space-7);
       align-items: start;
     }
+
+    /* 左の列（成果・技術）が長いときは、画像を画面に留めて右の列の空白を目立たせない（#156） */
+    .visual-col {
+      position: sticky;
+      top: var(--space-7);
+    }
   }
 
+  /* 読み物の幅は 2 種類：文章は --width-prose、節（画像・歩み・関連）はページの幅いっぱい（#156） */
   .info {
     display: grid;
     gap: var(--space-5);
+    max-width: var(--width-prose);
+  }
+
+  /* 画像のない冒頭は 1 列。題名だけは文章の幅に縛らず、不要な折り返しを避ける */
+  .hero:not(.has-visual) .info {
+    max-width: none;
+  }
+
+  .hero:not(.has-visual) .info > :not(.head),
+  .hero:not(.has-visual) .lead {
     max-width: var(--width-prose);
   }
 
@@ -484,7 +503,6 @@ const slug = refOf(item).replace("/", "-");
   .main {
     display: grid;
     gap: var(--space-8);
-    max-width: 52rem;
     margin-top: var(--space-8);
   }
 
