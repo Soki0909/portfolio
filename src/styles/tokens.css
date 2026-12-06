@@ -16,6 +16,17 @@
   --color-invert-bg: #0c0c0c;
   --color-invert-fg: #ffffff;
 
+  /* 作品のキャラクター（Re:Cooplay の 4 人）だけに使う、作品の配色。サイトのほかの所では使わない */
+  --recooplay-p1: #24c2fa;
+  --recooplay-p1-eye: #19f6ff;
+  --recooplay-p2: #5eff5d;
+  --recooplay-p2-eye: #86ff55;
+  --recooplay-p3: #cb00ea;
+  --recooplay-p3-eye: #dc45ff;
+  --recooplay-p4: #ff1d00;
+  --recooplay-p4-eye: #ff4a3d;
+  --recooplay-screen: #0b0c10;
+
   /*
    * 文字。欧文は Space Grotesk、番号・日付・ラベルは JetBrains Mono。
    * 和文の本文は OS の書体、和文の見出しだけ Noto Sans JP 700（ウェブフォント。太さ 700 だけを読み込む。

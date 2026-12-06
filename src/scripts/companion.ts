@@ -1479,8 +1479,65 @@ export function initCompanion() {
     }
     return null;
   };
-  /** 会いに来た所：スクロールするまでは、画面の端の近くでもそこで掛け合いを続ける */
-  let meeting: { x: number; y: number; scroll: number } | null = null;
+  /**
+   * 会いに来た所：スクロールするまでは、画面の端の近くでもそこで掛け合いを続ける。
+   * lo〜hi は、キャラクターに操作されて動いてよい床の区画（会ったときは立っている所だけ）
+   */
+  let meeting: { lo: number; hi: number; y: number; scroll: number } | null = null;
+
+  /*
+   * キャラクターに操作される（scripts/crew.ts の分担操作）。会いに来て立っているときだけ。
+   * detail.lo〜hi（文書の x）は動いてよい床の区画。act は move（向いているほうへ歩く）・dash（区画の反対の端へ駆ける）・
+   * look（向きを変える）・jump（その場で跳ぶ）・sync（大きく跳ぶ）。動いたら detail.ok を true にする
+   */
+  document.addEventListener("kume:buddy-drive", (e) => {
+    const d = (e as CustomEvent<{ act: string; lo: number; hi: number; ok?: boolean }>).detail;
+    if (!meeting || running || grabbed || !comfortable()) return;
+    d.ok = true;
+    // 眠っていれば起こし、落ち着いているときの小さな動きの最中なら、やめさせて終わるのを待つ
+    lastActive = performance.now();
+    if (busy) interrupt = true;
+    void (async () => {
+      for (let i = 0; i < 50 && busy; i++) await wait(50);
+      if (meeting && !busy && !running && !grabbed) await driven(d.act, d.lo, d.hi);
+    })();
+  });
+  const driven = async (act: string, lo: number, hi: number) => {
+    busy = true;
+    interrupt = false;
+    lastActive = performance.now();
+    const min = Math.min(x, lo + D.body / 2);
+    const max = Math.max(x, hi - D.body / 2);
+    if (meeting)
+      meeting = { ...meeting, lo: Math.min(meeting.lo, min), hi: Math.max(meeting.hi, max) };
+    trace("driven", { act, x });
+    try {
+      if (act === "move") {
+        let to = x + face * W * 1.3;
+        if (to > max || to < min) to = x - face * W * 1.3;
+        await walkTo(clamp(to, min, max));
+      } else if (act === "dash") {
+        emote("!", 700);
+        await walkTo(x - min > max - x ? min : max, true);
+      } else if (act === "look") {
+        setFace(face === 1 ? -1 : 1);
+        look(LOOK, 0);
+        expr("wide", 700);
+        await wait(400);
+      } else if (act === "jump" || act === "sync") {
+        await leap(x, y, { rise: W * (act === "sync" ? 1.7 : 0.9), approach: false });
+        if (act === "sync") emote("♪", 1400);
+      }
+    } catch {
+      // 掴まれた
+    } finally {
+      if (!grabbed) mode = "stand";
+      look(0, 0);
+      busy = false;
+    }
+    // 動いているあいだにスクロールされていれば、追いかける
+    if (!grabbed && !comfortable()) wake();
+  };
 
   /** 物を持ち替える：置いてある物を拾い、持っていた物をそこに置く */
   const swap = async (l: Loot) => {
@@ -1728,7 +1785,8 @@ export function initCompanion() {
     if (meeting) {
       if (
         Math.abs(scrollY - meeting.scroll) < innerHeight * 0.12 &&
-        Math.abs(x - meeting.x) < 2 &&
+        x >= meeting.lo - 2 &&
+        x <= meeting.hi + 2 &&
         Math.abs(y - meeting.y) < 2
       )
         return true;
@@ -1894,7 +1952,7 @@ export function initCompanion() {
     else if (meet && mAt) {
       if (Math.abs(mAt.x - x) < 2 && Math.abs(mAt.y - y) < 2) {
         meet.done = true;
-        meeting = { x, y, scroll: scrollY };
+        meeting = { lo: x, hi: x, y, scroll: scrollY };
         const r = meet.el.getBoundingClientRect();
         setFace(r.left + r.width / 2 + scrollX < x ? -1 : 1);
         trace("meet", { x, y });
