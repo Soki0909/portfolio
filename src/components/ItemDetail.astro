@@ -4,6 +4,7 @@
  * 冒頭（PC は画像と横並び）で「何か・何を達成したか・本人が何をしたか・どこで見られるか」を伝え、
  * 本文（作品について・担当したこと／活動内容）、動画、歩み、関連・ほかの作品へと深掘りできるようにする。
  */
+import Phrase from "./Phrase.astro";
 import { render } from "astro:content";
 import {
   formOf,
@@ -76,7 +77,9 @@ const slug = refOf(item).replace("/", "-");
   <div class:list={["hero", visual && "has-visual"]}>
     <div class="info">
       <header class="head">
-        <h1 data-spot="title">{data.title}</h1>
+        <h1 data-spot="title">
+          <Phrase text={data.title} />
+        </h1>
         <p class="lead">{data.summary}</p>
         <PeriodStamp period={data.period} form={form} />
       </header>

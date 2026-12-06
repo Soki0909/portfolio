@@ -8,6 +8,7 @@
  * - 詳細へ移るとき、カバーを共有する（View Transitions）
  * variant="feature" はカバー付きの大きなカード、"row" は一覧用の行。
  */
+import Phrase from "./Phrase.astro";
 import { formOf, getEventsFor, hrefOf, refOf, type Item } from "../lib/content";
 import Trophy from "./Trophy.astro";
 import ItemCover from "./ItemCover.astro";
@@ -41,7 +42,9 @@ const hasMedia = mediaOf(ref) !== undefined;
   <div class="body">
     <h3 class="title">
       <a href={hrefOf(item)}>
-        <span class="title-text">{item.data.title}</span>
+        <span class="title-text">
+          <Phrase text={item.data.title} />
+        </span>
         <svg class="arrow" viewBox="0 0 16 10" aria-hidden="true">
           <path d="M0 4.4h13v1.2H0z" />
           <path d="M10.6 0.6 14.6 5l-4 4.4" fill="none" stroke="currentColor" stroke-width="1.2" />
