@@ -1,17 +1,37 @@
 ---
-/** 外部リンク。新しいタブで開き、そのことを支援技術にも伝える */
+/**
+ * 外部リンク。新しいタブで開き、そのことを支援技術にも伝える。
+ * text を渡すと、最後の 2 文字と ↗ を折り返さずに組む（↗ だけが次の行に離れない。#159）。
+ */
 interface Props {
   href: string;
+  text?: string;
   class?: string;
 }
-const { href, class: className } = Astro.props;
+const { href, text, class: className } = Astro.props;
+const head = text?.slice(0, -2);
+const tail = text?.slice(-2);
 ---
 
 <a href={href} class:list={["external", className]} target="_blank" rel="noopener noreferrer">
-  <slot />
-  <span class="mark arrow" aria-hidden="true">
-    ↗
-  </span>
+  {text === undefined ? (
+    <>
+      <slot />
+      <span class="mark arrow" aria-hidden="true">
+        ↗
+      </span>
+    </>
+  ) : (
+    <span class="text">
+      {head}
+      <span class="tail">
+        {tail}
+        <span class="mark arrow" aria-hidden="true">
+          ↗
+        </span>
+      </span>
+    </span>
+  )}
   <span class="visually-hidden">（新しいタブで開く）</span>
 </a>
 
@@ -20,5 +40,9 @@ const { href, class: className } = Astro.props;
     display: inline-block;
     margin-left: 0.15em;
     font-size: 0.85em;
+  }
+
+  .tail {
+    white-space: nowrap;
   }
 </style>
