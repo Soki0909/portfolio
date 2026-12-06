@@ -1,17 +1,18 @@
 /**
- * 作品のキャラクター（components/PageGuest.astro）の振る舞い。
+ * 作品のキャラクター（components/PageGuest.astro）の振る舞い。キャラクターはその作品の案内役。
  * - 床に立ってまばたきする。押すと一言
- * - 相棒（scripts/companion.ts）が床まで会いに来たら、data/companion.ts の meet を演じて床を離れる。
+ * - 床が画面に見えたら、自己紹介と作品の紹介（data/companion.ts の hello）をしてから床を離れる。
  *   以後は相棒とは別に、画面の中の立ち止まれる点（相棒に測ってもらう。scripts/buddy-bus.ts）を自分で選んで移る。
- *   選んだ点は bus.claims に書き、相棒はそこに立ち止まらない。相棒が近くに来たり、画面の外へ外れたりしたら、別の点へ移る
+ *   選んだ点は bus.claims に書き、相棒はそこに立ち止まらない。画面の外へ外れそうなら、止まるのを待たずに別の点へ移る
+ * - 案内：読み進めている場所（guide のキー）の近くの点を選び、初めてその場所に来たら一言で案内する
  * - 移り方はキャラクターに合わせる
- *   - スマホ（recooplay）：近くへは小刻みに跳ねて進み、遠くへは回りながら放られるように跳ぶ
- *   - YouRay（screact）：浮いたまま、弧を描いてふわっと滑る。移るあいだは少し透けて、物をすり抜ける
- * - 相棒とキャラクターがどちらも画面に見えて止まっているあいだ、間をあけて talks を掛け合う
- * - 床を離れたことは同じタブのあいだ覚えておき、また来たときは最初から動き回る
+ *   - スマホ（recooplay）：近くへは小刻みに跳ねて進み、遠くへは進むほうへ少し傾いてひと跳びで移る
+ *   - YouRay（screact）：浮いたまま、ふわっと滑る。移るあいだは少し透けて、物をすり抜ける
+ * - 相棒と同じく、掴んで運び、投げられる
+ * - 床を離れたことは同じタブのあいだ覚えておき、また来たときは自己紹介をせずに案内を始める
  * 動きを減らす設定では何もしない（床に立っているだけ）。
  */
-import type { GuestLine, GuestLines } from "../data/companion";
+import type { GuestLines } from "../data/companion";
 import { buddyBus } from "./buddy-bus";
 
 // tokens.css の --ease-* と同じ曲線
@@ -25,8 +26,6 @@ const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms))
 const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
 const pick = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-/** 0→1 を、ゆっくり始まりゆっくり終わる曲線に（--ease-in-out に近い） */
-const smooth = (t: number) => t * t * (3 - 2 * t);
 
 interface Point {
   x: number;
@@ -51,7 +50,6 @@ export function initGuest() {
   const ghost = kind === "screact";
   const id = `guest-${kind}`;
   const JOINED = `kume-guest-${kind}-joined`;
-  const TALK = `kume-guest-${kind}-talk`;
   const bus = buddyBus();
 
   const say = el.querySelector<HTMLElement>("[data-guest-say]")!;
@@ -90,10 +88,6 @@ export function initGuest() {
   const screenX = () => {
     const r = el.getBoundingClientRect();
     return r.left + r.width / 2;
-  };
-  const lookAtBuddy = () => {
-    const p = bus.pos;
-    if (p && mode !== "move") eyesTo(Math.sign(p.x - (mode === "home" ? screenX() + scrollX : x)));
   };
   const happy = (ms = 1000) => {
     el.dataset.expr = "happy";
@@ -144,31 +138,6 @@ export function initGuest() {
     }, showMs(text));
     await sleep(chars.length * TYPE_MS + 700);
   };
-  /** 相棒に頼む。言えなかったら（掴まれている・いない）false */
-  const buddySpeak = async (text: string) => {
-    const at = mode === "home" ? screenX() + scrollX : x;
-    const detail: { text: string; at: number; said?: boolean } = { text, at };
-    hush();
-    document.dispatchEvent(new CustomEvent("kume:buddy-say", { detail }));
-    if (!detail.said) return false;
-    lookAtBuddy();
-    await sleep([...text].length * TYPE_MS + 900);
-    return true;
-  };
-  const perform = async (talk: GuestLine[], keep: () => boolean) => {
-    talking = true;
-    try {
-      for (const [who, text] of talk) {
-        if (!keep()) return;
-        if (who === "buddy") {
-          if (!(await buddySpeak(text))) await sleep(400);
-        } else await speak(text);
-      }
-    } finally {
-      talking = false;
-    }
-  };
-
   /* ---------- 立ち止まる点 ---------- */
   const view = () => {
     const head = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
@@ -207,13 +176,15 @@ export function initGuest() {
   };
   // 左右に間をあけて書く（相棒が隣に来ても、体がくっつかない）
   const claim = (p: Point) => bus.claims.set(id, { x: p.x, y: p.y, w: w + 24, h });
-  /** 次に立ち止まる点。今いる所から近い所を選ぶ（少しばらつかせる）。avoid の近くは選ばない */
+  /** 案内している場所の上端（文書座標）。立ち止まる点はその近くから選ぶ */
+  let focusY: number | null = null;
+  /** 次に立ち止まる点。今いる所（案内しているときはその場所）から近い所を選ぶ（少しばらつかせる）。avoid の近くは選ばない */
   const choose = (pts: Point[], avoid?: Point, anywhere = false) => {
-    // 近さは、今の足もとを先の画面の中ほどへ寄せた所から測る（置いていかれた側の端を選ばない）
+    // 近さは、今の足もと（案内している場所）を先の画面の中ほどへ寄せた所から測る（置いていかれた側の端を選ばない）
     const v = view();
     const vh = v.bottom - v.top;
     const lead = ahead();
-    const refY = clamp(y, v.top + lead + vh * 0.12 + h, v.bottom + lead - vh * 0.16);
+    const refY = clamp(focusY ?? y, v.top + lead + vh * 0.12 + h, v.bottom + lead - vh * 0.16);
     let best: Point | null = null;
     let bs = Infinity;
     for (const p of pts) {
@@ -256,7 +227,7 @@ export function initGuest() {
       easing: EASE_OUT,
     });
 
-  /** スマホ：近くへは小刻みに跳ねて、遠くへは回りながら放られるように跳ぶ */
+  /** スマホ：近くへは小刻みに跳ねて、遠くへは進むほうへ少し傾いてひと跳びで移る（回らない） */
   const phoneMove = async (to: Point): Promise<Point | null> => {
     const x0 = x;
     const y0 = y;
@@ -265,36 +236,35 @@ export function initGuest() {
     const dir = Math.sign(dx) || 1;
     eyesTo(dir);
     if (Math.abs(dy) < 3 && Math.abs(dx) < 170) {
-      const n = Math.max(1, Math.ceil(Math.abs(dx) / 38));
+      const n = Math.max(1, Math.ceil(Math.abs(dx) / 30));
       for (let k = 0; k < n; k++) {
         const ax = x;
         const bx = x0 + (dx * (k + 1)) / n;
-        const ok = await tween(150, (t) => {
+        const ok = await tween(250, (t) => {
           x = ax + (bx - ax) * t;
-          y = y0 - 4 * 7 * t * (1 - t);
-          hop.style.rotate = `${dir * 9 * Math.sin(Math.PI * t)}deg`;
+          y = y0 - 4 * 5 * t * (1 - t);
+          hop.style.rotate = `${dir * 5 * Math.sin(Math.PI * t)}deg`;
           put();
         });
         if (!ok) return null;
-        squash(1.08, 0.9, 120);
+        squash(1.05, 0.94, 140);
       }
       return to;
     }
     const d = Math.hypot(dx, dy);
-    // 速く読み進めているときは、かがまずに素早く跳ぶ
+    // 速く読み進めているときは、かがむ間を省いて少し速く跳ぶ
     const fast = Math.abs(ahead()) > innerHeight * 0.15;
-    const T = clamp(300 + d * 0.35, 340, 700) * (fast ? 0.6 : 1);
-    const H = clamp(24 + Math.abs(dx) * 0.1, 24, 90) + Math.max(0, y0 - to.y);
-    squash(1.14, 0.8, 160);
-    if (!fast) await sleep(70);
-    hop.style.transformOrigin = "50px 75px";
+    const T = clamp(480 + d * 0.5, 560, 1000) * (fast ? 0.65 : 1);
+    const H = clamp(16 + Math.abs(dx) * 0.06, 16, 50) + Math.max(0, y0 - to.y);
+    squash(1.08, 0.88, 220);
+    if (!fast) await sleep(150);
     const ok = await tween(T, (t) => {
       x = x0 + dx * t;
       y = y0 + dy * t - 4 * H * t * (1 - t);
-      hop.style.rotate = `${dir * 360 * smooth(t)}deg`;
+      hop.style.rotate = `${dir * 8 * Math.sin(Math.PI * t)}deg`;
       put();
     });
-    if (ok) squash(1.16, 0.82, 240);
+    if (ok) squash(1.1, 0.9, 260);
     return ok ? to : null;
   };
 
@@ -425,7 +395,10 @@ export function initGuest() {
   /** スクロールが止まったら、もう一度見直す（少しばらつかせて、相棒と同時に動かない） */
   const later = (ms: number) => {
     clearTimeout(checkTimer);
-    checkTimer = window.setTimeout(() => check(), ms);
+    checkTimer = window.setTimeout(() => {
+      check();
+      void guide();
+    }, ms);
   };
   /** スクロールのたび：画面から外れそうなら、止まるのを待たずに移る。行き先が外れたら選び直す */
   let lastY = scrollY;
@@ -471,7 +444,7 @@ export function initGuest() {
     const fr = root.getBoundingClientRect();
     root.style.width = `${fr.width}px`;
     root.style.height = `${fr.height}px`;
-    // 床の線は、会いに来た相棒が床を降りてから消す（乗ったまま消すと、相棒が下まで落ちる）
+    // 床の線は、相棒が乗っていれば降りてから消す（乗ったまま消すと、相棒が下まで落ちる）
     const fy = fr.bottom + scrollY;
     const fx1 = fr.left + scrollX;
     const fx2 = fr.right + scrollX;
@@ -489,7 +462,9 @@ export function initGuest() {
     put();
     mode = "rest";
     claim({ x, y });
-    // 床は足場でなくなったので、すぐ次の点へ
+    // 床は足場でなくなったので、すぐ次の点へ（案内している場所の近く）
+    focusY = reading()?.at.getBoundingClientRect().top ?? null;
+    if (focusY !== null) focusY += scrollY;
     window.setTimeout(() => check(), 200);
     addEventListener("scroll", onScroll, { passive: true });
     addEventListener("resize", () => {
@@ -498,7 +473,9 @@ export function initGuest() {
     });
     // 足場のずれ・相棒の接近を見張る。ときどき近くの別の点へ気ままに移る
     window.setInterval(() => {
-      if (!document.hidden) check();
+      if (document.hidden) return;
+      check();
+      void guide();
     }, 1500);
     const roam = () => {
       window.setTimeout(
@@ -510,47 +487,91 @@ export function initGuest() {
       );
     };
     roam();
-    void chat();
+    window.setTimeout(() => void guide(), 1200);
   };
 
-  /* ---------- 掛け合い ---------- */
-  let next = 0;
-  try {
-    next = Number(sessionStorage.getItem(TALK) ?? 0) % lines.talks.length || 0;
-  } catch {}
-  /** 相棒とキャラクターがどちらも画面に見えて止まっているあいだ、間をあけて掛け合う */
-  const chat = async () => {
-    await sleep(3000);
-    for (;;) {
-      const v = view();
-      const p = bus.pos;
-      const still = () =>
-        mode === "rest" && !!bus.pos && performance.now() - bus.pos.t > 800 && !document.hidden;
-      const seen = (q: Point) => q.y - h > v.top && q.y < v.bottom;
-      if (still() && p && seen(p) && seen({ x, y })) {
-        const talk = lines.talks[next] ?? [];
-        next = (next + 1) % lines.talks.length;
-        try {
-          sessionStorage.setItem(TALK, String(next));
-        } catch {}
-        await perform(talk, still);
-        await sleep(9000 + Math.random() * 7000);
-      } else await sleep(900);
+  /* ---------- 案内 ---------- */
+  const places = Object.entries(lines.guide).flatMap(([key, text]) => {
+    const at =
+      document.getElementById(key) ?? document.querySelector<HTMLElement>(`[data-spot="${key}"]`);
+    return at ? [{ key, text, at }] : [];
+  });
+  const told = new Set<string>();
+  const heads = [...document.querySelectorAll<HTMLElement>("main h2")];
+  /** 場所の範囲（画面の座標）。見出しなら、次の見出しの手前まで */
+  const rangeOf = (at: HTMLElement) => {
+    const r = at.getBoundingClientRect();
+    if (at.tagName !== "H2") return r;
+    const next = heads[heads.indexOf(at) + 1];
+    const bottom = next
+      ? next.getBoundingClientRect().top
+      : document.documentElement.scrollHeight - scrollY;
+    return { top: r.top, bottom, height: r.height };
+  };
+  /** 読んでいる場所：上端が画面の上半分まで来ていて、まだ画面に残っているもののうち、いちばん下 */
+  const reading = () => {
+    const head = view().top - scrollY;
+    let best: (typeof places)[number] | null = null;
+    let bt = -Infinity;
+    for (const p of places) {
+      const r = rangeOf(p.at);
+      if (r.height === 0 || r.top > innerHeight * 0.55 || r.bottom < head + 24) continue;
+      if (r.top > bt) {
+        bt = r.top;
+        best = p;
+      }
+    }
+    return best;
+  };
+  let guiding = false;
+  /** 読んでいる場所の近くへ移り、初めて来た場所なら一言で案内する（スクロールが止まっているときだけ） */
+  const guide = async () => {
+    if (!joined || guiding || talking || mode !== "rest") return;
+    if (performance.now() - lastScroll < 500) return;
+    const p = reading();
+    // 案内する場所のない所では、今いる所の近くを選ぶ
+    focusY = p ? p.at.getBoundingClientRect().top + scrollY : null;
+    if (!p) return;
+    if (told.has(p.key)) return;
+    guiding = true;
+    try {
+      // 場所から離れているときだけ近くへ移る（近ければその場で言う。選び直して行ったり来たりしない）
+      const to = Math.abs(y - (focusY ?? y)) > innerHeight * 0.3 ? choose(points()) : null;
+      if (to && Math.hypot(to.x - x, to.y - y) > 40) await travel(to);
+      // 移るあいだに掴まれた・読み進められたら、次の機会に言う
+      if (mode !== "rest" || reading() !== p || performance.now() - lastScroll < 500) return;
+      talking = true;
+      await speak(p.text);
+      // 押されて別の一言に変わったら、また来たときに言い直す
+      if (say.textContent === p.text) told.add(p.key);
+    } finally {
+      guiding = false;
+      talking = false;
     }
   };
 
-  /** 会いに来た相棒と掛け合って、床を離れる */
-  let meeting = false;
-  document.addEventListener("kume:buddy-meet", async () => {
-    if (joined || meeting) return;
-    meeting = true;
-    await sleep(600);
-    await perform(lines.meet, () => true);
-    await sleep(400);
+  /** 床が画面に見えたら、自己紹介と作品の紹介をして、床を離れる（途中で掴まれたら、そこでやめる） */
+  let greeted = false;
+  const greet = async () => {
+    if (greeted || joined) return;
+    greeted = true;
+    talking = true;
+    try {
+      await sleep(500);
+      for (const text of lines.hello) {
+        if (joined) return;
+        await speak(text);
+        await sleep(400);
+      }
+    } finally {
+      talking = false;
+    }
+    if (joined) return;
     happy(1200);
-    await sleep(800);
+    await sleep(900);
     join();
-  });
+  };
+
   // 前に床を離れていれば、相棒が測れるようになったらすぐに動き回る
   let before = false;
   try {
@@ -571,6 +592,16 @@ export function initGuest() {
       if (joined || performance.now() > until) clearInterval(poll);
     }, 300);
     ready();
+  } else {
+    const io = new IntersectionObserver(
+      (es) => {
+        if (!es.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        void greet();
+      },
+      { threshold: 0.9 },
+    );
+    io.observe(el);
   }
 
   /* ---------- 押されたとき ---------- */
@@ -642,7 +673,7 @@ export function initGuest() {
     })();
   };
 
-  /** スマホ：回りながら落ちて、下の足場に着地する */
+  /** スマホ：飛ぶ向きへ少し傾いて落ち、下の足場に着地する */
   const phoneThrow = async (vx: number, vy: number): Promise<boolean> => {
     const span = () => bus.spans?.(y - innerHeight * 1.5, y + innerHeight * 2, w, h, id) ?? [];
     // ページを伸ばさない（層の位置もスクロールできる範囲に入る）
@@ -651,23 +682,22 @@ export function initGuest() {
     let range = y + innerHeight * 2;
     let last = performance.now();
     const t0 = last;
-    let spin = 0;
-    const dir = Math.sign(vx) || 1;
-    hop.style.transformOrigin = "50px 75px";
+    let tilt = 0;
     for (;;) {
       const now = await frame();
       if (grabbed) return false;
       const dt = Math.min(0.04, (now - last) / 1000);
       last = now;
       const py = y;
-      vy += 2600 * dt;
+      vy += 2200 * dt;
       vx *= Math.exp(-dt * 1.2);
       x += vx * dt;
       y = Math.min(y + vy * dt, maxY);
       const docW = document.documentElement.clientWidth;
       if ((x < w / 2 + 2 && vx < 0) || (x > docW - w / 2 - 2 && vx > 0)) vx = 0;
-      spin += (vx * 0.9 + dir * 160) * dt;
-      hop.style.rotate = `${spin.toFixed(1)}deg`;
+      // 回らずに、飛ぶ向きへ少し傾く
+      tilt += (clamp(vx * 0.03, -22, 22) - tilt) * (1 - Math.exp(-dt * 8));
+      hop.style.rotate = `${tilt.toFixed(1)}deg`;
       put();
       if (vy > 0) {
         let land: number | null = null;
@@ -690,10 +720,12 @@ export function initGuest() {
       }
     }
     put();
-    const r = ((((spin % 360) + 540) % 360) - 180).toFixed(1);
     hop.style.rotate = "";
-    hop.animate([{ rotate: `${r}deg` }, { rotate: "0deg" }], { duration: 200, easing: EASE_OUT });
-    squash(1.2, 0.78, 260);
+    hop.animate([{ rotate: `${tilt.toFixed(1)}deg` }, { rotate: "0deg" }], {
+      duration: 260,
+      easing: EASE_OUT,
+    });
+    squash(1.12, 0.86, 280);
     return true;
   };
 
@@ -741,6 +773,8 @@ export function initGuest() {
     }
     if (mode !== "rest") return;
     if (ok && talk) void speak(pick(lines.drop) ?? "");
+    // 投げられた所の近くで落ち着く（案内の場所へは、次に読み進めたときに寄る）
+    focusY = null;
     // 落ち着いたら、近くの立ち止まる点へ（着地できなかった・YouRay は宙にいるので、早めに）
     window.setTimeout(() => check(false, true), ok && !ghost ? 900 : 400);
   };

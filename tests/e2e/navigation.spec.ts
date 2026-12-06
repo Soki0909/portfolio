@@ -195,29 +195,52 @@ test.describe("相棒", () => {
     await expect(page.locator("[data-viz-toggle]")).toHaveAttribute("aria-pressed", "false");
   });
 
-  for (const [path, name, ask, poke] of <const>[
-    ["/works/recooplay", "Re:Cooplay", "きみ、だれ？", /呼んだ？|跳ぶよ！|一緒に行こう/],
-    ["/works/screact", "Screact", "わっ、おばけ？", /ふわっ|さわっても、すり抜けるよ|……見てるよ/],
+  for (const [path, name, hello, about, poke] of <const>[
+    [
+      "/works/recooplay",
+      "Re:Cooplay",
+      "わんぴーだよ。Re:Cooplay を案内するね",
+      "スマホが、自分の担当の操作だけのコントローラーになるよ",
+      /呼んだ？|案内するよ|下も見ていこう/,
+    ],
+    [
+      "/works/screact",
+      "Screact",
+      "YouRayだよ。Screact を案内するね",
+      "斜めから撮っても、指先の位置が分かるんだって",
+      /ふわっ|さわっても、すり抜けるよ|……見てるよ/,
+    ],
   ]) {
-    test(`${name} では作品のキャラクターが床に立ち、相棒が会いに来て掛け合う`, async ({ page }) => {
+    test(`${name} では作品のキャラクターが床で作品を紹介し、読み進める場所を案内する`, async ({
+      page,
+    }) => {
       await page.goto(path);
       const floor = page.locator("[data-guest]");
       await expect(floor).toHaveAttribute("aria-hidden", "true");
       await expect(page.locator("[data-guest-body]")).toHaveCount(1);
-      // 押すと一言
-      // 相棒が前を通っていても、キャラクターを押したことにする
+      // 床が見えると、自分から自己紹介と作品の紹介をして、床を離れる（相棒は会いに来ない）
+      await floor.scrollIntoViewIfNeeded();
+      const say = page.locator("[data-guest-say]");
+      await expect(say).toHaveText(hello, { timeout: 10000 });
+      await expect(page.locator("[data-guest-layer] [data-guest-body]")).toHaveCount(1, {
+        timeout: 20000,
+      });
+      // 「作品について」を読み始めると、その近くで案内する
+      await page.evaluate(() => {
+        const r = document.getElementById("作品について")!.getBoundingClientRect();
+        scrollTo(0, scrollY + r.top - innerHeight * 0.35);
+      });
+      await expect(say).toHaveText(about, { timeout: 15000 });
+      const near = await page.evaluate(() => {
+        const g = document.querySelector("[data-guest-body]")!.getBoundingClientRect();
+        return g.top >= 0 && g.bottom <= innerHeight;
+      });
+      expect(near).toBe(true);
+      // 押すと一言（相棒が前を通っていても、キャラクターを押したことにする）
       const svg = page.locator("[data-guest-body] svg");
       await svg.dispatchEvent("pointerdown", { pointerId: 1, isPrimary: true });
       await svg.dispatchEvent("pointerup", { pointerId: 1, isPrimary: true });
-      await expect(page.locator("[data-guest-say]")).toHaveText(poke);
-      await floor.scrollIntoViewIfNeeded();
-      // 相棒が床の右端まで来て、会ったときの掛け合い（相棒の問いかけ → キャラクターの返事）が始まる
-      const companion = page.locator("[data-companion]");
-      await expect(companion.locator("[data-say]")).toHaveText(ask, { timeout: 15000 });
-      const box = await floor.boundingBox();
-      const at = await feet(page);
-      expect(Math.abs(at.y - (box!.y + box!.height))).toBeLessThan(6);
-      await expect(page.locator("[data-guest-say].is-on")).toHaveCount(1, { timeout: 5000 });
+      await expect(say).toHaveText(poke);
     });
   }
 
@@ -227,7 +250,7 @@ test.describe("相棒", () => {
     }) => {
       await page.goto(path);
       await page.locator("[data-guest]").scrollIntoViewIfNeeded();
-      // 掛け合いのあと、床を離れる
+      // 紹介のあと、床を離れる
       await expect(page.locator("[data-guest-layer] [data-guest-body]")).toHaveCount(1, {
         timeout: 25000,
       });

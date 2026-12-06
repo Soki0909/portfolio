@@ -1,7 +1,8 @@
 ---
 /**
- * 作品のキャラクター（装飾。aria-hidden）。作品の詳細ページの画像の下の床に立ち、相棒が会いに来ると掛け合ってから、
- * 相棒とは別に、自分の立ち止まる点を選んでページを動き回る（scripts/guest.ts。台詞は data/companion.ts の guests）。
+ * 作品のキャラクター（装飾。aria-hidden）で、その作品の案内役。作品の詳細ページの画像の下の床に立ち、床が見えたら
+ * 自己紹介と作品の紹介をしてから、相棒とは別に自分の立ち止まる点を選び、読み進める場所の近くで案内する
+ * （scripts/guest.ts。台詞は data/companion.ts の guests）。
  * - recooplay：作品の P1（青いスマホ）。形・顔・色は jphacks/kz_2613 の scripts/readme/build_art.py のまま
  * - screact：作品の YouRay（一つ目のゴースト）。形・色は Screact の README の図（scripts/readme/art.py）のまま
  * 色はキャラクターだけに使う（tokens.css の --recooplay-* / --youray-*）。
@@ -19,7 +20,7 @@ const GHOST =
   "M60 4C86 4 99 21 103 43C106 58 109 66 115 72C121 78 118 85 109 85C96 86 88 82 78 84C70 86 66 89 60 89C54 89 50 86 42 84C32 82 24 86 11 85C2 85-1 78 5 72C11 66 14 58 17 43C21 21 34 4 60 4Z";
 ---
 
-<div class="floor" aria-hidden="true" data-guest={kind} data-spot="guest" data-meet>
+<div class="floor" aria-hidden="true" data-guest={kind} data-spot="guest">
   <span class="guest" data-guest-body data-kind={kind}>
     <span class="say" data-guest-say></span>
     {kind === "recooplay" && (
