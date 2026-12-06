@@ -267,15 +267,31 @@ export const eventLines = {
  * - p2（四角い目）：几帳面。見る向きの係
  * - p3（細い目）：マイペース。ボタンの係
  * - p4（吊り目）：やんちゃで負けず嫌い。交代で入る
- * 掛け合いは [話し手, 一言] の並び。話し手 buddy は相棒。床が画面に見えているあいだ、間をあけて順に演じる
+ * 掛け合いは [話し手, 一言] の並び。話し手 buddy は相棒。床が画面に見えているあいだ、間をあけて順に演じる。
+ * 分担操作（coop）は、作品の「1 人のキャラクターをみんなで動かす」を相棒で演じる場面。場面ごとに 4 人の担当
+ * （移動・視点・ジャンプ・ダッシュ）が決まり、画面にそのコントローラーが出る。[話し手, 一言, "press"] で
+ * 話し手が担当の操作を押して相棒を動かす（move：歩く、look：向きを変える、jump：跳ぶ、dash：駆ける）。
+ * "sync" は 4 人そろって押し、相棒が大きく跳ぶ。会いに来ていない相棒は動かない（台詞だけ進む）
  */
 export type CrewSpeaker = "buddy" | "p1" | "p2" | "p3" | "p4";
+export type CrewMember = Exclude<CrewSpeaker, "buddy">;
+export type CrewRole = "move" | "look" | "jump" | "dash";
+export type CrewLine = [CrewSpeaker, string] | [CrewMember, string, "press" | "sync"];
+
+export interface CrewCoop {
+  roles: Record<CrewMember, CrewRole>;
+  lines: CrewLine[];
+}
 
 export interface CrewLines {
   /** 掛け合い */
   talks: [CrewSpeaker, string][][];
-  /** 押されたときの一言（キャラクターごと） */
-  poke: Record<Exclude<CrewSpeaker, "buddy">, string[]>;
+  /** 分担操作の場面（掛け合いと交互に演じる） */
+  coop: CrewCoop[];
+  /** 押されたときの一言（キャラクターごと）。押されると、その子のいつもの担当で相棒を動かす */
+  poke: Record<CrewMember, string[]>;
+  /** 押されたときに使う、いつもの担当 */
+  usual: Record<CrewMember, CrewRole>;
 }
 
 export const crews = {
@@ -323,11 +339,59 @@ export const crews = {
         ["p3", "ひとりより、にぎやか"],
       ],
     ],
+    coop: [
+      {
+        roles: { p1: "move", p2: "look", p3: "jump", p4: "dash" },
+        lines: [
+          ["p1", "分担操作、開始！"],
+          ["buddy", "えっ、ぼくを動かすの？"],
+          ["p1", "まずは歩くよ", "press"],
+          ["p2", "こっち向いて", "press"],
+          ["buddy", "前が見えない……"],
+          ["p3", "……跳ぶ", "press"],
+          ["p4", "いっけー！", "press"],
+          ["buddy", "目が回る〜"],
+        ],
+      },
+      {
+        roles: { p1: "jump", p2: "move", p3: "dash", p4: "look" },
+        lines: [
+          ["p3", "交代の時間！"],
+          ["p4", "えー、見る係？"],
+          ["p2", "歩くの、はじめて", "press"],
+          ["p4", "じゃあ後ろ向き", "press"],
+          ["buddy", "逆、逆！"],
+          ["p1", "跳んでごまかそう", "press"],
+        ],
+      },
+      {
+        roles: { p1: "move", p2: "look", p3: "jump", p4: "dash" },
+        lines: [
+          ["p1", "息を合わせよう"],
+          ["buddy", "ちゃんと合わせてね"],
+          ["p1", "せーの！", "sync"],
+          ["p4", "決まった！"],
+          ["buddy", "いまの、息ぴったり"],
+        ],
+      },
+      {
+        roles: { p1: "dash", p2: "jump", p3: "look", p4: "move" },
+        lines: [
+          ["p4", "移動、もらった！", "press"],
+          ["p4", "もう一回！", "press"],
+          ["buddy", "せわしない〜"],
+          ["p1", "走るのはこっち", "press"],
+          ["p3", "……こっちも見て", "press"],
+          ["p2", "最後は跳んで締め", "press"],
+        ],
+      },
+    ],
     poke: {
-      p1: ["歩く係だよ"],
-      p2: ["見る向きはまかせて"],
-      p3: ["ボタン、押していい？"],
-      p4: ["次はおれの番！"],
+      p1: ["歩く係だよ", "押した？ じゃあ歩こう"],
+      p2: ["見る向きはまかせて", "くるっと向きを変えるよ"],
+      p3: ["ボタン、押していい？", "……跳ぶ"],
+      p4: ["次はおれの番！", "全速力！"],
     },
+    usual: { p1: "move", p2: "look", p3: "jump", p4: "dash" },
   },
 } satisfies Record<string, CrewLines>;
