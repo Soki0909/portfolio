@@ -28,6 +28,8 @@ const EASE_IO = "cubic-bezier(0.65, 0, 0.35, 1)";
 const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
 /** 目が動ける範囲（SVG の単位） */
 const LOOK = 1.3;
+/** 持ち替えたあと、次の物を拾いに行くまでに画面が動く距離（画面の高さに対する割合） */
+const SWAP_SPACING = 0.35;
 
 interface Surface {
   x1: number;
@@ -505,6 +507,11 @@ export function initCompanion() {
   let world: World | null = null;
   const bars: Bar[] = [];
   const loots: Loot[] = [];
+  /**
+   * 最後に持ち替えたときの画面の上端。持ち替えは読んでいる区切りごとに 1 回にし、
+   * 画面が大きく動くまでは次の物を拾いに行かない（横に並ぶ物を次々に拾って、目指す点へ着かなくなるのを防ぐ）
+   */
+  let swappedAt: number | null = null;
   let wavedAtEnd = false;
   /** 最後に閲覧者が何かした時刻（眠くなる判断に使う） */
   let lastActive = performance.now();
@@ -1377,6 +1384,10 @@ export function initCompanion() {
   const wantedLoot = (v: ReturnType<typeof view>) => {
     if (Math.abs(velocity()) > 200 || !loots.length) return null;
     const h = v.bottom - v.top;
+    if (swappedAt !== null) {
+      if (Math.abs(v.top - swappedAt) < h * SWAP_SPACING) return null;
+      swappedAt = null;
+    }
     let best: Loot | null = null;
     for (const l of loots) {
       if (l.y < v.top - h * 0.3 || l.y > v.bottom + h * 0.3) {
@@ -1412,8 +1423,11 @@ export function initCompanion() {
       if (px >= W / 2 && px <= docW - W / 2 && freeAt(sup, px)) return { x: px, y: sup.y };
     return null;
   };
-  /** 物を持ち替える：置いてある物を拾い、持っていた物をそこに置く */
-  const swap = async (l: Loot) => {
+  /**
+   * 物を持ち替える：置いてある物を拾い、持っていた物をそこに置く。
+   * viewTop は拾いに行くと決めたときの画面の上端（向かう途中でスクロールされても、決めた時点の区切りで数える）
+   */
+  const swap = async (l: Loot, viewTop: number) => {
     phase = "swap";
     trace("swap", { item: l.item });
     setFace(l.x >= x ? 1 : -1);
@@ -1459,6 +1473,7 @@ export function initCompanion() {
     squash(0.1, 260);
     l.visited = true;
     l.tries = 0;
+    swappedAt = viewTop;
     rest = { x, y };
     expr("happy", 1100);
     emote("♪", 1100);
@@ -1786,7 +1801,7 @@ export function initCompanion() {
     if (loot && (!at || loot.tries > 4)) loot.visited = true;
     else if (loot && at) {
       if (Math.abs(at.x - x) < 2 && Math.abs(at.y - y) < 2) {
-        await swap(loot);
+        await swap(loot, v.top);
         return true;
       }
       loot.tries++;
@@ -1801,7 +1816,7 @@ export function initCompanion() {
       });
       if (r && r.cost < 1.5) {
         await advance(r, w);
-        if (!r.first) await swap(loot);
+        if (!r.first) await swap(loot, v.top);
       } else if (at.y < y - 4 && Math.abs(at.y - y) > W * 1.5) await spring(at.x, at.y);
       else await leap(at.x, at.y);
       return true;
