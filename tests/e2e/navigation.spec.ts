@@ -210,9 +210,48 @@ test.describe("相棒", () => {
     const at = await feet(page);
     expect(Math.abs(at.y - (floor!.y + floor!.height))).toBeLessThan(6);
     await expect(crew.locator("[data-crew-say].is-on")).toHaveCount(1, { timeout: 5000 });
-    // 押すと、そのキャラクターが一言
+    // 押すと、そのキャラクターが一言言い、いつもの担当（P4 はダッシュ）のコントローラーで相棒を操作する
     await crew.locator('[data-member="p4"]').click();
-    await expect(crew.locator('[data-member="p4"] [data-crew-say]')).toHaveText("次はおれの番！");
+    await expect(crew.locator('[data-member="p4"] [data-crew-say]')).toHaveText(
+      /次はおれの番！|全速力！/,
+    );
+    await expect(crew.locator('[data-member="p4"]')).toHaveAttribute("data-role", "dash");
+    await expect(crew.locator("[data-crew-wires] path")).not.toHaveCount(0);
+  });
+
+  test("Re:Cooplay の4人は床を歩き回り、分担操作で相棒を動かす", async ({ page }) => {
+    // 掛け合いの順番を、分担操作の最初の場面から始める
+    await page.addInitScript(() => sessionStorage.setItem("kume-crew-recooplay", "1"));
+    await page.goto("/works/recooplay");
+    const crew = page.locator("[data-crew]");
+    await crew.scrollIntoViewIfNeeded();
+    const companion = page.locator("[data-companion]");
+    await expect(companion.locator("[data-say]")).toHaveText("えっ、ぼくを動かすの？", {
+      timeout: 20000,
+    });
+    // 4人の画面に担当のコントローラーが出る
+    for (const [m, role] of <const>[
+      ["p1", "move"],
+      ["p2", "look"],
+      ["p3", "jump"],
+      ["p4", "dash"],
+    ])
+      await expect(crew.locator(`[data-member="${m}"]`)).toHaveAttribute("data-role", role);
+    // P1 が移動を押すと、相棒が床の上を歩く
+    const before = await feet(page);
+    await expect(crew.locator('[data-member="p1"] [data-crew-say]')).toHaveText("まずは歩くよ", {
+      timeout: 8000,
+    });
+    await expect
+      .poll(async () => Math.abs((await feet(page)).x - before.x), { timeout: 4000 })
+      .toBeGreaterThan(20);
+    const floor = await crew.boundingBox();
+    expect(Math.abs((await feet(page)).y - (floor!.y + floor!.height))).toBeLessThan(6);
+    // 4人は相棒の区画（床の右）に入らない
+    const right = await crew
+      .locator("[data-member]")
+      .evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().right)));
+    expect(right).toBeLessThan((await feet(page)).x);
   });
 
   test("動きを減らす設定では出さず、見出しの静止版を見せる", async ({ browser }) => {
