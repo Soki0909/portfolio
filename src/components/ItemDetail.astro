@@ -163,7 +163,16 @@ const slug = refOf(item).replace("/", "-");
           {videos.map((v) => (
             <li>
               <figure>
-                <video controls preload="none" playsinline src={v.src} aria-label={v.title}>
+                <video
+                  controls
+                  preload="none"
+                  playsinline
+                  src={v.src}
+                  poster={v.poster}
+                  width="1920"
+                  height="1080"
+                  aria-label={v.title}
+                >
                   <a href={v.src}>{v.title}</a>
                 </video>
                 <figcaption>{v.title}</figcaption>

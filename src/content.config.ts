@@ -70,7 +70,16 @@ const works = defineCollection({
     group: z.enum(["featured", "team", "solo", "creative", "class"]),
     /** 開発形態（チーム開発・個人開発など）。原稿に根拠があるものだけ書く */
     form: z.string().optional(),
-    videos: z.array(z.object({ title: z.string(), src: z.string().startsWith("/") })).default([]),
+    /** 動画。poster は再生前に見せる 1 枚（public 以下のパス。#158） */
+    videos: z
+      .array(
+        z.object({
+          title: z.string(),
+          src: z.string().startsWith("/"),
+          poster: z.string().startsWith("/").optional(),
+        }),
+      )
+      .default([]),
   }),
 });
 
