@@ -16,17 +16,6 @@
   --color-invert-bg: #0c0c0c;
   --color-invert-fg: #ffffff;
 
-  /* 作品のキャラクターだけに使う、作品の配色。サイトのほかの所では使わない */
-  /* Re:Cooplay の P1（青いスマホ） */
-  --recooplay-p1: #24c2fa;
-  --recooplay-p1-eye: #19f6ff;
-  --recooplay-screen: #0b0c10;
-  /* Screact の YouRay（一つ目のゴースト） */
-  --youray-body: #fafafa;
-  --youray-line: #424242;
-  --youray-iris: #b4caca;
-  --youray-pupil: #2f2f2f;
-
   /*
    * 文字。欧文は Space Grotesk、番号・日付・ラベルは JetBrains Mono。
    * 和文の本文は OS の書体、和文の見出しだけ Noto Sans JP 700（ウェブフォント。太さ 700 だけを読み込む。
