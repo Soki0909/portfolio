@@ -31,9 +31,24 @@ export interface BuddyBus {
   claims: Map<string, GuestClaim>;
   /**
    * 画面に見えている足場の上で、幅 w・高さ h の体が立ち止まれる点（区間の端）。
-   * 相棒の立っている所と、ほかのキャラクターの点（ignore 以外）は除く。相棒がいなければ null
+   * 相棒の立っている所と、ほかのキャラクターの点（ignore 以外）は除く。lead だけ先にずらした画面で測る。
+   * 相棒がいなければ null
    */
-  standable: ((w: number, h: number, ignore?: string) => { x: number; y: number }[]) | null;
+  standable:
+    ((w: number, h: number, ignore?: string, lead?: number) => { x: number; y: number }[]) | null;
+  /**
+   * y1〜y2 の足場の、幅 w・高さ h の体が立てる区間（体の中心は x1 + w/2 〜 x2 - w/2）。
+   * 投げられたキャラクターが着地する所を探すのに使う。相棒がいなければ null
+   */
+  spans:
+    | ((
+        y1: number,
+        y2: number,
+        w: number,
+        h: number,
+        ignore?: string,
+      ) => { x1: number; x2: number; y: number }[])
+    | null;
 }
 
 declare global {
@@ -49,4 +64,5 @@ export const buddyBus = (): BuddyBus =>
     listeners: new Set(),
     claims: new Map(),
     standable: null,
+    spans: null,
   });
