@@ -27,7 +27,7 @@
   start: "2025-05"
   lane: award
   title: RoboCup Japan Open 2025 OPL総合3位・Open Challenge 2位
-  award: RoboCup Japan Open 2025 OPL総合3位、Open Challenge 2位
+  award: RoboCup Japan Open 2025 OPL総合3位・Open Challenge 2位
   ref: activities/robocup-home
 
 - id: hackit25
@@ -88,7 +88,7 @@
   start: "2026-03-03"
   end: "2026-03-05"
   lane: award
-  title: インタラクション2026 インタラクティブ発表（共著）
+  title: インタラクション2026 インタラクティブ発表（共著・第3著者）
   award: インタラクション2026 インタラクティブ発表（共著・第3著者）
   ref: works/4dx-home
   showcase: true

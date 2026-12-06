@@ -21,15 +21,15 @@
     ]
   },
   "works/chrome-extensions": {
-    "source": "Soki0909/subject_semester_sorter, Soki0909/think_before_ai",
+    "source": "Soki0909/subject_semester_sorter、Soki0909/think_before_ai",
     "images": [
       {
         "file": "works-chrome-extensions/01.webp",
-        "alt": "Chrome拡張機能の画面"
+        "alt": "subject_semester_sorterの画面。科目の一覧の上に、2025年度後学期の科目をまとめた枠が出ている"
       },
       {
         "file": "works-chrome-extensions/02.webp",
-        "alt": "Chrome拡張機能の画面"
+        "alt": "think_before_aiの画面。生成AIのページに「その作業、本当に生成AIが必要ですか…？」と問う枠が出ている"
       }
     ]
   },
