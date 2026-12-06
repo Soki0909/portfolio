@@ -83,11 +83,19 @@ pnpm preview        # wrangler dev で本番相当に配信 http://127.0.0.1:878
 pnpm check          # 型検査（astro check）
 pnpm test           # 単体テスト（Vitest）
 pnpm verify:dist    # 公開物の安全検査（build 後）
+pnpm verify         # 以下の確認をまとめて（整形・型・単体は並列 → build → verify:dist → E2E）。--no-e2e、-- の後ろは Playwright へ
 pnpm test:e2e       # E2E（build 後。wrangler dev を自動起動）
 pnpm format         # 整形
 ```
 
-変更後は `pnpm format:check && pnpm check && pnpm test && pnpm build && pnpm verify:dist && pnpm test:e2e` が通ることを確認する。
+変更後は `pnpm verify`（`pnpm format:check && pnpm check && pnpm test && pnpm build && pnpm verify:dist && pnpm test:e2e` と同じ確認を、並列にできるものは並列に）が通ることを確認する。
+
+テストを待つ時間を減らす（#101）：
+
+- 作業の途中は、関係する E2E だけを走らせる（`pnpm build` のあと `pnpm test:e2e -g "相棒"`、`pnpm test:e2e tests/e2e/history.spec.ts` など）。全体は PR を出す前に 1 回。
+- E2E のワーカーは Playwright の既定（手元の 16 スレッドでは 8）のままにする。12・16 に増やすと wrangler dev と描画が詰まって遅くなり、落ちるテストも出た。
+- E2E を走らせているあいだに、コードのレビューやスクリーンショットの目視をサブエージェントに並行して任せる。相棒の確認（`companion-stress`）とスクリーンショットは時間に敏感なので、E2E と同時には走らせない。
+- CI は「検査・ビルド」と「E2E（2 分割）」の 3 つのジョブが並列に走る。画像の最適化の結果（`node_modules/.astro/assets`）と Playwright のブラウザはキャッシュする。
 
 ## 作業ルール
 
