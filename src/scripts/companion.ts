@@ -1815,8 +1815,7 @@ export function initCompanion() {
         at: at.x,
       });
       if (r && r.cost < 1.5) {
-        await advance(r, w);
-        if (!r.first) await swap(loot, v.top);
+        if ((await advance(r, w)) && !r.first) await swap(loot, v.top);
       } else if (at.y < y - 4 && Math.abs(at.y - y) > W * 1.5) await spring(at.x, at.y);
       else await leap(at.x, at.y);
       return true;
@@ -1879,32 +1878,40 @@ export function initCompanion() {
     return true;
   }
 
-  /** 経路の最初の一歩を進む（目指す点に着いていれば、そこまで歩く） */
-  async function advance(r: NonNullable<ReturnType<typeof search>>, w: World) {
-    if (!r.first) {
-      await walkTo(r.restX);
-      return;
-    }
+  /**
+   * 経路の最初の一歩を進む（目指す点に着いていれば、そこまで歩く）。
+   * 歩いているあいだに画面が大きく動いたら、経路が古くなっているのでやめる（次の一手で選び直す。#154）
+   */
+  async function advance(r: NonNullable<ReturnType<typeof search>>, w: World): Promise<boolean> {
+    const sy = scrollY;
+    const stale = () => Math.abs(scrollY - sy) > innerHeight * 0.12;
+    const walk = async (to: number) => {
+      await walkTo(to, false, stale);
+      return !stale();
+    };
+    if (!r.first) return walk(r.restX);
     const e = r.first;
     const B = w.surfaces[e.to]!;
     trace(e.kind, { x, y, to: B.y, cost: r.cost });
     if (e.kind === "walk") {
-      await walkTo(e.x);
+      if (!(await walk(e.x))) return false;
       // 隣の足場の上まで歩いてから乗り移る（端のすき間の手前で止まると、元の足場に戻ってしまう）
       if (x < B.x1 || x > B.x2) await walkTo(clamp(x, B.x1 + 0.5, B.x2 - 0.5));
       if (Math.abs(B.y - y) > 0.5) {
         y = B.y;
         render();
       }
+      return true;
     } else if (e.kind === "jump") {
-      await walkTo(e.fromX);
+      if (!(await walk(e.fromX))) return false;
       await jumpTo(e.x, B.y);
-    } else {
-      // 端まで歩き、小さく跳んで下の足場へ（真下へは落ちない）
-      await walkTo(e.edgeX - e.dir * 1);
-      const lx = clamp(e.edgeX + e.dir * Math.max(16, W * 0.7), B.x1 + 2, B.x2 - 2);
-      await jumpTo(lx, B.y);
+      return true;
     }
+    // 端まで歩き、小さく跳んで下の足場へ（真下へは落ちない）
+    if (!(await walk(e.edgeX - e.dir * 1))) return false;
+    const lx = clamp(e.edgeX + e.dir * Math.max(16, W * 0.7), B.x1 + 2, B.x2 - 2);
+    await jumpTo(lx, B.y);
+    return true;
   }
 
   /** 画面に立てる場所がまったくないとき：帯の中に棒を出して、そこに立つ */
@@ -2727,7 +2734,8 @@ export function initCompanion() {
           pickIn(w, { ...v, y1: v.top + D.head, y2: v.bottom - 8, x1: v.left, x2: v.right });
         trace("arrive", { x, y, t });
         try {
-          if (t && t.y > y) await leap(t.x, t.y);
+          // 目指す点が下か、少し上なら跳んで向かう（落ちると画面の下まで行き、戻るのに時間がかかる。#154）
+          if (t && t.y > y - W * 1.5) await leap(t.x, t.y);
           else await fall();
         } catch {}
       }
