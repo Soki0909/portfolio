@@ -195,6 +195,29 @@ test.describe("相棒", () => {
     await expect(page.locator("[data-viz-toggle]")).toHaveAttribute("aria-pressed", "false");
   });
 
+  test("経路探索の読み込み中にオフにすると表示が開かない", async ({ page }) => {
+    const module = "**/_astro/companion-viz.*.js";
+    const { promise: resume, resolve } = Promise.withResolvers<void>();
+    await page.route(module, async (route) => {
+      await resume;
+      await route.continue();
+    });
+    await page.goto("/works");
+    const toggle = page.locator("[data-viz-toggle]");
+    const requested = page.waitForRequest(module);
+    try {
+      await toggle.click();
+      const request = await requested;
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-pressed", "false");
+      resolve();
+      await page.evaluate(async (url) => void (await import(url)), request.url());
+      await expect(page.locator("canvas.buddy-viz, .buddy-viz-hud")).toHaveCount(0);
+    } finally {
+      resolve();
+    }
+  });
+
   test("動きを減らす設定では出さず、見出しの静止版を見せる", async ({ browser }) => {
     const ctx = await browser.newContext({ reducedMotion: "reduce" });
     const page = await ctx.newPage();

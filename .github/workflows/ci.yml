@@ -91,5 +91,6 @@ jobs:
         if: failure()
         with:
           name: playwright-report-${{ matrix.shard }}
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7

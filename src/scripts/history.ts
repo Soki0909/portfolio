@@ -8,21 +8,16 @@
  *   出来事の行を押すと強調を固定する（もう一度押すと解除）
  * - 年の章が画面に入ると、棒が始まりから伸びる
  */
-import { groupOfLane, type Group } from "../lib/history";
+import { GROUPS, groupOfLane, type Group } from "../lib/history";
 import { LANE_KEYS, type LaneKey } from "../data/lanes";
 
-const GROUP_KEYS: Group[] = ["work", "act", "award"];
-const GROUP_LABEL: Record<Group, string> = { work: "作品", act: "活動", award: "受賞・発表" };
+const GROUP_KEYS = GROUPS.map((group) => group.key);
 const RELATED = "is-related";
 
 interface State {
   show: Set<Group>;
   from: number;
   to: number;
-}
-
-function cssEscape(value: string): string {
-  return typeof CSS !== "undefined" && CSS.escape ? CSS.escape(value) : value.replace(/"/g, '\\"');
 }
 
 /** 絞り込みの切り替えを View Transitions でつなぐ（ページ全体を短く重ねて切り替える） */
@@ -60,7 +55,7 @@ export function initHistory(): void {
   const fromSel = form.querySelector<HTMLSelectElement>('select[name="from"]')!;
   const toSel = form.querySelector<HTMLSelectElement>('select[name="to"]')!;
 
-  // 固定ヘッダーの高さ（絞り込みの帯と年の見出しを、その下に止める）
+  // 年の見出しへ移動したとき、固定ヘッダーの下に収める
   const header = document.querySelector<HTMLElement>(".site-header");
   const setHeaderH = () =>
     document.documentElement.style.setProperty("--header-h", `${header?.offsetHeight ?? 0}px`);
@@ -75,7 +70,7 @@ export function initHistory(): void {
       if ((GROUP_KEYS as string[]).includes(v)) show.add(v as Group);
     // 以前の ?lane=dev,award を読み替える
     for (const v of (p.get("lane") ?? "").split(","))
-      if ((LANE_KEYS as string[]).includes(v)) show.add(groupOfLane(v as LaneKey));
+      if ((LANE_KEYS as readonly string[]).includes(v)) show.add(groupOfLane(v as LaneKey));
     const num = (v: string | null, d: number) => {
       const n = Number(v);
       return v && Number.isInteger(n) ? Math.min(maxYear, Math.max(minYear, n)) : d;
@@ -112,8 +107,8 @@ export function initHistory(): void {
     const groups =
       s.show.size === GROUP_KEYS.length
         ? "すべての分類"
-        : GROUP_KEYS.filter((g) => s.show.has(g))
-            .map((g) => GROUP_LABEL[g])
+        : GROUPS.filter((g) => s.show.has(g.key))
+            .map((g) => g.label)
             .join("・");
     return `${period}／${groups}`;
   };
@@ -190,11 +185,24 @@ export function initHistory(): void {
   });
 
   // ---------- 強調 ----------
-  const all = () => [...root.querySelectorAll<HTMLElement>(".bar-row[data-ref], .ev[data-ref]")];
+  // 絞り込みは既存の行を隠すだけ。参照ごとの行は初期化時に集める。
+  const rowsByRef = new Map<string, HTMLElement[]>();
+  for (const row of root.querySelectorAll<HTMLElement>(".bar-row[data-ref], .ev[data-ref]")) {
+    const ref = row.dataset.ref;
+    if (!ref) continue;
+    const rows = rowsByRef.get(ref);
+    if (rows) rows.push(row);
+    else rowsByRef.set(ref, [row]);
+  }
   let pinned: string | undefined;
+  let highlighted: string | undefined;
   const highlight = (ref: string | undefined) => {
+    if (ref === highlighted) return;
+    if (highlighted)
+      for (const row of rowsByRef.get(highlighted) ?? []) row.classList.remove(RELATED);
+    if (ref) for (const row of rowsByRef.get(ref) ?? []) row.classList.add(RELATED);
     root.classList.toggle("is-highlighting", Boolean(ref));
-    for (const el of all()) el.classList.toggle(RELATED, Boolean(ref) && el.dataset.ref === ref);
+    highlighted = ref;
   };
   const refAt = (t: EventTarget | null) =>
     t instanceof Element
@@ -226,7 +234,7 @@ export function initHistory(): void {
   const banner = document.querySelector<HTMLElement>("[data-history-focus]");
   const focusRef = new URLSearchParams(location.search).get("focus");
   if (focusRef && banner) {
-    const first = root.querySelector<HTMLElement>(`.bar-row[data-ref="${cssEscape(focusRef)}"]`);
+    const first = rowsByRef.get(focusRef)?.find((row) => row.classList.contains("bar-row"));
     if (first) {
       pinned = focusRef;
       highlight(focusRef);

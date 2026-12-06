@@ -7,8 +7,9 @@
 // 問題があれば一覧を出力して終了コード 1 で終わる。
 import { readFile, readdir, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const DIST = new URL("../dist/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+const DIST = fileURLToPath(new URL("../dist/", import.meta.url));
 
 /** 公開ビルドに出てはいけない文字列。保留原稿・内部資料・管理用語。 */
 const FORBIDDEN = [
@@ -69,19 +70,20 @@ function resolvePath(pathname) {
 
 const htmlById = new Map();
 for (const f of files) {
-  if (!TEXT_EXT.test(f)) continue;
+  const file = rel(f);
+  if (!TEXT_EXT.test(file)) continue;
   const text = await readFile(f, "utf8");
   for (const word of FORBIDDEN) {
-    if (text.includes(word)) problems.push(`${rel(f)}: 公開禁止の文字列「${word}」`);
+    if (text.includes(word)) problems.push(`${file}: 公開禁止の文字列「${word}」`);
   }
   for (const m of text.matchAll(STUDENT_ID))
-    problems.push(`${rel(f)}: 学籍番号らしき文字列「${m[0]}」`);
+    problems.push(`${file}: 学籍番号らしき文字列「${m[0]}」`);
   for (const m of text.matchAll(EMAIL))
-    problems.push(`${rel(f)}: メールアドレスらしき文字列「${m[0]}」`);
-  if (f.endsWith(".html")) {
-    htmlById.set(rel(f), text);
+    problems.push(`${file}: メールアドレスらしき文字列「${m[0]}」`);
+  if (file.endsWith(".html")) {
+    htmlById.set(file, text);
     if (INDEXABLE === false && !/<meta name="robots" content="noindex/.test(text))
-      problems.push(`${rel(f)}: noindex がない`);
+      problems.push(`${file}: noindex がない`);
   }
 }
 
