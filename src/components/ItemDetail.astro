@@ -45,6 +45,9 @@ const events = await getEventsFor(item);
 /** 出来事が1件だけなら「成果」と同じ内容になるため、2件以上のときだけ歩みを出す */
 const showTimeline = events.length >= 2;
 const videos = "videos" in data ? data.videos : [];
+/** 「継続開発中」は、続いている時期の札（→ NOW）と同じことを言うので出さない（#159） */
+const statusNote =
+  data.status === "継続開発中" && data.period.end === null ? undefined : data.status;
 const historyHref = `/history?focus=${encodeURIComponent(refOf(item))}`;
 /** 原稿では複数の成果を「／」で区切っている */
 const achievements = (data.achievements ?? "").split("／").filter(Boolean);
@@ -92,9 +95,11 @@ const slug = refOf(item).replace("/", "-");
         <ul class="actions" aria-label="作品を見る・使う" data-spot="actions">
           {actions.map((l, i) => (
             <li>
-              <ExternalLink href={l.url} class={i === 0 ? "button primary" : "button"}>
-                {l.label}
-              </ExternalLink>
+              <ExternalLink
+                href={l.url}
+                text={l.label}
+                class={i === 0 ? "button primary" : "button"}
+              />
             </li>
           ))}
         </ul>
@@ -122,7 +127,7 @@ const slug = refOf(item).replace("/", "-");
       <FactList
         facts={[
           { label: isWork ? "担当" : "役割", value: role },
-          { label: "現在", value: data.status },
+          { label: "現在", value: statusNote },
           { label: "使用技術", value: data.tech, tags: true },
         ]}
       />
@@ -131,7 +136,7 @@ const slug = refOf(item).replace("/", "-");
         <ul class="infos" aria-label="外部の情報">
           {infos.map((l) => (
             <li>
-              <ExternalLink href={l.url}>{l.label}</ExternalLink>
+              <ExternalLink href={l.url} text={l.label} />
             </li>
           ))}
         </ul>
@@ -366,12 +371,11 @@ const slug = refOf(item).replace("/", "-");
     gap: var(--space-3);
   }
 
-  /* 一覧へ戻る導線。ヘッダーのナビと同じ書体で小さく */
+  /* 一覧へ戻る導線。見出しの横のリンク（History で前後を見る）と同じ本文の書体で小さく。
+     英字だけ等幅にすると、和文の混ざるリンクで書体が混ざる（#159） */
   .back {
     padding-top: var(--space-5);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    letter-spacing: 0.08em;
+    font-size: var(--text-sm);
   }
 
   .back a {

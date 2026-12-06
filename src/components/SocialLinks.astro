@@ -2,14 +2,15 @@
 /**
  * 外部サービスへのリンクを、枠のない素のロゴだけで等間隔に並べる（名前は読み上げ用とツールチップに持つ）。
  * ロゴのないサービスは名前を同じ高さで小さく組む。rail は広い画面で縦に並べる（Home の最初の画面の右端）。
+ * list はロゴと名前を 1 行ずつ縦に並べる（フッター・About。名前だけのサービスがロゴの名前に見えないように。#159）。
  */
 import { BRAND_ICONS } from "../data/brand-icons";
 import type { ExternalLink } from "../data/profile";
 
 interface Props {
   links: ExternalLink[];
-  /** row：横に並べる。rail：広い画面では縦に並べる */
-  layout?: "row" | "rail";
+  /** row：横に並べる。rail：広い画面では縦に並べる。list：ロゴと名前を縦に並べる */
+  layout?: "row" | "rail" | "list";
   class?: string;
 }
 const { links, layout = "row", class: className } = Astro.props;
@@ -18,13 +19,14 @@ const { links, layout = "row", class: className } = Astro.props;
 <ul class:list={["social-links", `is-${layout}`, className]}>
   {links.map((l) => {
     const icon = BRAND_ICONS[l.label];
+    const named = layout === "list";
     return (
       <li>
         <a
           href={l.url}
           target="_blank"
           rel="noopener noreferrer"
-          title={l.label}
+          title={named ? undefined : l.label}
           class:list={["tile", { "is-text": !icon }]}
         >
           {icon ? (
@@ -32,11 +34,23 @@ const { links, layout = "row", class: className } = Astro.props;
               <path d={icon} />
             </svg>
           ) : (
-            <span class="name" aria-hidden="true" lang="en">
-              {l.label}
-            </span>
+            named && <span class="icon-space" aria-hidden="true" />
           )}
-          <span class="visually-hidden">{l.label}（新しいタブで開く）</span>
+          {named ? (
+            <span class="label" lang="en">
+              {l.label}
+              <span class="visually-hidden">（新しいタブで開く）</span>
+            </span>
+          ) : (
+            <>
+              {!icon && (
+                <span class="name" aria-hidden="true" lang="en">
+                  {l.label}
+                </span>
+              )}
+              <span class="visually-hidden">{l.label}（新しいタブで開く）</span>
+            </>
+          )}
         </a>
       </li>
     );
@@ -80,6 +94,36 @@ const { links, layout = "row", class: className } = Astro.props;
     width: 1.5rem;
     height: 1.5rem;
     fill: currentColor;
+  }
+
+  .is-list {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+
+  /* ロゴと名前を 1 行に。名前だけのサービスは、ロゴの幅を空けて名前の頭をそろえる */
+  .is-list .tile {
+    display: inline-flex;
+    gap: var(--space-2);
+    min-width: 0;
+    height: auto;
+    min-height: 2.75rem;
+    margin: calc(var(--space-2) * -1) 0;
+    color: var(--color-fg);
+  }
+
+  .is-list .tile svg,
+  .is-list .icon-space {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .is-list .label {
+    text-decoration: underline;
+    text-decoration-thickness: var(--line);
+    text-underline-offset: 0.2em;
   }
 
   .name {
