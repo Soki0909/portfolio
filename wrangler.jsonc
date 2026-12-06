@@ -4,8 +4,8 @@
   "name": "portfolio",
   "compatibility_date": "2026-11-01",
   // workers.dev（https://portfolio.9me.workers.dev）で配信する。Worker 単位の Cloudflare Access
-  // （All traffic）で保護済み。wrangler deploy のたびにこの値がダッシュボードの設定を上書きする。
-  // Version URLs は使わない（docs/decisions/0007-cloudflare-deploy.md）。
+  // は解除済みで、正式公開までは noindex（docs/decisions/0008-public-preview.md）。
+  // wrangler deploy のたびにこの値がダッシュボードの設定を上書きする。Version URLs は使わない。
   "workers_dev": true,
   "preview_urls": false,
   "assets": {

@@ -20,8 +20,8 @@ const ids = (dir) =>
     .filter((f) => f.endsWith(".md"))
     .map((f) => f.slice(0, -3))
     .sort();
-export const workIds = ids("works");
-export const activityIds = ids("activities");
+const workIds = ids("works");
+const activityIds = ids("activities");
 
 /** 全ページ（入口・一覧・作品と活動の詳細） */
 export const allPages = [

@@ -69,8 +69,15 @@ test.describe("相棒", () => {
     await expect(page.locator("[data-companion]")).toHaveClass(/is-on/);
     await page.evaluate(() => scrollTo(0, 1800));
     const vh = page.viewportSize()!.height;
-    await expect.poll(async () => (await feet(page)).y, { timeout: 8000 }).toBeGreaterThan(120);
-    expect((await feet(page)).y).toBeLessThan(vh);
+    await expect
+      .poll(
+        async () => {
+          const { y } = await feet(page);
+          return y > 120 && y < vh;
+        },
+        { timeout: 8000, message: "相棒の足元が画面の中に戻る" },
+      )
+      .toBe(true);
   });
 
   test("押すと反応し、リンクの中にいても移動しない", async ({ page }) => {
@@ -193,6 +200,29 @@ test.describe("相棒", () => {
     await hud.getByRole("button", { name: "経路探索の表示を閉じる" }).click();
     await expect(page.locator("canvas.buddy-viz")).toHaveCount(0);
     await expect(page.locator("[data-viz-toggle]")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("経路探索の読み込み中にオフにすると表示が開かない", async ({ page }) => {
+    const module = "**/_astro/companion-viz.*.js";
+    const { promise: resume, resolve } = Promise.withResolvers<void>();
+    await page.route(module, async (route) => {
+      await resume;
+      await route.continue();
+    });
+    await page.goto("/works");
+    const toggle = page.locator("[data-viz-toggle]");
+    const requested = page.waitForRequest(module);
+    try {
+      await toggle.click();
+      const request = await requested;
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-pressed", "false");
+      resolve();
+      await page.evaluate(async (url) => void (await import(url)), request.url());
+      await expect(page.locator("canvas.buddy-viz, .buddy-viz-hud")).toHaveCount(0);
+    } finally {
+      resolve();
+    }
   });
 
   test("動きを減らす設定では出さず、見出しの静止版を見せる", async ({ browser }) => {
