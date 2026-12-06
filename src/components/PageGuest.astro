@@ -1,0 +1,310 @@
+---
+/**
+ * 作品のキャラクター（装飾。aria-hidden）。作品の詳細ページの画像の下の床に立ち、相棒が会いに来ると掛け合ってから、
+ * 相棒とは別に、自分の立ち止まる点を選んでページを動き回る（scripts/guest.ts。台詞は data/companion.ts の guests）。
+ * - recooplay：作品の P1（青いスマホ）。形・顔・色は jphacks/kz_2613 の scripts/readme/build_art.py のまま
+ * - screact：作品の YouRay（一つ目のゴースト）。形・色は Screact の README の図（scripts/readme/art.py）のまま
+ * 色はキャラクターだけに使う（tokens.css の --recooplay-* / --youray-*）。
+ * JS なし・動きを減らす設定では、床に立っているだけ。
+ */
+import { guests } from "../data/companion";
+
+interface Props {
+  kind: keyof typeof guests;
+}
+const { kind } = Astro.props;
+const PHONE =
+  "M12 4C38 12 62 12 88 4C97 1 103 8 101 18C95 55 95 95 101 132C103 142 97 149 88 146C62 138 38 138 12 146C3 149-3 142-1 132C5 95 5 55-1 18C-3 8 3 1 12 4Z";
+const GHOST =
+  "M60 4C86 4 99 21 103 43C106 58 109 66 115 72C121 78 118 85 109 85C96 86 88 82 78 84C70 86 66 89 60 89C54 89 50 86 42 84C32 82 24 86 11 85C2 85-1 78 5 72C11 66 14 58 17 43C21 21 34 4 60 4Z";
+---
+
+<div class="floor" aria-hidden="true" data-guest={kind} data-spot="guest" data-meet>
+  <span class="guest" data-guest-body data-kind={kind}>
+    <span class="say" data-guest-say></span>
+    {kind === "recooplay" && (
+      <svg class="phone" viewBox="-6 -6 112 160" focusable="false">
+        <g class="hop" data-guest-hop>
+          <g class="pose" data-guest-pose>
+            <path class="frame" d={PHONE} />
+            <rect class="screen" x="14" y="16" width="72" height="117" rx="11" />
+            <g class="glow">
+              <g class="look" data-guest-look>
+                <g class="face" transform="translate(0 6)">
+                  <g class="eyes" data-guest-eyes>
+                    <circle cx="37" cy="46" r="8.5" />
+                    <circle cx="63" cy="46" r="8.5" />
+                  </g>
+                  <path class="line" d="M45 56l5 5 5-5" />
+                </g>
+                <g class="happy">
+                  <path class="line" d="M27 52q8-11 16 0M57 52q8-11 16 0M40 63q10 11 20 0" />
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+      </svg>
+    )}
+    {kind === "screact" && (
+      <svg class="ghost" viewBox="-4 0 128 92" focusable="false">
+        <g class="hop" data-guest-hop>
+          <g class="pose" data-guest-pose>
+            <g class="float">
+              <path class="body" d={GHOST} />
+              <g class="face">
+                <g class="eyes" data-guest-eyes>
+                  <circle class="iris" cx="60" cy="34" r="12.5" />
+                  <g class="look" data-guest-look>
+                    <circle class="pupil" cx="60" cy="35" r="4.6" />
+                    <circle class="shine" cx="61.6" cy="36.8" r="1.4" />
+                  </g>
+                </g>
+              </g>
+              <g class="happy">
+                <path class="ink" d="M48 37q12-15 24 0" />
+              </g>
+            </g>
+          </g>
+        </g>
+      </svg>
+    )}
+  </span>
+</div>
+<script
+  type="application/json"
+  id="guest-lines"
+  set:html={JSON.stringify({ kind, ...guests[kind] })}
+/>
+<script>
+  import { initGuest } from "../scripts/guest";
+  initGuest();
+</script>
+
+<style>
+  /* キャラクターが立つ床。下の線は相棒の足場になる（右の端に相棒が来て立つ） */
+  .floor {
+    display: flex;
+    width: max-content;
+    max-width: 100%;
+    align-items: flex-end;
+    margin-top: var(--space-4);
+    padding: var(--space-6) var(--space-9) 0 var(--space-3);
+    border-bottom: var(--line) solid var(--color-fg);
+    transition: border-color var(--dur-scene) var(--ease-out);
+  }
+
+  /* キャラクターが床を離れたら、線を消す（大きさは変えない。相棒の足場からも外れる） */
+  .floor[data-joined] {
+    border-bottom-color: transparent;
+  }
+
+  .guest {
+    position: relative;
+    display: block;
+    flex: none;
+  }
+
+  .guest[data-kind="recooplay"] {
+    width: 1.6rem;
+  }
+
+  .guest[data-kind="screact"] {
+    width: 2.3rem;
+  }
+
+  .guest svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* 床を離れたら、ページの上の層で JS が位置（足もと）を決める */
+  :global([data-guest-layer]) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 14;
+  }
+
+  .guest[data-away] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    will-change: translate;
+  }
+
+  .guest[data-away] svg {
+    cursor: pointer;
+    pointer-events: visiblePainted;
+  }
+
+  .hop,
+  .pose {
+    transform-box: view-box;
+  }
+
+  .phone .hop,
+  .phone .pose {
+    transform-origin: 50px 149px;
+  }
+
+  .ghost .hop,
+  .ghost .pose {
+    transform-origin: 60px 89px;
+  }
+
+  /* --- Re:Cooplay の P1：体の色、黒い画面、光る目 --- */
+  .phone .frame {
+    fill: var(--recooplay-p1);
+    stroke: var(--color-fg);
+    stroke-width: 4;
+  }
+
+  .phone .screen {
+    fill: var(--recooplay-screen);
+  }
+
+  .phone .glow {
+    filter: drop-shadow(0 0 1.5px var(--recooplay-p1-eye));
+  }
+
+  .phone .eyes {
+    fill: var(--recooplay-p1-eye);
+  }
+
+  .phone .line {
+    fill: none;
+    stroke: var(--recooplay-p1-eye);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* --- Screact の YouRay：白い体、灰色の目 --- */
+  .ghost .body {
+    fill: var(--youray-body);
+    stroke: var(--youray-line);
+    stroke-width: 4.5;
+    stroke-linejoin: round;
+  }
+
+  .ghost .iris {
+    fill: var(--youray-iris);
+    stroke: var(--youray-line);
+    stroke-width: 5;
+  }
+
+  .ghost .pupil {
+    fill: var(--youray-pupil);
+  }
+
+  .ghost .shine {
+    fill: var(--youray-body);
+  }
+
+  .ghost .ink {
+    fill: none;
+    stroke: var(--youray-line);
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+
+  .eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .happy {
+    display: none;
+  }
+
+  .guest[data-expr="happy"] .face {
+    display: none;
+  }
+
+  .guest[data-expr="happy"] .happy {
+    display: inline;
+  }
+
+  /* 吹き出し：相棒と同じ札（components/Companion.astro） */
+  .say {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + var(--space-2));
+    z-index: 1;
+    translate: calc(-50% + var(--say-shift, 0px)) 0;
+    padding: 0.3em 0.75em 0.35em;
+    border: var(--line) solid var(--color-fg);
+    border-radius: 0.9em;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-mono), var(--font-jp);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.02em;
+    line-height: 1.5;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.6;
+    transform-origin: calc(50% - var(--say-shift, 0px)) 130%;
+    transition:
+      opacity var(--dur-hover) var(--ease-out),
+      scale var(--dur-hover) var(--ease-out);
+  }
+
+  .say::after {
+    content: "";
+    position: absolute;
+    left: calc(50% - var(--say-shift, 0px));
+    top: 100%;
+    width: 0.45rem;
+    height: 0.45rem;
+    translate: -50% -55%;
+    rotate: 45deg;
+    border-right: var(--line) solid var(--color-fg);
+    border-bottom: var(--line) solid var(--color-fg);
+    background: var(--color-bg);
+  }
+
+  .say.is-on {
+    opacity: 1;
+    scale: 1;
+  }
+
+  /* 立っているあいだ：スマホはゆっくり上下に揺れ、YouRay は床から少し浮いてふわふわする */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .phone .pose {
+      animation: guest-bob calc(var(--dur-scene) * 2.4) var(--ease-in-out) infinite alternate;
+    }
+
+    :global(.js) .ghost .float {
+      animation: guest-float calc(var(--dur-scene) * 3.2) var(--ease-in-out) infinite alternate;
+    }
+
+    .guest[data-moving] .phone .pose {
+      animation: none;
+    }
+  }
+
+  .ghost .float {
+    translate: 0 -5px;
+  }
+
+  @keyframes guest-bob {
+    to {
+      translate: 0 -4px;
+    }
+  }
+
+  @keyframes guest-float {
+    from {
+      translate: 0 -3px;
+    }
+
+    to {
+      translate: 0 -8px;
+    }
+  }
+</style>
