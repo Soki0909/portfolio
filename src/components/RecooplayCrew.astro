@@ -1,11 +1,10 @@
 ---
 /**
- * Re:Cooplay の 4 人（スマートフォンの形のキャラクター）。作品の詳細ページの画像の下の床に立ち、相棒と掛け合う（装飾。aria-hidden）。
+ * Re:Cooplay の 4 人（スマートフォンの形のキャラクター）。作品の詳細ページの画像の下の床に並ぶ（装飾。aria-hidden）。
  * - 形・顔・色は作品のリポジトリ（jphacks/kz_2613 の scripts/readme/build_art.py）のまま（P1 青・P2 緑・P3 紫・P4 赤、黒い画面に光る目）。
  *   色はこの 4 人だけに使う（tokens.css の --recooplay-*）
- * - 画面の下半分には、分担操作のときに担当のコントローラー（移動・視点・ジャンプ・ダッシュ）が出る
- * - 床の右の区画は相棒が立って、4 人に操作される所。4 人は左の区画を歩き回る
- * - 振る舞い・分担操作は scripts/crew.ts、台詞は data/companion.ts の crews
+ * - 下の線は相棒の足場。相棒が会いに来ると、掛け合いのあと 4 人は仲間になって床を離れ、相棒の跳んだ跡をたどってページを飛び回る
+ *   （scripts/crew.ts。台詞は data/companion.ts の crews）
  * JS なし・動きを減らす設定では、並んで立っているだけ。
  */
 import { crews } from "../data/companion";
@@ -17,8 +16,6 @@ const data = crews.recooplay;
 ---
 
 <div class="crew" aria-hidden="true" data-crew="recooplay" data-spot="crew" data-meet>
-  {/* 操作の線（コントローラーから相棒へ）。相棒の足場には数えない（data-fx） */}
-  <svg class="wires" data-crew-wires data-fx focusable="false"></svg>
   {members.map((m) => (
     <span class="member" data-member={m}>
       <span class="say" data-crew-say />
@@ -82,23 +79,6 @@ const data = crews.recooplay;
                   <path class="line" d="M27 52q8-11 16 0M57 52q8-11 16 0M40 63q10 11 20 0" />
                 </g>
               </g>
-              {/* 分担操作のときのコントローラー（担当の 1 つだけを出す） */}
-              <g class="ctrl" data-ctrl="move">
-                <circle class="ring" cx="50" cy="104" r="19" />
-                <circle class="knob" data-knob cx="50" cy="104" r="9" />
-              </g>
-              <g class="ctrl" data-ctrl="look">
-                <rect class="ring" x="27" y="84" width="46" height="40" rx="8" />
-                <circle class="knob" data-knob cx="58" cy="104" r="7" />
-              </g>
-              <g class="ctrl" data-ctrl="jump">
-                <circle class="ring" cx="50" cy="104" r="19" />
-                <circle class="knob" data-knob cx="50" cy="104" r="13" />
-              </g>
-              <g class="ctrl" data-ctrl="dash">
-                <circle class="knob" data-knob cx="38" cy="96" r="10" />
-                <circle class="ring" cx="63" cy="114" r="9" />
-              </g>
             </g>
           </g>
         </g>
@@ -117,24 +97,49 @@ const data = crews.recooplay;
 </script>
 
 <style>
-  /* 4 人が立つ床。下の線は相棒の足場になる。JS があれば床は横いっぱいで、右の区画に相棒が来る */
+  /* 4 人が立つ床。下の線は相棒の足場になる（床の右の端に相棒が来て立つ） */
   .crew {
-    position: relative;
     display: flex;
     width: max-content;
     max-width: 100%;
     align-items: flex-end;
     gap: var(--space-3);
     margin-top: var(--space-4);
-    padding: var(--space-7) var(--space-8) 0 var(--space-2);
+    padding: var(--space-6) var(--space-8) 0 var(--space-2);
     border-bottom: var(--line) solid var(--color-fg);
+    transition: border-color var(--dur-scene) var(--ease-out);
+  }
+
+  /* 4 人が仲間になって床を離れたら、床の線を消す（大きさは変えない。相棒の足場からも外す） */
+  .crew[data-joined] {
+    border-bottom-color: transparent;
   }
 
   .member {
     position: relative;
     display: block;
-    width: 2rem;
+    width: 1.6rem;
     flex: none;
+  }
+
+  /* 床を離れた 4 人の位置（足もとの中心）は JS が translate で決める */
+  :global([data-crew-layer]) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 14;
+  }
+
+  .member[data-away] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    will-change: translate;
+  }
+
+  .member[data-away] svg {
+    cursor: pointer;
+    pointer-events: visiblePainted;
   }
 
   .member svg {
@@ -144,56 +149,7 @@ const data = crews.recooplay;
     overflow: visible;
   }
 
-  /* 歩き回るときは、JS が床の上の位置（translate）を決める */
-  @media (prefers-reduced-motion: no-preference) {
-    :global(.js) .crew {
-      width: 100%;
-      height: calc(2rem * 1.43 + var(--space-7));
-      padding: 0;
-    }
-
-    :global(.js) .member {
-      position: absolute;
-      cursor: pointer;
-      bottom: 0;
-      left: var(--space-2);
-    }
-
-    /* 最初の位置（JS が読み取り、以後は translate で動かす）。右の 4 割ほどは相棒の区画 */
-    :global(.js) [data-member="p2"] {
-      left: 15%;
-    }
-
-    :global(.js) [data-member="p3"] {
-      left: 29%;
-    }
-
-    :global(.js) [data-member="p4"] {
-      left: 43%;
-    }
-  }
-
-  .wires {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    pointer-events: none;
-  }
-
-  .wires :global(path) {
-    fill: none;
-    stroke-width: 2.5;
-    stroke-linecap: round;
-    stroke-dasharray: 5 6;
-  }
-
-  .pose {
-    transform-box: view-box;
-    transform-origin: 50px 149px;
-  }
-
+  .pose,
   .hop {
     transform-box: view-box;
     transform-origin: 50px 149px;
@@ -235,20 +191,17 @@ const data = crews.recooplay;
   }
 
   .eyes,
-  .mouth,
-  .knob {
+  .mouth {
     fill: var(--eye);
   }
 
-  .eyes,
-  .knob {
+  .eyes {
     transform-box: fill-box;
     transform-origin: center;
   }
 
   .line,
-  .happy path,
-  .ring {
+  .happy path {
     fill: none;
     stroke: var(--eye);
     stroke-width: 5;
@@ -256,8 +209,7 @@ const data = crews.recooplay;
     stroke-linejoin: round;
   }
 
-  .happy,
-  .ctrl {
+  .happy {
     display: none;
   }
 
@@ -269,14 +221,7 @@ const data = crews.recooplay;
     display: inline;
   }
 
-  .member[data-role="move"] [data-ctrl="move"],
-  .member[data-role="look"] [data-ctrl="look"],
-  .member[data-role="jump"] [data-ctrl="jump"],
-  .member[data-role="dash"] [data-ctrl="dash"] {
-    display: inline;
-  }
-
-  /* 吹き出し：相棒と同じ札（components/Companion.astro） */
+  /* 吹き出し：相棒と同じ札（components/Companion.astro）。端に話し手の色 */
   .say {
     position: absolute;
     left: 50%;
@@ -302,7 +247,6 @@ const data = crews.recooplay;
       scale var(--dur-hover) var(--ease-out);
   }
 
-  /* 話し手の色の縁取り（だれの台詞か分かるように） */
   .say::before {
     content: "";
     position: absolute;
@@ -331,7 +275,7 @@ const data = crews.recooplay;
     scale: 1;
   }
 
-  /* ふだんはゆっくり上下に揺れる（4 人で始まりをずらす）。動きを減らす設定では止める */
+  /* 立っているあいだは、ゆっくり上下に揺れる（4 人で始まりをずらす）。動きを減らす設定では止める */
   @media (prefers-reduced-motion: no-preference) {
     :global(.js) .pose {
       animation: crew-bob calc(var(--dur-scene) * 2.4) var(--ease-in-out) infinite alternate;
@@ -347,6 +291,10 @@ const data = crews.recooplay;
 
     :global(.js) [data-member="p4"] .pose {
       animation-delay: calc(var(--dur-scene) * -2.1);
+    }
+
+    .member[data-air] .pose {
+      animation: none;
     }
   }
 

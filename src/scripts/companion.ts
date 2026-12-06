@@ -18,6 +18,8 @@
  * 動きを減らす設定では動かさない（相棒は出さず、見出しの静止版が見える）。
  */
 
+import { buddyBus } from "./buddy-bus";
+
 const STORE = "kume-buddy";
 /** 経路探索の可視化を表示している（閲覧者ごと） */
 const VIZ_STORE = "kume-buddy-viz";
@@ -74,7 +76,7 @@ const pickOne = <T>(list: T[] | undefined) =>
  * ========================================================================= */
 
 const SKIP =
-  ".site-header, .skip-link, [data-companion], [data-buddy], .buddy-viz, .buddy-viz-hud, .buddy-dust, .buddy-bar, .buddy-spring, .buddy-loot, [data-ink], [data-fx], .wave, [hidden], dialog:not([open])";
+  ".site-header, .skip-link, [data-companion], [data-buddy], .buddy-viz, .buddy-viz-hud, .buddy-dust, .buddy-bar, .buddy-spring, .buddy-loot, [data-ink], [data-fx], [data-crew-layer], [data-crew][data-joined], .wave, [hidden], dialog:not([open])";
 const REPLACED = new Set(["IMG", "VIDEO", "CANVAS", "IFRAME"]);
 const SHAPES = "path, rect, circle, ellipse, polygon, polyline, line";
 
@@ -557,6 +559,21 @@ export function initCompanion() {
     x = clamp(x, W / 2, docW - W / 2);
     el.style.translate = `${(x - W / 2).toFixed(1)}px ${(y - W).toFixed(1)}px`;
     if (sayWidth) placeSay();
+    publish();
+  };
+  /* 仲間（scripts/crew.ts）に足もとの跡を流す */
+  const bus = buddyBus();
+  const publish = () => {
+    const t = performance.now();
+    const air = mode === "air" || mode === "held";
+    bus.shown = mode !== "hidden";
+    bus.width = W;
+    const last = bus.trail[bus.trail.length - 1];
+    if (last && Math.abs(last.x - x) < 0.3 && Math.abs(last.y - y) < 0.3 && last.air === air)
+      return;
+    bus.trail.push({ t, x, y, air });
+    while (bus.trail.length > 2 && t - bus.trail[0]!.t > 4000) bus.trail.shift();
+    bus.listeners.forEach((f) => f());
   };
   const setFace = (f: 1 | -1) => {
     if (f === face) return;
@@ -1472,6 +1489,11 @@ export function initCompanion() {
     if (Math.abs(velocity()) > 200) return null;
     for (const m of meets) {
       if (m.done) continue;
+      // キャラクターが床を離れた（仲間になった）床には行かない
+      if (hiddenEl(m.el)) {
+        m.done = true;
+        continue;
+      }
       const r = m.el.getBoundingClientRect();
       const ty = r.bottom + scrollY;
       if (ty - D.head < v.top + 4 || ty > v.bottom - 8) continue;
@@ -1481,63 +1503,9 @@ export function initCompanion() {
   };
   /**
    * 会いに来た所：スクロールするまでは、画面の端の近くでもそこで掛け合いを続ける。
-   * lo〜hi は、キャラクターに操作されて動いてよい床の区画（会ったときは立っている所だけ）
+   * キャラクターが床を離れた（床が足場から外れた）ら、そこで終わる
    */
-  let meeting: { lo: number; hi: number; y: number; scroll: number } | null = null;
-
-  /*
-   * キャラクターに操作される（scripts/crew.ts の分担操作）。会いに来て立っているときだけ。
-   * detail.lo〜hi（文書の x）は動いてよい床の区画。act は move（向いているほうへ歩く）・dash（区画の反対の端へ駆ける）・
-   * look（向きを変える）・jump（その場で跳ぶ）・sync（大きく跳ぶ）。動いたら detail.ok を true にする
-   */
-  document.addEventListener("kume:buddy-drive", (e) => {
-    const d = (e as CustomEvent<{ act: string; lo: number; hi: number; ok?: boolean }>).detail;
-    if (!meeting || running || grabbed || !comfortable()) return;
-    d.ok = true;
-    // 眠っていれば起こし、落ち着いているときの小さな動きの最中なら、やめさせて終わるのを待つ
-    lastActive = performance.now();
-    if (busy) interrupt = true;
-    void (async () => {
-      for (let i = 0; i < 50 && busy; i++) await wait(50);
-      if (meeting && !busy && !running && !grabbed) await driven(d.act, d.lo, d.hi);
-    })();
-  });
-  const driven = async (act: string, lo: number, hi: number) => {
-    busy = true;
-    interrupt = false;
-    lastActive = performance.now();
-    const min = Math.min(x, lo + D.body / 2);
-    const max = Math.max(x, hi - D.body / 2);
-    if (meeting)
-      meeting = { ...meeting, lo: Math.min(meeting.lo, min), hi: Math.max(meeting.hi, max) };
-    trace("driven", { act, x });
-    try {
-      if (act === "move") {
-        let to = x + face * W * 1.3;
-        if (to > max || to < min) to = x - face * W * 1.3;
-        await walkTo(clamp(to, min, max));
-      } else if (act === "dash") {
-        emote("!", 700);
-        await walkTo(x - min > max - x ? min : max, true);
-      } else if (act === "look") {
-        setFace(face === 1 ? -1 : 1);
-        look(LOOK, 0);
-        expr("wide", 700);
-        await wait(400);
-      } else if (act === "jump" || act === "sync") {
-        await leap(x, y, { rise: W * (act === "sync" ? 1.7 : 0.9), approach: false });
-        if (act === "sync") emote("♪", 1400);
-      }
-    } catch {
-      // 掴まれた
-    } finally {
-      if (!grabbed) mode = "stand";
-      look(0, 0);
-      busy = false;
-    }
-    // 動いているあいだにスクロールされていれば、追いかける
-    if (!grabbed && !comfortable()) wake();
-  };
+  let meeting: { x: number; y: number; scroll: number; el: HTMLElement } | null = null;
 
   /** 物を持ち替える：置いてある物を拾い、持っていた物をそこに置く */
   const swap = async (l: Loot) => {
@@ -1601,6 +1569,41 @@ export function initCompanion() {
     world = measure(y1, y2, bars, D.head, D.body + 6);
     return world;
   }
+
+  /*
+   * 仲間が立つ所：相棒の近くで、画面に見えている足場の空いた区間に、幅 cw ずつ並べる（近い順）。
+   * 相棒の立っている所は除く。動いている最中は測らない
+   */
+  bus.spots = (n, cw) => {
+    if (mode !== "stand" || running || grabbed) return null;
+    const v = view();
+    const h = v.bottom - v.top;
+    const w = measure(y - h * 0.6, y + h * 0.6, bars, cw * 1.5, cw + 4);
+    const step = cw + 6;
+    const cands: { x: number; y: number; d: number }[] = [];
+    for (const s of w.surfaces) {
+      if (s.floor || s.made || s.y - cw * 1.5 < v.top || s.y > v.bottom - 4) continue;
+      for (const [a, b] of s.free) {
+        const lo = Math.max(a, v.left) + cw / 2 + 2;
+        const hi = Math.min(b, v.right) - cw / 2 - 2;
+        // 相棒に近い端から並べる
+        const fromRight = Math.abs(hi - x) < Math.abs(lo - x);
+        for (let k = 0; lo + k * step <= hi; k++) {
+          const px = fromRight ? hi - k * step : lo + k * step;
+          if (Math.abs(s.y - y) < 3 && Math.abs(px - x) < D.body / 2 + cw / 2 + 4) continue;
+          cands.push({ x: px, y: s.y, d: Math.abs(px - x) + Math.abs(s.y - y) * 1.6 });
+        }
+      }
+    }
+    cands.sort((p, q) => p.d - q.d);
+    const out: { x: number; y: number }[] = [];
+    for (const c of cands) {
+      if (out.length >= n) break;
+      if (out.some((o) => Math.abs(o.y - c.y) < 3 && Math.abs(o.x - c.x) < step - 1)) continue;
+      out.push({ x: c.x, y: c.y });
+    }
+    return out;
+  };
 
   /** 足もとの足場。重なる足場が 1〜2px ずれて並ぶときは、いちばん近い高さ（同じなら広いほう）を選ぶ */
   const supportOf = (w: World, px = x, py = y) => {
@@ -1785,8 +1788,8 @@ export function initCompanion() {
     if (meeting) {
       if (
         Math.abs(scrollY - meeting.scroll) < innerHeight * 0.12 &&
-        x >= meeting.lo - 2 &&
-        x <= meeting.hi + 2 &&
+        Math.abs(x - meeting.x) < 2 &&
+        !hiddenEl(meeting.el) &&
         Math.abs(y - meeting.y) < 2
       )
         return true;
@@ -1952,7 +1955,7 @@ export function initCompanion() {
     else if (meet && mAt) {
       if (Math.abs(mAt.x - x) < 2 && Math.abs(mAt.y - y) < 2) {
         meet.done = true;
-        meeting = { lo: x, hi: x, y, scroll: scrollY };
+        meeting = { x, y, scroll: scrollY, el: meet.el };
         const r = meet.el.getBoundingClientRect();
         setFace(r.left + r.width / 2 + scrollX < x ? -1 : 1);
         trace("meet", { x, y });

@@ -199,9 +199,14 @@ test.describe("相棒", () => {
     await page.goto("/works/recooplay");
     const crew = page.locator("[data-crew]");
     await expect(crew).toHaveAttribute("aria-hidden", "true");
-    await expect(crew.locator("[data-member]")).toHaveCount(4);
+    await expect(page.locator("[data-member]")).toHaveCount(4);
+    // 押すと、そのキャラクターが一言
+    await page.locator('[data-member="p4"]').click();
+    await expect(page.locator('[data-member="p4"] [data-crew-say]')).toHaveText(
+      /次はおれの番！|全速力！/,
+    );
     await crew.scrollIntoViewIfNeeded();
-    // 相棒が床の右端まで来て、最初の掛け合い（相棒の問いかけ → キャラクターの返事）が始まる
+    // 相棒が床の右端まで来て、会ったときの掛け合い（相棒の問いかけ → キャラクターの返事）が始まる
     const companion = page.locator("[data-companion]");
     await expect(companion.locator("[data-say]")).toHaveText("この子たち、だれ？", {
       timeout: 15000,
@@ -209,49 +214,31 @@ test.describe("相棒", () => {
     const floor = await crew.boundingBox();
     const at = await feet(page);
     expect(Math.abs(at.y - (floor!.y + floor!.height))).toBeLessThan(6);
-    await expect(crew.locator("[data-crew-say].is-on")).toHaveCount(1, { timeout: 5000 });
-    // 押すと、そのキャラクターが一言言い、いつもの担当（P4 はダッシュ）のコントローラーで相棒を操作する
-    await crew.locator('[data-member="p4"]').click();
-    await expect(crew.locator('[data-member="p4"] [data-crew-say]')).toHaveText(
-      /次はおれの番！|全速力！/,
-    );
-    await expect(crew.locator('[data-member="p4"]')).toHaveAttribute("data-role", "dash");
-    await expect(crew.locator("[data-crew-wires] path")).not.toHaveCount(0);
+    await expect(page.locator("[data-crew-say].is-on")).toHaveCount(1, { timeout: 5000 });
   });
 
-  test("Re:Cooplay の4人は床を歩き回り、分担操作で相棒を動かす", async ({ page }) => {
-    // 掛け合いの順番を、分担操作の最初の場面から始める
-    await page.addInitScript(() => sessionStorage.setItem("kume-crew-recooplay", "1"));
+  test("Re:Cooplay の4人は仲間になり、相棒についてページを飛び回る", async ({ page }) => {
     await page.goto("/works/recooplay");
-    const crew = page.locator("[data-crew]");
-    await crew.scrollIntoViewIfNeeded();
-    const companion = page.locator("[data-companion]");
-    await expect(companion.locator("[data-say]")).toHaveText("えっ、ぼくを動かすの？", {
-      timeout: 20000,
+    await page.locator("[data-crew]").scrollIntoViewIfNeeded();
+    // 掛け合いのあと、4人は床を離れる
+    await expect(page.locator("[data-crew-layer] [data-member]")).toHaveCount(4, {
+      timeout: 25000,
     });
-    // 4人の画面に担当のコントローラーが出る
-    for (const [m, role] of <const>[
-      ["p1", "move"],
-      ["p2", "look"],
-      ["p3", "jump"],
-      ["p4", "dash"],
-    ])
-      await expect(crew.locator(`[data-member="${m}"]`)).toHaveAttribute("data-role", role);
-    // P1 が移動を押すと、相棒が床の上を歩く
-    const before = await feet(page);
-    await expect(crew.locator('[data-member="p1"] [data-crew-say]')).toHaveText("まずは歩くよ", {
-      timeout: 8000,
-    });
+    await expect(page.locator("[data-crew]")).toHaveAttribute("data-joined", "");
+    // 読み進めると、相棒について来て近くに並ぶ
+    await page.mouse.wheel(0, 700);
     await expect
-      .poll(async () => Math.abs((await feet(page)).x - before.x), { timeout: 4000 })
-      .toBeGreaterThan(20);
-    const floor = await crew.boundingBox();
-    expect(Math.abs((await feet(page)).y - (floor!.y + floor!.height))).toBeLessThan(6);
-    // 4人は相棒の区画（床の右）に入らない
-    const right = await crew
-      .locator("[data-member]")
-      .evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().right)));
-    expect(right).toBeLessThan((await feet(page)).x);
+      .poll(
+        async () => {
+          const b = await feet(page);
+          const ys = await page
+            .locator("[data-crew-layer] [data-member]")
+            .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom));
+          return Math.max(...ys.map((y) => Math.abs(y - b.y)));
+        },
+        { timeout: 10000 },
+      )
+      .toBeLessThan(160);
   });
 
   test("動きを減らす設定では出さず、見出しの静止版を見せる", async ({ browser }) => {
