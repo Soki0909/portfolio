@@ -15,6 +15,7 @@ import {
   refOf,
   sortLinks,
   type Item,
+  isPrize,
 } from "../lib/content";
 import EventList from "./EventList.astro";
 import ExternalLink from "./ExternalLink.astro";
@@ -56,7 +57,9 @@ const visual = media !== undefined;
 const gallery = media?.images.slice(1) ?? [];
 const form = formOf(item);
 /** 受賞のある作品・活動は、成果をトロフィーの印で並べる */
-const awarded = events.some((e) => e.data.lane === "award");
+const awarded = events.some(isPrize);
+/** 賞ではない成果（展示・発表など）の行は、トロフィーの代わりに縦線の印にする（#157） */
+const showcases = new Set(events.filter((e) => e.data.showcase).map((e) => e.data.award));
 /** 個人での制作で役割が形態と同じなら、重ねて出さない */
 const role = data.role === form ? undefined : data.role;
 /** 一覧のカードから移るときの共有要素の名前（scripts/transitions.inline.js と対応） */
@@ -103,7 +106,12 @@ const slug = refOf(item).replace("/", "-");
           <ul class:list={["results-list", { "is-award": awarded }]}>
             {achievements.map((a, i) => (
               <li>
-                {awarded && <Trophy class="mini" seed={i + 4} />}
+                {awarded &&
+                  (showcases.has(a) ? (
+                    <span class="mark" aria-hidden="true" />
+                  ) : (
+                    <Trophy class="mini" seed={i + 4} />
+                  ))}
                 <span>{a}</span>
               </li>
             ))}
@@ -397,6 +405,14 @@ const slug = refOf(item).replace("/", "-");
     gap: var(--space-3);
     padding-left: 0;
     border-left: 0;
+  }
+
+  .results-list .mark {
+    justify-self: center;
+    width: var(--line-bold);
+    height: 1.4em;
+    margin-top: 0.1em;
+    background: var(--color-fg);
   }
 
   .results-list :global(.mini) {

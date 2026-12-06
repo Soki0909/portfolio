@@ -127,6 +127,11 @@ export async function getItems(refs: readonly string[]): Promise<Item[]> {
 }
 
 /** 作品・活動に関係する出来事（新しい順） */
+/** 賞を受けた出来事か（受賞・発表のうち、展示・発表・決勝進出などを除く。トロフィーを付ける。#157） */
+export function isPrize(e: EventEntry): boolean {
+  return e.data.lane === "award" && !e.data.showcase;
+}
+
 export async function getEventsFor(item: Item): Promise<EventEntry[]> {
   const ref = refOf(item);
   return (await getEvents()).filter((e) => e.data.ref === ref);
@@ -156,6 +161,7 @@ async function toEventInput(e: EventEntry): Promise<EventInput> {
     end: e.data.end,
     dateLabel: e.data.dateLabel,
     planned: e.data.planned,
+    showcase: e.data.showcase,
     ref: e.data.ref,
     href,
     targetTitle: item ? item.data.title : (PAGE_TITLES[href.split("#")[0] ?? ""] ?? "About"),

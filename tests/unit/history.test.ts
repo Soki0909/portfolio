@@ -97,3 +97,12 @@ test("出来事の一覧は年ごとに新しい順で、分類は 3 つにま�
     ["dev", "output", "org", "other", "career", "award"].map((l) => groupOfLane(l as never)),
   ).toEqual(["work", "work", "act", "act", "act", "award"]);
 });
+
+test("賞ではない受賞・発表（展示・発表など）は、分類は受賞・発表のままトロフィーを付けない", () => {
+  const show = buildHistory(periods, [{ ...events[0]!, id: "s1", title: "展示", showcase: true }], {
+    today: "2026-12-03",
+  });
+  const y = show.blocks.find((b) => b.year === 2026)!;
+  expect(y.events.map((e) => [e.group, e.award])).toEqual([["award", false]]);
+  expect(y.bars.find((b) => b.ref === "works/a")!.marks[0]!.award).toBe(false);
+});

@@ -75,6 +75,7 @@
   title: 技育博2025 Vol.6 で4DX@HOME（Android版）を展示
   award: 技育博2025 Vol.6 展示（Android版）
   ref: works/4dx-home
+  showcase: true
 
 - id: smpro
   start: "2026-02-06"
@@ -90,6 +91,7 @@
   title: インタラクション2026 インタラクティブ発表（共著）
   award: インタラクション2026 インタラクティブ発表（共著・第3著者）
   ref: works/4dx-home
+  showcase: true
 
 - id: teaching
   start: "2026-05-18"
@@ -183,6 +185,7 @@
   title: 技育展2026 決勝進出
   award: 技育展2026 オンライン予選通過・決勝進出
   ref: works/screact
+  showcase: true
 
 - id: jp26-award
   start: "2026-11-15"

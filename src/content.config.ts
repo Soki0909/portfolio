@@ -107,6 +107,8 @@ const events = defineCollection({
     /** 同じく賞の名前（title の後半と同じ文言） */
     prize: z.string().optional(),
     planned: z.boolean().default(false),
+    /** 受賞・発表のうち、賞ではないもの（展示・発表・決勝進出など）。トロフィーを付けない（#157） */
+    showcase: z.boolean().default(false),
   }),
 });
 
