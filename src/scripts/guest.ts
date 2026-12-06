@@ -524,9 +524,13 @@ export function initGuest() {
     return best;
   };
   let guiding = false;
+  /** 最後に投げられた時刻 */
+  let thrownAt = -Infinity;
   /** 読んでいる場所の近くへ移り、初めて来た場所なら一言で案内する（スクロールが止まっているときだけ） */
   const guide = async () => {
     if (!joined || guiding || talking || mode !== "rest") return;
+    // 投げられたあとは、しばらくその場で落ち着いてから案内に戻る
+    if (performance.now() - thrownAt < 10000) return;
     if (performance.now() - lastScroll < 500) return;
     const p = reading();
     // 案内する場所のない所では、今いる所の近くを選ぶ
@@ -773,8 +777,9 @@ export function initGuest() {
     }
     if (mode !== "rest") return;
     if (ok && talk) void speak(pick(lines.drop) ?? "");
-    // 投げられた所の近くで落ち着く（案内の場所へは、次に読み進めたときに寄る）
+    // 投げられた所の近くで落ち着く（案内の場所へは、少し間をおいてから寄る）
     focusY = null;
+    thrownAt = performance.now();
     // 落ち着いたら、近くの立ち止まる点へ（着地できなかった・YouRay は宙にいるので、早めに）
     window.setTimeout(() => check(false, true), ok && !ghost ? 900 : 400);
   };

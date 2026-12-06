@@ -338,13 +338,18 @@ test.describe("相棒", () => {
             document.documentElement.scrollWidth <= document.documentElement.clientWidth;
           return ok ? `${Math.round(fx)},${Math.round(fy)}` : "";
         });
-      await expect.poll(where, { timeout: 10000 }).not.toBe("");
-      // 着地・漂ったあと、点へ移り終えて止まっている（少し待っても同じ所）
-      await page.waitForTimeout(1500);
-      const at = await where();
-      await page.waitForTimeout(1200);
-      expect(at).not.toBe("");
-      expect(await where()).toBe(at);
+      // 着地・漂ったあと、点へ移り終えて止まる（勢いなく放すと、その場で一度止まってから点へ移ることがある）。
+      // 止まった所で、少し待っても同じ所にいる
+      await expect
+        .poll(
+          async () => {
+            const at = await where();
+            await page.waitForTimeout(1200);
+            return at !== "" && (await where()) === at;
+          },
+          { timeout: 15000 },
+        )
+        .toBe(true);
     });
   }
 
