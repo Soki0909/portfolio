@@ -11,7 +11,8 @@ test("年ごとの章に、作品・活動の棒と出来事（全 30 件）を�
   await expect(y2026.getByRole("heading", { level: 3, name: "作品" })).toBeVisible();
   await expect(y2026.getByRole("heading", { level: 3, name: "活動" })).toBeVisible();
   const screact = y2026.locator('.bar-row[data-ref="works/screact"]');
-  await expect(screact.locator(".mark.is-award")).toHaveCount(5);
+  // 受賞は 4 件（技育展2026 の決勝進出は賞ではないので、トロフィーを付けない。#157）
+  await expect(screact.locator(".mark.is-award")).toHaveCount(4);
   // 説明の凡例や件数は置かない
   await expect(page.getByText(/全 \d+ 件/)).toHaveCount(0);
 });
@@ -49,7 +50,8 @@ test("「絞り込む」のポップアップで分類と期間を選び、URL �
   await expect(page.locator("#y2026 .lane:visible")).toHaveCount(0);
   const n = await events(page).count();
   expect(n).toBeGreaterThan(5);
-  for (const ev of await events(page).all()) await expect(ev).toHaveClass(/is-award/);
+  for (const ev of await events(page).all())
+    await expect(ev).toHaveAttribute("data-group", "award");
 
   await page.reload();
   await expect(events(page)).toHaveCount(n);
