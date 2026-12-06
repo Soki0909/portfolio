@@ -7,14 +7,16 @@
  *
  * screenshots/full/   ページ全体（幅ごと）
  * screenshots/sheets/ ページ全体を画面の高さで区切って並べた一覧。縮小しても読めるよう、1 枚を確認の単位にする
+ * --out で出力先を変えられる。再生成で消すのは、このツールが前回書いたファイルだけ（scripts/screenshot-output.mjs）。
  *
  * ブラウザは毎回新しいコンテキスト（Cookie なし）で開く。
  */
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 import { samplePages } from "./pages.mjs";
+import { openOutput } from "./screenshot-output.mjs";
 
 const { values } = parseArgs({
   options: {
@@ -35,6 +37,7 @@ const VIEW_H = 900;
 const SHEET_W = 2000;
 const ROWS_PER_SHEET = 2;
 const out = resolve(values.out);
+const DEFAULT_OUT = resolve("screenshots");
 
 try {
   await fetch(values.base);
@@ -45,12 +48,35 @@ try {
   process.exit(1);
 }
 
-rmSync(out, { recursive: true, force: true });
-mkdirSync(join(out, "full"), { recursive: true });
-mkdirSync(join(out, "sheets"), { recursive: true });
-
 const slug = (p) =>
   (p.replace(/[/?&=]+/g, "_").replace(/^_|_$/g, "") || "index").replace(/_open$/, "-open");
+
+// 出力先のフォルダーごとは消さない。前回このツールが書いたファイルだけを消し、利用者のファイルは残す
+const output = openOutput(out, { legacy: out === DEFAULT_OUT });
+const conflicts = output.conflicts(
+  widths.flatMap((width) =>
+    pages.flatMap((entry) => [
+      { dir: "full", base: `${slug(entry)}@${width}` },
+      { dir: "sheets", base: `${slug(entry)}@${width}`, split: true },
+    ]),
+  ),
+);
+if (conflicts.length > 0) {
+  console.error(
+    [
+      `${out} に、このツールが書いていない同じ名前のファイルがあります。上書きしないよう中止しました。`,
+      ...conflicts.map((f) => `  - ${f}`),
+      "移動するか、--out で別の出力先を指定してください。",
+    ].join("\n"),
+  );
+  process.exit(1);
+}
+if (output.adopted > 0)
+  console.log(
+    `記録のない前回の出力 ${output.adopted} 枚を、このツールが書いたものとして扱います。`,
+  );
+const removed = output.clean();
+if (removed > 0) console.log(`前回の出力 ${removed} 枚を消しました。`);
 
 const browser = await chromium.launch();
 const sheetCtx = await browser.newContext({ viewport: { width: SHEET_W, height: 800 } });
@@ -95,6 +121,7 @@ for (const width of widths) {
     );
     const file = join(out, "full", `${slug(entry)}@${width}.png`);
     await page.screenshot({ path: file, fullPage: true });
+    output.record(`full/${slug(entry)}@${width}.png`);
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     await ctx.close();
 
@@ -118,8 +145,10 @@ for (const width of widths) {
         figure{margin:0} figcaption{color:#fff} figure div{outline:1px solid #000;background:url(${src}) no-repeat}
       </style><h1>${entry} @ ${width}px（${height}px）${sheets > 1 ? ` ${n + 1}/${sheets}` : ""}</h1><div class="grid">${cells}</div>`);
       const suffix = sheets > 1 ? `-${n + 1}` : "";
-      const sheet = join(out, "sheets", `${slug(entry)}@${width}${suffix}.png`);
+      const name = `${slug(entry)}@${width}${suffix}.png`;
+      const sheet = join(out, "sheets", name);
       await sheetPage.screenshot({ path: sheet, fullPage: true });
+      output.record(`sheets/${name}`);
       written.push(sheet);
     }
   }
