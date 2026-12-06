@@ -69,8 +69,15 @@ test.describe("相棒", () => {
     await expect(page.locator("[data-companion]")).toHaveClass(/is-on/);
     await page.evaluate(() => scrollTo(0, 1800));
     const vh = page.viewportSize()!.height;
-    await expect.poll(async () => (await feet(page)).y, { timeout: 8000 }).toBeGreaterThan(120);
-    expect((await feet(page)).y).toBeLessThan(vh);
+    await expect
+      .poll(
+        async () => {
+          const { y } = await feet(page);
+          return y > 120 && y < vh;
+        },
+        { timeout: 8000, message: "相棒の足元が画面の中に戻る" },
+      )
+      .toBe(true);
   });
 
   test("押すと反応し、リンクの中にいても移動しない", async ({ page }) => {
