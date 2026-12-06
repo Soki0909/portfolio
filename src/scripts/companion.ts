@@ -2734,8 +2734,10 @@ export function initCompanion() {
           pickIn(w, { ...v, y1: v.top + D.head, y2: v.bottom - 8, x1: v.left, x2: v.right });
         trace("arrive", { x, y, t });
         try {
-          // 目指す点が下か、少し上なら跳んで向かう（落ちると画面の下まで行き、戻るのに時間がかかる。#154）
-          if (t && t.y > y - W * 1.5) await leap(t.x, t.y);
+          // 目指す点へ跳んで向かう。高いときは跳び板で上がる（落ちると画面の下まで行き、
+          // 戻るのに時間がかかる。#154・#168）。目指す点がないときだけ落ちる
+          if (t && t.y < y - W * 1.5) await spring(t.x, t.y);
+          else if (t) await leap(t.x, t.y);
           else await fall();
         } catch {}
       }
