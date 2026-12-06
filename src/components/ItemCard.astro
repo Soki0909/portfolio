@@ -36,7 +36,7 @@ const ref = refOf(item);
 const hasMedia = mediaOf(ref) !== undefined;
 ---
 
-<article class:list={["card", variant]} data-card data-ref={ref} data-reveal>
+<article class:list={["card", variant, { "has-note": note }]} data-card data-ref={ref} data-reveal>
   {variant === "feature" && (hasMedia || site.showImagePlaceholders) && <ItemCover item={item} />}
   <div class="body">
     <h3 class="title">
@@ -259,6 +259,16 @@ const hasMedia = mediaOf(ref) !== undefined;
 
     .row .achievement {
       align-self: start;
+    }
+
+    /* 関連のカード：種類の札は題名と説明の下に続けて置き、説明の幅を広げる（#156） */
+    .row.has-note .body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .row.has-note .body > :global(.meta) {
+      grid-column: 1;
+      grid-row: auto;
     }
   }
 </style>
