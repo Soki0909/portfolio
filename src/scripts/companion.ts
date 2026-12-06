@@ -465,6 +465,25 @@ export function initCompanion() {
       ...JSON.parse(document.getElementById("companion-lines")?.textContent ?? "{}"),
     };
   } catch {}
+  /*
+   * 作品のキャラクター（scripts/guest.ts）がいるページでは、説明はキャラクターに任せ、相棒は補助に回る
+   * （data/companion.ts の guests の buddy）。場所ごとの一言は言わず、押されたらキャラクターに任せ、
+   * キャラクターが話しているあいだは黙り、案内のあとにときどき相づちを打つ
+   */
+  let helper: { arrive: string[]; about: string[]; listen: string[]; idle: string[] } | null = null;
+  try {
+    helper =
+      JSON.parse(document.getElementById("guest-lines")?.textContent ?? "null")?.buddy ?? null;
+  } catch {}
+  if (helper) {
+    lines.arrive = helper.arrive;
+    lines.about = helper.about;
+    lines.spots = Object.fromEntries(
+      Object.entries(lines.spots ?? {}).map(([k, { say: _, ...s }]) => [k, s]),
+    );
+    lines.events = { ...lines.events, idle: helper.idle };
+  }
+  const guestSaying = () => !!document.querySelector("[data-guest-say].is-on");
   const pageItem = lines.item;
 
   // 大きさから決まる値（px）。持ち物で体の外形が変わる
@@ -755,6 +774,8 @@ export function initCompanion() {
    */
   const say = (text: string | undefined, urgent = false, spot = false) => {
     if (!text || !sayEl) return false;
+    // キャラクターが話しているあいだは、さえぎらない
+    if (helper && guestSaying()) return false;
     const now = performance.now();
     if (!urgent && now - lastSay < 4200) return false;
     if (now < keepUntil) return false;
@@ -800,6 +821,19 @@ export function initCompanion() {
     spotSaying = false;
   };
   const sayEvent = (kind: string, urgent = false) => say(pickOne(lines.events[kind]), urgent);
+  // キャラクターの案内を聞いたら、話し終えるのを待って、ときどき相づちを打つ（そちらを向いて）
+  document.addEventListener("kume:guest-guided", (e) => {
+    const at = (e as CustomEvent<{ at: number }>).detail.at;
+    if (!helper || Math.random() > 0.5) return;
+    let n = 0;
+    const wait = window.setInterval(() => {
+      if (guestSaying() && ++n < 40) return;
+      clearInterval(wait);
+      if (mode !== "stand") return;
+      if (Math.abs(at - x) > W * 0.3) setFace(at < x ? -1 : 1);
+      window.setTimeout(() => say(pickOne(helper!.listen), true), 300);
+    }, 200);
+  });
   // キャラクターが話し始めたら、吹き出しが重ならないよう引っ込める（前のページから引き継いだ一言は除く）
   document.addEventListener("kume:buddy-hush", () => {
     if (performance.now() >= keepUntil) hush();
@@ -843,7 +877,7 @@ export function initCompanion() {
   const configOf = (e: HTMLElement | null) => (e ? lines.spots?.[e.dataset.spot ?? ""] : undefined);
   /** 押されたときの、今いる場所の説明 */
   const aboutHere = () => {
-    if (!spotEl) return lines.about;
+    if (!spotEl || helper) return lines.about;
     const c = configOf(spotEl);
     if (c?.about) return c.about;
     const label = headingOf(spotEl).textContent?.replace(/\s+/g, " ").trim() ?? "";

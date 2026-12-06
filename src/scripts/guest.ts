@@ -542,7 +542,11 @@ export function initGuest() {
       talking = true;
       await speak(p.text);
       // 押されて別の一言に変わったら、また来たときに言い直す
-      if (say.textContent === p.text) told.add(p.key);
+      if (say.textContent === p.text) {
+        told.add(p.key);
+        // 相棒は案内を聞いて、ときどき相づちを打つ（scripts/companion.ts）
+        document.dispatchEvent(new CustomEvent("kume:guest-guided", { detail: { at: x } }));
+      }
     } finally {
       guiding = false;
       talking = false;
@@ -559,10 +563,10 @@ export function initGuest() {
     if (first) {
       talking = true;
       try {
-        await sleep(700);
-        // 相棒がページに来た一言を言っているあいだは、言い終えるのを待つ（吹き出しが重ならない）
+        // 相棒が「このページは案内役に任せる」と紹介するのを待ち（2.5 秒まで）、言い終えてから名乗る
         const buddySaying = () =>
           !!document.querySelector("[data-companion] [data-say].is-on") && !document.hidden;
+        for (let t = 0; t < 12 && !buddySaying(); t++) await sleep(200);
         for (let t = 0; t < 30 && buddySaying(); t++) await sleep(200);
         await sleep(300);
         for (const text of lines.hello) {
