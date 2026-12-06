@@ -9,7 +9,7 @@
  * variant="feature" はカバー付きの大きなカード、"row" は一覧用の行。
  */
 import Phrase from "./Phrase.astro";
-import { formOf, getEventsFor, hrefOf, refOf, type Item } from "../lib/content";
+import { formOf, getEventsFor, hrefOf, refOf, type Item, isPrize } from "../lib/content";
 import Trophy from "./Trophy.astro";
 import ItemCover from "./ItemCover.astro";
 import { mediaOf } from "../lib/media";
@@ -31,8 +31,7 @@ const { item, variant = "row", showHighlight = true, highlight, note } = Astro.p
 const form = formOf(item);
 const achievement = showHighlight ? (highlight ?? item.data.highlight) : undefined;
 /** 受賞のある作品・活動は、成果の行をトロフィーの印で始める（それ以外は縦線） */
-const awarded =
-  Boolean(achievement) && (await getEventsFor(item)).some((e) => e.data.lane === "award");
+const awarded = Boolean(achievement) && (await getEventsFor(item)).some(isPrize);
 const ref = refOf(item);
 const hasMedia = mediaOf(ref) !== undefined;
 ---

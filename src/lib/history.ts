@@ -27,6 +27,8 @@ export interface EventInput {
   end?: string | undefined;
   dateLabel?: string | undefined;
   planned: boolean;
+  /** 賞ではない受賞・発表（展示・発表・決勝進出など） */
+  showcase?: boolean | undefined;
   /** 関連する作品・活動の ref（"works/screact"） */
   ref?: string | undefined;
   href: string;
@@ -160,7 +162,7 @@ export function buildHistory(
               at: clamp(
                 (toMonthPosition(ev.start, "start") + toMonthPosition(ev.start, "end")) / 2,
               ),
-              award: ev.lane === "award",
+              award: ev.lane === "award" && !ev.showcase,
             })),
         };
       })
@@ -181,7 +183,7 @@ export function buildHistory(
         ref: ev.ref,
         targetTitle: ev.targetTitle,
         group: groupOfLane(ev.lane),
-        award: ev.lane === "award",
+        award: ev.lane === "award" && !ev.showcase,
         planned: ev.planned,
         dateText: ev.dateLabel ?? formatRange(ev.start, ev.end),
       }));
