@@ -1,12 +1,12 @@
 ---
 /**
- * 作品のキャラクター（装飾。aria-hidden）で、その作品の案内役。作品の詳細ページの画像の下の床に立ち、床が見えたら
- * 自己紹介と作品の紹介をしてから、相棒とは別に自分の立ち止まる点を選び、読み進める場所の近くで案内する
+ * 作品のキャラクター（装飾。aria-hidden）で、その作品の案内役。相棒と同じく、ページに入った時点から画面の中にいて、
+ * 初めて会ったときは自己紹介と作品の紹介をし、相棒とは別に自分の立ち止まる点を選んで、読み進める場所の近くで案内する
  * （scripts/guest.ts。台詞は data/companion.ts の guests）。
  * - recooplay：作品の P1（青いスマホ）。形・顔・色は jphacks/kz_2613 の scripts/readme/build_art.py のまま
  * - screact：作品の YouRay（一つ目のゴースト）。形・色は Screact の README の図（scripts/readme/art.py）のまま
  * 色はキャラクターだけに使う（tokens.css の --recooplay-* / --youray-*）。
- * JS なし・動きを減らす設定では、床に立っているだけ。
+ * JS なし・動きを減らす設定では、画像の下の床に立っているだけ（動くときは床を出さない）。
  */
 import { guests } from "../data/companion";
 
@@ -20,7 +20,7 @@ const GHOST =
   "M60 4C86 4 99 21 103 43C106 58 109 66 115 72C121 78 118 85 109 85C96 86 88 82 78 84C70 86 66 89 60 89C54 89 50 86 42 84C32 82 24 86 11 85C2 85-1 78 5 72C11 66 14 58 17 43C21 21 34 4 60 4Z";
 ---
 
-<div class="floor" aria-hidden="true" data-guest={kind} data-spot="guest">
+<div class="floor" aria-hidden="true" data-guest={kind}>
   <span class="guest" data-guest-body data-kind={kind}>
     <span class="say" data-guest-say></span>
     {kind === "recooplay" && (
@@ -83,7 +83,7 @@ const GHOST =
 </script>
 
 <style>
-  /* キャラクターが立つ床。下の線は相棒の足場になる（右の端に相棒が来て立つ） */
+  /* JS なし・動きを減らす設定で、キャラクターが立つ床 */
   .floor {
     display: flex;
     width: max-content;
@@ -92,12 +92,13 @@ const GHOST =
     margin-top: var(--space-4);
     padding: var(--space-6) var(--space-9) 0 var(--space-3);
     border-bottom: var(--line) solid var(--color-fg);
-    transition: border-color var(--dur-scene) var(--ease-out);
   }
 
-  /* キャラクターが床を離れたら、線を消す（大きさは変えない。相棒の足場からも外れる） */
-  .floor[data-joined] {
-    border-bottom-color: transparent;
+  /* 動くときは床を出さない（キャラクターは scripts/guest.ts がページの上の層に出す） */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .floor {
+      display: none;
+    }
   }
 
   .guest {
@@ -127,7 +128,7 @@ const GHOST =
     touch-action: none;
   }
 
-  /* 床を離れたら、ページの上の層で JS が位置（足もと）を決める */
+  /* ページの上の層で、JS が位置（足もと）を決める */
   :global([data-guest-layer]) {
     position: absolute;
     left: 0;

@@ -211,20 +211,19 @@ test.describe("相棒", () => {
       /ふわっ|さわっても、すり抜けるよ|……見てるよ/,
     ],
   ]) {
-    test(`${name} では作品のキャラクターが床で作品を紹介し、読み進める場所を案内する`, async ({
+    test(`${name} では作品のキャラクターがページに入った時点からいて、作品を紹介し、読み進める場所を案内する`, async ({
       page,
     }) => {
       await page.goto(path);
-      const floor = page.locator("[data-guest]");
-      await expect(floor).toHaveAttribute("aria-hidden", "true");
-      await expect(page.locator("[data-guest-body]")).toHaveCount(1);
-      // 床が見えると、自分から自己紹介と作品の紹介をして、床を離れる（相棒は会いに来ない）
-      await floor.scrollIntoViewIfNeeded();
+      await expect(page.locator("[data-guest]")).toHaveAttribute("aria-hidden", "true");
+      // 床で出会う段階はなく、すぐに画面の中にいる（床は出さない）
+      const body = page.locator("[data-guest-layer] [data-guest-body]");
+      await expect(body).toHaveCount(1, { timeout: 5000 });
+      await expect(body).toBeInViewport();
+      await expect(page.locator("[data-guest]")).toBeHidden();
+      // 初めて会ったときは、自己紹介と作品の紹介をする
       const say = page.locator("[data-guest-say]");
-      await expect(say).toHaveText(hello, { timeout: 10000 });
-      await expect(page.locator("[data-guest-layer] [data-guest-body]")).toHaveCount(1, {
-        timeout: 20000,
-      });
+      await expect(say).toHaveText(hello, { timeout: 5000 });
       // 「作品について」を読み始めると、その近くで案内する
       await page.evaluate(() => {
         const r = document.getElementById("作品について")!.getBoundingClientRect();
@@ -245,14 +244,12 @@ test.describe("相棒", () => {
   }
 
   for (const path of ["/works/recooplay", "/works/screact"]) {
-    test(`作品のキャラクターは床を離れ、相棒とは別の点に立ち止まって動き回る（${path}）`, async ({
+    test(`作品のキャラクターは相棒とは別の点に立ち止まって動き回る（${path}）`, async ({
       page,
     }) => {
       await page.goto(path);
-      await page.locator("[data-guest]").scrollIntoViewIfNeeded();
-      // 紹介のあと、床を離れる
       await expect(page.locator("[data-guest-layer] [data-guest-body]")).toHaveCount(1, {
-        timeout: 25000,
+        timeout: 5000,
       });
       // 読み進めると、画面の中の点へ移って立ち止まる。その点は相棒の立つ所と重ならず、
       // 相棒もキャラクターの点（claims）には立ち止まらない
@@ -285,12 +282,12 @@ test.describe("相棒", () => {
         return !s.moving && s.inView && !s.overlap && !s.onClaim && !s.wide;
       };
       await expect.poll(settled, { timeout: 12000 }).toBe(true);
-      // 相棒が床を降りたら、床の線は消える
-      await expect(page.locator("[data-guest]")).toHaveAttribute("data-joined", "");
       // 少し待っても、重なったり逃げ合ったりしていない
       await page.waitForTimeout(1500);
       const s = await state();
-      expect(s.overlap || s.onClaim || s.wide).toBe(false);
+      expect(JSON.stringify({ overlap: s.overlap, onClaim: s.onClaim, wide: s.wide })).toBe(
+        JSON.stringify({ overlap: false, onClaim: false, wide: false }),
+      );
     });
   }
 
@@ -300,25 +297,29 @@ test.describe("相棒", () => {
   ]) {
     test(`${name}は掴んで投げられ、止まると画面の中の点に戻る`, async ({ page }) => {
       await page.goto(path);
-      const body = page.locator("[data-guest-body]");
-      await body.scrollIntoViewIfNeeded();
-      // 床にいるうちでも、動かすと掴める（そのまま床を離れる）
+      const body = page.locator("[data-guest-layer] [data-guest-body]");
+      // 立ち止まっているところを、動かして掴む
+      await expect(body).toHaveCount(1, { timeout: 5000 });
+      await expect
+        .poll(() => body.evaluate((g) => !g.hasAttribute("data-moving")), { timeout: 8000 })
+        .toBe(true);
       const b = (await body.boundingBox())!;
+      const vw = page.viewportSize()!.width;
+      const vh = page.viewportSize()!.height;
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
       await page.mouse.down();
-      await page.mouse.move(b.x + b.width / 2 + 40, b.y - 60, { steps: 4 });
+      await page.mouse.move(b.x + b.width / 2 + (b.x > vw / 2 ? -40 : 40), b.y + 30, { steps: 4 });
       await expect(body).toHaveAttribute("data-held", "");
-      await expect(page.locator("[data-guest-layer] [data-guest-body]")).toHaveCount(1);
-      // 運ぶとついてくる
-      await page.mouse.move(b.x + b.width / 2 + 140, b.y - 120, { steps: 8 });
+      // 画面の中ほどへ運ぶと、ついてくる
+      await page.mouse.move(vw * 0.4, vh * 0.5, { steps: 8 });
       await expect
         .poll(async () => {
           const r = (await body.boundingBox())!;
-          return Math.abs(r.x + r.width / 2 - (b.x + b.width / 2 + 140));
+          return Math.abs(r.x + r.width / 2 - vw * 0.4);
         })
         .toBeLessThan(20);
       // 放すと掴むのをやめ、やがて画面の中の立ち止まる点（claims に書いた点）に足を着けて止まる
-      await page.mouse.move(b.x + b.width / 2 + 220, b.y - 160, { steps: 2 });
+      await page.mouse.move(vw * 0.55, vh * 0.42, { steps: 2 });
       await page.mouse.up();
       await expect(body).not.toHaveAttribute("data-held", "");
       const where = () =>
@@ -357,15 +358,8 @@ test.describe("相棒", () => {
     page,
   }) => {
     await page.goto("/works/recooplay");
-    const body = page.locator("[data-guest-body]");
-    await body.scrollIntoViewIfNeeded();
-    // 掴んで放し、すぐに床を離れさせる
-    const b = (await body.boundingBox())!;
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(b.x + b.width / 2 + 10, b.y - 20, { steps: 3 });
-    await page.mouse.up();
-    await expect(page.locator("[data-guest-layer] [data-guest-body]")).toHaveCount(1);
+    const body = page.locator("[data-guest-layer] [data-guest-body]");
+    await expect(body).toHaveCount(1, { timeout: 5000 });
     await page.waitForTimeout(1500);
     // 読み進めるあいだ、ほとんどの時間は画面に見えている
     let seen = 0;
@@ -387,6 +381,10 @@ test.describe("相棒", () => {
     await page.goto(new URL("/works", test.info().project.use.baseURL).href);
     await expect(page.locator("[data-companion]")).toBeHidden();
     await expect(page.locator(".page-header [data-buddy]")).toBeVisible();
+    // 作品のキャラクターは、画像の下の床に立っている
+    await page.goto(new URL("/works/recooplay", test.info().project.use.baseURL).href);
+    await expect(page.locator("[data-guest] [data-guest-body]")).toBeVisible();
+    await expect(page.locator("[data-guest-layer]")).toHaveCount(0);
     await ctx.close();
   });
 });

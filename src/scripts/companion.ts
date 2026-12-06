@@ -76,7 +76,7 @@ const pickOne = <T>(list: T[] | undefined) =>
  * ========================================================================= */
 
 const SKIP =
-  ".site-header, .skip-link, [data-companion], [data-buddy], .buddy-viz, .buddy-viz-hud, .buddy-dust, .buddy-bar, .buddy-spring, .buddy-loot, [data-ink], [data-fx], [data-guest-layer], [data-guest][data-joined], .wave, [hidden], dialog:not([open])";
+  ".site-header, .skip-link, [data-companion], [data-buddy], .buddy-viz, .buddy-viz-hud, .buddy-dust, .buddy-bar, .buddy-spring, .buddy-loot, [data-ink], [data-fx], [data-guest-layer], [data-guest], .wave, [hidden], dialog:not([open])";
 const REPLACED = new Set(["IMG", "VIDEO", "CANVAS", "IFRAME"]);
 const SHAPES = "path, rect, circle, ellipse, polygon, polyline, line";
 
