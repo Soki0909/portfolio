@@ -159,6 +159,11 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
     }
   }
 
+  /* 字間は最後の文字の後ろにも付くので、その分を詰めて枠の中央に置く（#159） */
+  .open .label {
+    margin-right: -0.24em;
+  }
+
   .open:focus-visible {
     outline-offset: 4px;
   }

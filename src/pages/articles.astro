@@ -38,9 +38,7 @@ const platforms = socialLinks.filter((l) => l.label === "note" || l.label === "M
         <ul class="list">
           {g.items.map((a) => (
             <li>
-              <ExternalLink href={a.data.url} class="title">
-                {a.data.title}
-              </ExternalLink>
+              <ExternalLink href={a.data.url} text={a.data.title} class="title" />
               <p class="meta">
                 {formatPartialDate(a.data.date)}・{a.data.venue}
                 {a.data.note && `・${a.data.note}`}

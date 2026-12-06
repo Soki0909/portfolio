@@ -153,7 +153,7 @@ const targets = await getTargetMap();
           {articles.map((a) => (
             <li data-reveal>
               <span class="kind">{a.data.kind === "article" ? "記事" : "発表"}</span>
-              <ExternalLink href={a.data.url}>{a.data.title}</ExternalLink>
+              <ExternalLink href={a.data.url} text={a.data.title} />
               <span class="meta">
                 {formatPartialDate(a.data.date)}・{a.data.venue}
                 {a.data.note && `・${a.data.note}`}
@@ -325,9 +325,9 @@ const targets = await getTargetMap();
     color: var(--color-muted);
   }
 
+  /* 3 件を、狭い画面では縦に、それ以外は 1 行に並べる（2 列にすると 3 件目だけが行に残る。#159） */
   .highlights ol {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
     padding: 0;
     list-style: none;
     border-top: var(--border);
@@ -426,8 +426,32 @@ const targets = await getTargetMap();
 
   .feature-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
     gap: var(--space-7) var(--column-gap);
+  }
+
+  @media (min-width: 40rem) {
+    .highlights ol {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    /* 中くらいの幅は 2 列。1 件目を横いっぱいにして、3 件目だけが行に残らないようにする（#159） */
+    .feature-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .feature-grid > :global(:first-child) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .feature-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .feature-grid > :global(:first-child) {
+      grid-column: auto;
+    }
   }
 
   .rows {
