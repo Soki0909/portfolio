@@ -1,16 +1,15 @@
 /**
  * 作品のキャラクター（components/PageGuest.astro）の振る舞い。キャラクターはその作品の案内役。
- * - 床に立ってまばたきする。押すと一言
- * - 床が画面に見えたら、自己紹介と作品の紹介（data/companion.ts の hello）をしてから床を離れる。
- *   以後は相棒とは別に、画面の中の立ち止まれる点（相棒に測ってもらう。scripts/buddy-bus.ts）を自分で選んで移る。
+ * - 相棒と同じく、ページに入った時点から画面の中にいる（ページの上の層。床は JS なし・動きを減らす設定のときだけ）。
+ *   同じタブで初めて会ったときは、自己紹介と作品の紹介（data/companion.ts の hello）をする。まばたきし、押すと一言
+ * - 相棒とは別に、画面の中の立ち止まれる点（相棒に測ってもらう。scripts/buddy-bus.ts）を自分で選んで移る。
  *   選んだ点は bus.claims に書き、相棒はそこに立ち止まらない。画面の外へ外れそうなら、止まるのを待たずに別の点へ移る
  * - 案内：読み進めている場所（guide のキー）の近くの点を選び、初めてその場所に来たら一言で案内する
  * - 移り方はキャラクターに合わせる
  *   - スマホ（recooplay）：近くへは小刻みに跳ねて進み、遠くへは進むほうへ少し傾いてひと跳びで移る
  *   - YouRay（screact）：浮いたまま、ふわっと滑る。移るあいだは少し透けて、物をすり抜ける
  * - 相棒と同じく、掴んで運び、投げられる
- * - 床を離れたことは同じタブのあいだ覚えておき、また来たときは自己紹介をせずに案内を始める
- * 動きを減らす設定では何もしない（床に立っているだけ）。
+ * 動きを減らす設定では何もしない（画像の下の床に立っているだけ）。
  */
 import type { GuestLines } from "../data/companion";
 import { buddyBus } from "./buddy-bus";
@@ -49,7 +48,7 @@ export function initGuest() {
   const kind = lines.kind;
   const ghost = kind === "screact";
   const id = `guest-${kind}`;
-  const JOINED = `kume-guest-${kind}-joined`;
+  const HELLO = `kume-guest-${kind}-hello`;
   const bus = buddyBus();
 
   const say = el.querySelector<HTMLElement>("[data-guest-say]")!;
@@ -173,6 +172,8 @@ export function initGuest() {
   const put = () => {
     inside();
     el.style.translate = `${(x - w / 2).toFixed(1)}px ${(y - h).toFixed(1)}px`;
+    // 話しながら動いても、吹き出しが画面の横からはみ出さない（はみ出すと横スクロールが出る）
+    if (say.classList.contains("is-on")) place();
   };
   // 左右に間をあけて書く（相棒が隣に来ても、体がくっつかない）
   const claim = (p: Point) => bus.claims.set(id, { x: p.x, y: p.y, w: w + 24, h });
@@ -189,7 +190,6 @@ export function initGuest() {
     let bs = Infinity;
     for (const p of pts) {
       if (!anywhere && !inBand(p, ahead())) continue;
-      if (onFloor(p)) continue;
       if (avoid && Math.abs(p.x - avoid.x) < w * 2 && Math.abs(p.y - avoid.y) < 4) continue;
       const s = Math.abs(p.x - x) + Math.abs(p.y - refY) * 0.6 + Math.random() * 90;
       if (s < bs) {
@@ -199,11 +199,6 @@ export function initGuest() {
     }
     return best;
   };
-
-  /** 離れた床の上か（床の線が消えるまでは足場に数えられるが、戻らない） */
-  let floorAt: { y: number; x1: number; x2: number } | null = null;
-  const onFloor = (p: Point) =>
-    !!floorAt && Math.abs(p.y - floorAt.y) < 4 && p.x > floorAt.x1 - 4 && p.x < floorAt.x2 + 4;
 
   /* ---------- 移る ---------- */
   /** 移る途中で行き先を見直す（画面から外れた）。スマホはそこで跳ぶのをやめ、YouRay は向きを変える */
@@ -382,8 +377,7 @@ export function initGuest() {
     if (mode !== "rest" || !bus.standable) return;
     if (!urgent && performance.now() - lastScroll < 250) return;
     const pts = points();
-    const here =
-      !onFloor({ x, y }) && pts.some((p) => Math.abs(p.x - x) < 4 && Math.abs(p.y - y) < 3);
+    const here = pts.some((p) => Math.abs(p.x - x) < 4 && Math.abs(p.y - y) < 3);
     if (here && inBand({ x, y }, ahead()) && !wander) return;
     // 画面の中ほどに点がなければ、見えている所のどこかへ（宙に残らない）
     const to =
@@ -423,49 +417,47 @@ export function initGuest() {
     later(320 + Math.random() * 400);
   };
 
-  /* ---------- 床を離れる ---------- */
+  /* ---------- 現れる ---------- */
   let joined = false;
+  let layer: HTMLElement | null = null;
+  /**
+   * ページの上の層に移り、画面の中の立ち止まれる点に現れる（相棒と同じく、ページに入った時点からいる）。
+   * 点がまだ測れなければ false（あとでもう一度）
+   */
   const join = () => {
-    if (joined) return;
+    if (joined) return true;
+    if (!bus.standable) return false;
+    if (!layer) {
+      layer = document.createElement("div");
+      layer.dataset.guestLayer = "";
+      layer.setAttribute("aria-hidden", "true");
+      document.body.append(layer);
+      el.dataset.away = "";
+      el.style.visibility = "hidden";
+      layer.append(el);
+      const r = el.getBoundingClientRect();
+      w = r.width;
+      h = r.height;
+    }
+    // 読んでいる場所の近く（なければ画面の中ほどの右寄り）から選ぶ
+    x = document.documentElement.clientWidth * 0.7;
+    y = scrollY + innerHeight * 0.55;
+    const p = reading();
+    focusY = p ? p.at.getBoundingClientRect().top + scrollY : null;
+    const pts = points();
+    const at = choose(pts) ?? choose(pts, undefined, true);
+    if (!at) return false;
     joined = true;
-    try {
-      sessionStorage.setItem(JOINED, "1");
-    } catch {}
-    const r = el.getBoundingClientRect();
-    w = r.width;
-    h = r.height;
-    x = r.left + w / 2 + scrollX;
-    y = r.bottom + scrollY;
-    const layer = document.createElement("div");
-    layer.dataset.guestLayer = "";
-    layer.setAttribute("aria-hidden", "true");
-    document.body.append(layer);
-    // 床の大きさは変えない（下の文章が動かないように）
-    const fr = root.getBoundingClientRect();
-    root.style.width = `${fr.width}px`;
-    root.style.height = `${fr.height}px`;
-    // 床の線は、相棒が乗っていれば降りてから消す（乗ったまま消すと、相棒が下まで落ちる）
-    const fy = fr.bottom + scrollY;
-    const fx1 = fr.left + scrollX;
-    const fx2 = fr.right + scrollX;
-    floorAt = { y: fy, x1: fx1, x2: fx2 };
-    const leave = () => {
-      const p = bus.pos;
-      if (p && Math.abs(p.y - fy) < 4 && p.x > fx1 - 4 && p.x < fx2 + 4) return;
-      bus.listeners.delete(leave);
-      root.dataset.joined = "";
-    };
-    bus.listeners.add(leave);
-    leave();
-    el.dataset.away = "";
-    layer.append(el);
+    x = at.x;
+    y = at.y;
     put();
+    el.style.visibility = "";
     mode = "rest";
-    claim({ x, y });
-    // 床は足場でなくなったので、すぐ次の点へ（案内している場所の近く）
-    focusY = reading()?.at.getBoundingClientRect().top ?? null;
-    if (focusY !== null) focusY += scrollY;
-    window.setTimeout(() => check(), 200);
+    lastMove = performance.now();
+    claim(at);
+    // その場にふわっと現れる
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: EASE_OUT });
+    pose.animate([{ scale: "0.7 0.7" }, { scale: "1 1" }], { duration: 500, easing: EASE_OUT });
     addEventListener("scroll", onScroll, { passive: true });
     addEventListener("resize", () => {
       put();
@@ -487,7 +479,8 @@ export function initGuest() {
       );
     };
     roam();
-    window.setTimeout(() => void guide(), 1200);
+    void greet();
+    return true;
   };
 
   /* ---------- 案内 ---------- */
@@ -529,6 +522,8 @@ export function initGuest() {
   /** 読んでいる場所の近くへ移り、初めて来た場所なら一言で案内する（スクロールが止まっているときだけ） */
   const guide = async () => {
     if (!joined || guiding || talking || mode !== "rest") return;
+    // 何か言っているあいだ（押された・止まったときの一言も）は、さえぎらない
+    if (say.classList.contains("is-on")) return;
     // 投げられたあとは、しばらくその場で落ち着いてから案内に戻る
     if (performance.now() - thrownAt < 10000) return;
     if (performance.now() - lastScroll < 500) return;
@@ -554,59 +549,46 @@ export function initGuest() {
     }
   };
 
-  /** 床が画面に見えたら、自己紹介と作品の紹介をして、床を離れる（途中で掴まれたら、そこでやめる） */
-  let greeted = false;
+  /** 自己紹介と作品の紹介（同じタブで初めて会ったときだけ）。終わったら案内を始める（途中で掴まれたら、そこでやめる） */
   const greet = async () => {
-    if (greeted || joined) return;
-    greeted = true;
-    talking = true;
+    let first = true;
     try {
-      await sleep(500);
-      for (const text of lines.hello) {
-        if (joined) return;
-        await speak(text);
-        await sleep(400);
+      first = sessionStorage.getItem(HELLO) !== "1";
+      sessionStorage.setItem(HELLO, "1");
+    } catch {}
+    if (first) {
+      talking = true;
+      try {
+        await sleep(700);
+        // 相棒がページに来た一言を言っているあいだは、言い終えるのを待つ（吹き出しが重ならない）
+        const buddySaying = () =>
+          !!document.querySelector("[data-companion] [data-say].is-on") && !document.hidden;
+        for (let t = 0; t < 30 && buddySaying(); t++) await sleep(200);
+        await sleep(300);
+        for (const text of lines.hello) {
+          if (mode === "held" || mode === "thrown") break;
+          await speak(text);
+          await sleep(400);
+        }
+      } finally {
+        talking = false;
       }
-    } finally {
-      talking = false;
+      happy(1200);
     }
-    if (joined) return;
-    happy(1200);
-    await sleep(900);
-    join();
+    window.setTimeout(() => void guide(), first ? 900 : 1200);
   };
 
-  // 前に床を離れていれば、相棒が測れるようになったらすぐに動き回る
-  let before = false;
-  try {
-    before = sessionStorage.getItem(JOINED) === "1";
-  } catch {}
-  if (before) {
-    const ready = () => {
-      if (!joined && bus.standable) {
-        bus.listeners.delete(ready);
-        join();
-      }
-    };
-    bus.listeners.add(ready);
-    // 相棒がまだ出ていなくても（スマホでは隠れて始まる）、測れるようになったら動き出す
-    const until = performance.now() + 15000;
-    const poll = window.setInterval(() => {
-      ready();
-      if (joined || performance.now() > until) clearInterval(poll);
-    }, 300);
+  // 相棒が足場を測れるようになったら現れる（スマホでは相棒が隠れて始まるが、測るのはできる）
+  const ready = () => {
+    if (join()) bus.listeners.delete(ready);
+  };
+  bus.listeners.add(ready);
+  const until = performance.now() + 15000;
+  const poll = window.setInterval(() => {
     ready();
-  } else {
-    const io = new IntersectionObserver(
-      (es) => {
-        if (!es.some((e) => e.isIntersecting)) return;
-        io.disconnect();
-        void greet();
-      },
-      { threshold: 0.9 },
-    );
-    io.observe(el);
-  }
+    if (joined || performance.now() > until) clearInterval(poll);
+  }, 200);
+  ready();
 
   /* ---------- 押されたとき ---------- */
   const poke = () => {
@@ -634,16 +616,7 @@ export function initGuest() {
   let holdAt = { cx: 0, cy: 0 };
   let hist: [number, number, number][] = [];
   const grab = () => {
-    if (grabbed) return;
-    // 床にいるうちに掴まれたら、そのまま床を離れる
-    if (!joined) {
-      join();
-      // 床から上の層へ移すと捕まえていたポインターが外れるので、掴み直す
-      if (press)
-        try {
-          svg.setPointerCapture(press.id);
-        } catch {}
-    }
+    if (grabbed || !joined) return;
     grabbed = true;
     abort = true;
     mode = "held";
@@ -837,7 +810,7 @@ export function initGuest() {
   addEventListener("pointercancel", (e) => endPress(e, true));
   svg.addEventListener("pointercancel", (e) => endPress(e, true));
   svg.addEventListener("lostpointercapture", (e) => {
-    // 床から上の層へ移したときにも外れる。押したままなら、掴み直す
+    // 外れても押したままなら、掴み直す
     if (press && e.pointerId === press.id && e.buttons !== 0)
       try {
         svg.setPointerCapture(e.pointerId);
