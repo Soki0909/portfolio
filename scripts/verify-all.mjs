@@ -5,30 +5,34 @@
 //   4. E2E（ワーカーは Playwright の既定。手元では既定の 8 が最速だった）
 // 失敗したものは出力をそのまま見せ、そこで止める。
 //   node scripts/verify-all.mjs [--no-e2e] [-- <playwright の引数>]
+// 引数の扱いは scripts/verify-args.mjs。
 import { spawn } from "node:child_process";
+import { USAGE, parseVerifyArgs, playwrightCommand } from "./verify-args.mjs";
 
-const args = process.argv.slice(2);
-const sep = args.indexOf("--");
-const e2eArgs = sep >= 0 ? args.slice(sep + 1) : [];
-const noE2e = args.includes("--no-e2e");
+const { noE2e, e2eArgs, unknown } = parseVerifyArgs(process.argv.slice(2));
+if (unknown.length > 0) {
+  console.error(`知らないオプション：${unknown.join(" ")}\n${USAGE}`);
+  process.exit(2);
+}
 
-/** pnpm のスクリプトを走らせ、出力をためておく */
-const run = (script, extra = []) =>
+/**
+ * コマンドを走らせ、出力をためておく。
+ * pnpm のスクリプト（引数なし）は、Windows でも pnpm（.cmd）を起動できるようシェルを通す。
+ * 引数を渡す E2E は、シェルを通さず Playwright を直接起動する（verify-args.mjs）。
+ */
+const run = (label, command = { file: `pnpm -s ${label}`, args: [], shell: true }) =>
   new Promise((resolve) => {
     const t0 = performance.now();
-    // Windows でも pnpm（.cmd）を起動できるよう、シェルに 1 行のコマンドとして渡す
-    const cmd = [
-      "pnpm",
-      "-s",
-      script,
-      ...extra.map((x) => (/[\s"]/.test(x) ? JSON.stringify(x) : x)),
-    ];
-    const p = spawn(cmd.join(" "), { shell: true, env: process.env });
+    const p = spawn(command.file, command.args, {
+      shell: command.shell ?? false,
+      env: process.env,
+    });
     let out = "";
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (out += d));
+    p.on("error", (e) => (out += String(e)));
     p.on("close", (code) =>
-      resolve({ script, code, out, sec: ((performance.now() - t0) / 1000).toFixed(1) }),
+      resolve({ script: label, code, out, sec: ((performance.now() - t0) / 1000).toFixed(1) }),
     );
   });
 
@@ -43,5 +47,8 @@ const t0 = performance.now();
 report(await Promise.all([run("format:check"), run("check"), run("test")]));
 report([await run("build")]);
 report([await run("verify:dist")]);
-if (!noE2e) report([await run("test:e2e", e2eArgs)]);
+if (!noE2e) {
+  if (e2eArgs.length > 0) console.log(`Playwright に渡す引数：${JSON.stringify(e2eArgs)}`);
+  report([await run("test:e2e", playwrightCommand(e2eArgs))]);
+}
 console.log(`すべて通過（${((performance.now() - t0) / 1000).toFixed(1)} 秒）`);
