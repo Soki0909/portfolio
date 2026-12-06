@@ -1,25 +1,41 @@
 {
   "works/4dx-home": {
-    "source": "jphacks/kz_2504、wildcard-project/4d-at-home-android、チームの発表資料",
+    "source": "紹介動画（YouTube）、jphacks/kz_2504、wildcard-project/4d-at-home-android、チームの発表資料",
     "images": [
       {
         "file": "works-4dx-home/01.webp",
-        "alt": "4DX@HOMEのWebアプリ、卓上デバイス、振動クッション"
+        "alt": "4DX@HOMEの紹介動画のサムネイル"
       },
       {
         "file": "works-4dx-home/02.webp",
-        "alt": "LEDが光る4DX@HOMEの卓上デバイス"
+        "alt": "発表のデモで、4DX@HOMEの効果を体験している様子"
       },
       {
         "file": "works-4dx-home/03.webp",
-        "alt": "展示で使った4DX@HOMEの効果装置"
+        "alt": "展示で4DX@HOMEを紹介している様子"
       },
       {
         "file": "works-4dx-home/04.webp",
-        "alt": "4DX@HOMEのアーキテクチャ図"
+        "alt": "LEDが光る4DX@HOMEの卓上デバイス"
       },
       {
         "file": "works-4dx-home/05.webp",
+        "alt": "4DX@HOMEのロゴが入った振動クッション"
+      },
+      {
+        "file": "works-4dx-home/06.webp",
+        "alt": "展示で使った4DX@HOMEの効果装置"
+      },
+      {
+        "file": "works-4dx-home/07.webp",
+        "alt": "効果装置を動かすマイコンと配線"
+      },
+      {
+        "file": "works-4dx-home/08.webp",
+        "alt": "4DX@HOMEのアーキテクチャ図"
+      },
+      {
+        "file": "works-4dx-home/09.webp",
         "alt": "4DX@HOMEのデバイス内の構成図"
       }
     ]
@@ -211,10 +227,14 @@
     ]
   },
   "activities/hackit-2026": {
-    "source": "hackit-2026.vercel.app",
+    "source": "運営で撮影した写真、hackit-2026.vercel.app",
     "images": [
       {
         "file": "activities-hackit-2026/01.webp",
+        "alt": "Hackit 2026の参加者と運営の集合写真"
+      },
+      {
+        "file": "activities-hackit-2026/02.webp",
         "alt": "Hackit 2026のサイトの共有画像"
       }
     ]
