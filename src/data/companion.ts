@@ -303,8 +303,8 @@ export interface GuestLines {
 }
 
 /**
- * 作品のキャラクターを詳細ページに出すか。作り込みが済むまで公開を止めている（2026-12-06、本人の判断）。
- * true に戻すと、ItemDetail が出し、tests/e2e/guests.spec.ts も走る
+ * 作品のキャラクターを詳細ページに出すか。main では作り込みが済むまで公開を止め、実装はこのブランチ（guests）に置いている
+ * （2026-12-06、本人の判断。Issue #120）。false にすると ItemDetail が出さず、tests/e2e/guests.spec.ts も飛ばす
  */
 export const guestsEnabled = true;
 
