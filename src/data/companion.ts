@@ -263,7 +263,7 @@ export const eventLines = {
  * 作品のキャラクター（components/PageGuest.astro・scripts/guest.ts）と相棒の掛け合い。キーは作品の ID。
  * キャラクターも装飾（aria-hidden）なので、掲載内容の事実（人数・数値・受賞など）は言わせない。
  * 性格は作品の資料に定めがないため、見た目と資料での振る舞いから付けた。
- * - recooplay：作品の P1（青いスマホ、丸い目）。素直で人なつこい。小刻みに跳ね、遠くへは回りながら跳ぶ
+ * - recooplay：作品の P1「わんぴー」（青いスマホ、丸い目）。素直で人なつこい。小刻みに跳ね、遠くへは回りながら跳ぶ
  * - screact：作品の YouRay（一つ目のゴースト）。のんびり。浮いたまま、ふわっと滑って移る
  * 掛け合いは [話し手, 一言] の並び（buddy は相棒、guest はキャラクター）。
  * meet は相棒が床まで会いに来たときの一度だけで、終わるとキャラクターは床を離れ、相棒とは別に自分の立ち止まる点を選んで動き回る。
@@ -279,13 +279,16 @@ export interface GuestLines {
   talks: GuestLine[][];
   /** 押されたときの一言 */
   poke: string[];
+  /** 掴まれたとき・投げられて止まったときの一言 */
+  grab: string[];
+  drop: string[];
 }
 
 export const guests = {
   recooplay: {
     meet: [
       ["buddy", "きみ、だれ？"],
-      ["guest", "ぼく？ この作品の顔だよ"],
+      ["guest", "わんぴーだよ"],
       ["buddy", "一緒に見て回る？"],
       ["guest", "うん、ぼくは跳んで行くね"],
     ],
@@ -312,11 +315,13 @@ export const guests = {
       ],
     ],
     poke: ["呼んだ？", "跳ぶよ！", "一緒に行こう"],
+    grab: ["わっ、持ち上げられた！", "どこへ行くの？"],
+    drop: ["着地成功！", "もう一回！", "目が回る〜"],
   },
   screact: {
     meet: [
       ["buddy", "わっ、おばけ？"],
-      ["guest", "こわくないよ。この作品の顔だよ"],
+      ["guest", "YouRayだよ。こわくないよ"],
       ["buddy", "一緒に見て回る？"],
       ["guest", "ふわっとついていくね"],
     ],
@@ -343,5 +348,7 @@ export const guests = {
       ],
     ],
     poke: ["ふわっ", "さわっても、すり抜けるよ", "……見てるよ"],
+    grab: ["つかまっちゃった", "ふわ……"],
+    drop: ["ふわっと止まった", "どこまで飛んだ？"],
   },
 } satisfies Record<string, GuestLines>;

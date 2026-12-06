@@ -120,6 +120,12 @@ const GHOST =
     overflow: visible;
   }
 
+  /* 動くときだけ掴める（scripts/guest.ts が data-live を付ける）。押さえて動かしてもページはスクロールしない */
+  .guest[data-live] svg {
+    cursor: grab;
+    touch-action: none;
+  }
+
   /* 床を離れたら、ページの上の層で JS が位置（足もと）を決める */
   :global([data-guest-layer]) {
     position: absolute;
@@ -133,11 +139,20 @@ const GHOST =
     left: 0;
     top: 0;
     will-change: translate;
+    transition: opacity var(--dur-hover) var(--ease-out);
   }
 
   .guest[data-away] svg {
-    cursor: pointer;
     pointer-events: visiblePainted;
+  }
+
+  .guest[data-held] svg {
+    cursor: grabbing;
+  }
+
+  /* YouRay は移るあいだ少し透けて、物をすり抜ける */
+  .guest[data-kind="screact"][data-moving] {
+    opacity: 0.62;
   }
 
   .hop,

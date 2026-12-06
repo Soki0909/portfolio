@@ -206,7 +206,9 @@ test.describe("相棒", () => {
       await expect(page.locator("[data-guest-body]")).toHaveCount(1);
       // 押すと一言
       // 相棒が前を通っていても、キャラクターを押したことにする
-      await page.locator("[data-guest-body] svg").dispatchEvent("click");
+      const svg = page.locator("[data-guest-body] svg");
+      await svg.dispatchEvent("pointerdown", { pointerId: 1, isPrimary: true });
+      await svg.dispatchEvent("pointerup", { pointerId: 1, isPrimary: true });
       await expect(page.locator("[data-guest-say]")).toHaveText(poke);
       await floor.scrollIntoViewIfNeeded();
       // 相棒が床の右端まで来て、会ったときの掛け合い（相棒の問いかけ → キャラクターの返事）が始まる
@@ -268,6 +270,88 @@ test.describe("相棒", () => {
       expect(s.overlap || s.onClaim || s.wide).toBe(false);
     });
   }
+
+  for (const [path, name] of <const>[
+    ["/works/recooplay", "わんぴー"],
+    ["/works/screact", "YouRay"],
+  ]) {
+    test(`${name}は掴んで投げられ、止まると画面の中の点に戻る`, async ({ page }) => {
+      await page.goto(path);
+      const body = page.locator("[data-guest-body]");
+      await body.scrollIntoViewIfNeeded();
+      // 床にいるうちでも、動かすと掴める（そのまま床を離れる）
+      const b = (await body.boundingBox())!;
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(b.x + b.width / 2 + 40, b.y - 60, { steps: 4 });
+      await expect(body).toHaveAttribute("data-held", "");
+      await expect(page.locator("[data-guest-layer] [data-guest-body]")).toHaveCount(1);
+      // 運ぶとついてくる
+      await page.mouse.move(b.x + b.width / 2 + 140, b.y - 120, { steps: 8 });
+      await expect
+        .poll(async () => {
+          const r = (await body.boundingBox())!;
+          return Math.abs(r.x + r.width / 2 - (b.x + b.width / 2 + 140));
+        })
+        .toBeLessThan(20);
+      // 放すと掴むのをやめ、やがて画面の中の立ち止まる点（claims に書いた点）に足を着けて止まる
+      await page.mouse.move(b.x + b.width / 2 + 220, b.y - 160, { steps: 2 });
+      await page.mouse.up();
+      await expect(body).not.toHaveAttribute("data-held", "");
+      const where = () =>
+        page.evaluate(() => {
+          const g = document.querySelector("[data-guest-body]")!;
+          const r = g.getBoundingClientRect();
+          const c = [...(window.__kumeBuddyBus?.claims.values() ?? [])][0];
+          const fx = r.left + r.width / 2 + scrollX;
+          const fy = r.bottom + scrollY;
+          const atClaim = !!c && Math.abs(c.x - fx) < 2 && Math.abs(c.y - fy) < 2;
+          const ok =
+            !g.hasAttribute("data-moving") &&
+            !g.hasAttribute("data-held") &&
+            atClaim &&
+            r.top >= 0 &&
+            r.bottom <= innerHeight &&
+            document.documentElement.scrollWidth <= document.documentElement.clientWidth;
+          return ok ? `${Math.round(fx)},${Math.round(fy)}` : "";
+        });
+      await expect.poll(where, { timeout: 10000 }).not.toBe("");
+      // 着地・漂ったあと、点へ移り終えて止まっている（少し待っても同じ所）
+      await page.waitForTimeout(1500);
+      const at = await where();
+      await page.waitForTimeout(1200);
+      expect(at).not.toBe("");
+      expect(await where()).toBe(at);
+    });
+  }
+
+  test("作品のキャラクターは、スクロールしても止まるのを待たずに画面の中へついてくる", async ({
+    page,
+  }) => {
+    await page.goto("/works/recooplay");
+    const body = page.locator("[data-guest-body]");
+    await body.scrollIntoViewIfNeeded();
+    // 掴んで放し、すぐに床を離れさせる
+    const b = (await body.boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2 + 10, b.y - 20, { steps: 3 });
+    await page.mouse.up();
+    await expect(page.locator("[data-guest-layer] [data-guest-body]")).toHaveCount(1);
+    await page.waitForTimeout(1500);
+    // 読み進めるあいだ、ほとんどの時間は画面に見えている
+    let seen = 0;
+    const n = 16;
+    for (let i = 0; i < n; i++) {
+      await page.mouse.move(20, 300);
+      await page.mouse.wheel(0, 90);
+      await page.waitForTimeout(140);
+      const r = (await body.boundingBox())!;
+      const vh = page.viewportSize()!.height;
+      if (r.y + r.height > 0 && r.y < vh) seen++;
+    }
+    expect(seen / n).toBeGreaterThan(0.8);
+  });
 
   test("動きを減らす設定では出さず、見出しの静止版を見せる", async ({ browser }) => {
     const ctx = await browser.newContext({ reducedMotion: "reduce" });
