@@ -1590,8 +1590,17 @@ export function initCompanion() {
    * 作品のキャラクターが立ち止まれる点：画面に見えている足場の、幅 w・高さ h が空いた区間の端。
    * 相棒の立っている所（と跳んでいく先）は除く
    */
-  bus.standable = (w, h, ignore) => {
-    const v = view();
+  bus.spans = (y1, y2, w, h, ignore) => {
+    const m = measure(y1, y2, bars, h, w + 4, ignore);
+    const out: { x1: number; x2: number; y: number }[] = [];
+    for (const s of m.surfaces)
+      if (!s.made) for (const [a, b] of s.free) out.push({ x1: a, x2: b, y: s.y });
+    return out;
+  };
+  bus.standable = (w, h, ignore, lead = 0) => {
+    // lead：スクロールの先回り。その分ずらした画面で測る
+    const now = view();
+    const v = { ...now, top: now.top + lead, bottom: now.bottom + lead };
     const vh = v.bottom - v.top;
     const m = measure(v.top - vh * 0.1, v.bottom + vh * 0.1, bars, h, w + 4, ignore);
     const out: { x: number; y: number }[] = [];
