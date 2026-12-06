@@ -17,8 +17,8 @@ describe("作品・活動の画像", () => {
     expect(existsSync(`src/content/${collection}/${slug}.md`)).toBe(true);
     expect(entry.source.length).toBeGreaterThan(0);
     expect(entry.images.length).toBeGreaterThan(0);
-    // 詳細に並べる画像は 3 枚まで（#125）
-    expect(entry.images.length).toBeLessThanOrEqual(3);
+    // 画像はサムネイル 1 枚とほか 3 枚の、合わせて 4 枚まで（#125・#127）
+    expect(entry.images.length).toBeLessThanOrEqual(4);
     for (const img of entry.images) {
       expect(existsSync(`src/assets/items/${img.file}`)).toBe(true);
       expect(img.alt.trim().length).toBeGreaterThan(0);

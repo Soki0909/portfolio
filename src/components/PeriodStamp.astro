@@ -15,11 +15,12 @@ interface Props {
 }
 const { period, form, class: className } = Astro.props;
 
-const pad = (s: string) => s.padStart(2, "0");
 const [sy, sm, sd] = period.start.split("-");
 const [ey, em, ed] = (period.end ?? "").split("-");
 const ongoing = period.end === null;
+const num = (s: string) => String(Number(s));
 
+// 月と日は「8月」「5日」のように単位を付け、月の範囲と日付の範囲を取り違えないようにする（#127）
 let year = sy!;
 let from: string;
 let to: string | undefined;
@@ -32,16 +33,20 @@ if (period.approximate && sm) {
   to = ongoing ? "NOW" : undefined;
 } else if (!sm) {
   // 年だけ
-  from = sy!;
+  from = `${sy}年`;
   year = "";
-  to = ongoing ? "NOW" : ey && ey !== sy ? ey : undefined;
+  to = ongoing ? "NOW" : ey && ey !== sy ? `${ey}年` : undefined;
 } else {
-  from = sd && ed && sy === ey && sm === em ? `${pad(sm)}.${pad(sd)}` : pad(sm);
+  const sameMonth = sy === ey && sm === em;
+  from = sd && ed && sameMonth ? `${num(sm)}月${num(sd)}日` : `${num(sm)}月`;
   if (ongoing) to = "NOW";
-  else if (ey !== sy) to = `${ey}.${pad(em ?? "12")}`;
-  else if (sd && ed && sm === em) to = sd === ed ? undefined : pad(ed);
-  else if (em && em !== sm) to = pad(em);
+  else if (ey !== sy) to = `${ey}年${num(em ?? "12")}月`;
+  else if (sd && ed && sameMonth) to = sd === ed ? undefined : `${num(ed)}日`;
+  else if (em && em !== sm) to = `${num(em)}月`;
 }
+
+/** 数字と単位を分け、単位を小さく組む */
+const parts = (s: string) => s.split(/(?<=\d)(?=[年月日])|(?<=[年月日])(?=\d)/);
 
 /** 開発形態の印（人数の見立て：1 マス＝1 人、重ねは共同） */
 const FORMS: { match: RegExp; en: string; kind: "solo" | "team" | "co" | "class" }[] = [
@@ -58,11 +63,15 @@ const f = form ? FORMS.find((x) => x.match.test(form)) : undefined;
   <span class="when" aria-hidden="true">
     {year && <span class="year">{year}</span>}
     <span class="range">
-      <span>{from}</span>
+      <span>
+        {parts(from).map((t) => (/^[年月日]$/.test(t) ? <span class="unit">{t}</span> : t))}
+      </span>
       {to && (
         <>
           <span class="to">→</span>
-          <span class:list={{ now: to === "NOW" }}>{to}</span>
+          <span class:list={{ now: to === "NOW" }}>
+            {parts(to).map((t) => (/^[年月日]$/.test(t) ? <span class="unit">{t}</span> : t))}
+          </span>
         </>
       )}
     </span>
@@ -132,6 +141,13 @@ const f = form ? FORMS.find((x) => x.match.test(form)) : undefined;
     font-size: var(--text-base);
     font-weight: 600;
     letter-spacing: 0.02em;
+  }
+
+  .unit {
+    margin-inline: 0.08em;
+    font-family: var(--font-sans);
+    font-size: 0.72em;
+    font-weight: var(--weight-medium);
   }
 
   .to {

@@ -15,7 +15,7 @@
 ### 作品・活動を足す・直す
 
 1. `src/content/works/<id>.md`（活動は `activities/`）を書く。項目はスキーマ（`src/content.config.ts`）のとおり。事実は原稿にあるものだけ。
-2. 画像があれば `src/assets/items/<works|activities>-<id>/NN.webp` に置き、`src/data/media.json` に代替テキストと出典を書く。画像は 1 作品 3 枚まで（単体テストで検査）で、内容の重なるものは載せない。画像がなければ、一覧は作品名の組版になる。
+2. 画像があれば `src/assets/items/<works|activities>-<id>/NN.webp` に置き、`src/data/media.json` に代替テキストと出典を書く。画像は 1 作品 4 枚まで（サムネイル 1 枚とほか 3 枚。単体テストで検査）で、内容の重なるものは載せない。画像がなければ、一覧は作品名の組版になる。
 3. 関連（`related`）や出来事の対象は、ビルド時に参照を検査する（不整合ならビルドが失敗する）。
 4. id を変えたときは、旧 URL を `src/data/legacy-redirects.ts` に足す（転送はビルド時に生成）。
 
