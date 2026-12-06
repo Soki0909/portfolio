@@ -12,31 +12,7 @@
       },
       {
         "file": "works-4dx-home/03.webp",
-        "alt": "展示で4DX@HOMEを紹介している様子"
-      },
-      {
-        "file": "works-4dx-home/04.webp",
-        "alt": "LEDが光る4DX@HOMEの卓上デバイス"
-      },
-      {
-        "file": "works-4dx-home/05.webp",
-        "alt": "4DX@HOMEのロゴが入った振動クッション"
-      },
-      {
-        "file": "works-4dx-home/06.webp",
-        "alt": "展示で使った4DX@HOMEの効果装置"
-      },
-      {
-        "file": "works-4dx-home/07.webp",
-        "alt": "効果装置を動かすマイコンと配線"
-      },
-      {
-        "file": "works-4dx-home/08.webp",
         "alt": "4DX@HOMEのアーキテクチャ図"
-      },
-      {
-        "file": "works-4dx-home/09.webp",
-        "alt": "4DX@HOMEのデバイス内の構成図"
       }
     ]
   },
@@ -66,10 +42,6 @@
       },
       {
         "file": "works-encounter/03.webp",
-        "alt": "EnCounterのアプリ使用の流れ"
-      },
-      {
-        "file": "works-encounter/04.webp",
         "alt": "EnCounterのマッチング時の通信"
       }
     ]
@@ -113,23 +85,11 @@
       },
       {
         "file": "works-recooplay/02.webp",
-        "alt": "QRコードでスマートフォンから参加する流れ"
-      },
-      {
-        "file": "works-recooplay/03.webp",
         "alt": "役割ごとのスマートフォンの操作画面"
       },
       {
-        "file": "works-recooplay/04.webp",
+        "file": "works-recooplay/03.webp",
         "alt": "Re:Cooplayのシステム構成"
-      },
-      {
-        "file": "works-recooplay/05.webp",
-        "alt": "協力プレイ中のPCアプリの画面"
-      },
-      {
-        "file": "works-recooplay/06.webp",
-        "alt": "3人のスマートフォンで1人のキャラクターを動かす構成"
       }
     ]
   },
@@ -155,22 +115,10 @@
       },
       {
         "file": "works-sleep-buster/02.webp",
-        "alt": "Sleep Busterのアプリ使用の流れ"
-      },
-      {
-        "file": "works-sleep-buster/03.webp",
-        "alt": "Sleep Busterのダッシュボード画面"
-      },
-      {
-        "file": "works-sleep-buster/04.webp",
-        "alt": "ハンマーの機構"
-      },
-      {
-        "file": "works-sleep-buster/05.webp",
         "alt": "遠隔操作の画面とロボットの対応"
       },
       {
-        "file": "works-sleep-buster/06.webp",
+        "file": "works-sleep-buster/03.webp",
         "alt": "ロボット「バスタ君」"
       }
     ]
@@ -197,14 +145,10 @@
       },
       {
         "file": "works-yokogawa-ai/02.webp",
-        "alt": "横川AIの画面（解錠処理）"
-      },
-      {
-        "file": "works-yokogawa-ai/03.webp",
         "alt": "横川AIの画面（緊急遮断）"
       },
       {
-        "file": "works-yokogawa-ai/04.webp",
+        "file": "works-yokogawa-ai/03.webp",
         "alt": "横川AIの構成図（会場のPCで操作・状態同期・再生）"
       }
     ]
@@ -240,26 +184,18 @@
     ]
   },
   "works/screact": {
-    "source": "Screactチームの資料（チラシ、アプリの画面）",
+    "source": "Screactチームの資料（紹介画像、アプリの画面）",
     "images": [
       {
         "file": "works-screact/01.webp",
-        "alt": "Screactのチラシ（スマホとPCだけで、今ある画面に描く・クリック・ドラッグ・スクロールの操作を後付けする）"
+        "alt": "Screactの紹介画像（普通のモニターを指で操作する様子と、描く/消す・クリック・ドラッグ・スクロールの4つの操作）"
       },
       {
         "file": "works-screact/02.webp",
-        "alt": "普通のモニターを指で操作している様子"
-      },
-      {
-        "file": "works-screact/03.webp",
         "alt": "スマートフォンのアプリで手の骨格を検出している画面"
       },
       {
-        "file": "works-screact/04.webp",
-        "alt": "Screactのコンセプト（画面を買い替えず、操作できるようにする）"
-      },
-      {
-        "file": "works-screact/05.webp",
+        "file": "works-screact/03.webp",
         "alt": "Screactの操作フロー（指の状態と位置から操作を決める）"
       }
     ]
