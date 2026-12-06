@@ -195,6 +195,26 @@ test.describe("相棒", () => {
     await expect(page.locator("[data-viz-toggle]")).toHaveAttribute("aria-pressed", "false");
   });
 
+  test("Re:Cooplay では作品のキャラクターが並び、相棒が会いに来て掛け合う", async ({ page }) => {
+    await page.goto("/works/recooplay");
+    const crew = page.locator("[data-crew]");
+    await expect(crew).toHaveAttribute("aria-hidden", "true");
+    await expect(crew.locator("[data-member]")).toHaveCount(4);
+    await crew.scrollIntoViewIfNeeded();
+    // 相棒が床の右端まで来て、最初の掛け合い（相棒の問いかけ → キャラクターの返事）が始まる
+    const companion = page.locator("[data-companion]");
+    await expect(companion.locator("[data-say]")).toHaveText("この子たち、だれ？", {
+      timeout: 15000,
+    });
+    const floor = await crew.boundingBox();
+    const at = await feet(page);
+    expect(Math.abs(at.y - (floor!.y + floor!.height))).toBeLessThan(6);
+    await expect(crew.locator("[data-crew-say].is-on")).toHaveCount(1, { timeout: 5000 });
+    // 押すと、そのキャラクターが一言
+    await crew.locator('[data-member="p4"]').click();
+    await expect(crew.locator('[data-member="p4"] [data-crew-say]')).toHaveText("次はおれの番！");
+  });
+
   test("動きを減らす設定では出さず、見出しの静止版を見せる", async ({ browser }) => {
     const ctx = await browser.newContext({ reducedMotion: "reduce" });
     const page = await ctx.newPage();
