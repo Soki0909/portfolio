@@ -36,7 +36,7 @@ const articles = parse(readFileSync(join(root, "articles.yaml"), "utf8")) as {
 
 describe("v4 の公開範囲", () => {
   test("件数", () => {
-    expect(works).toHaveLength(19);
+    expect(works).toHaveLength(20);
     expect(activities).toHaveLength(6);
     expect(events).toHaveLength(30);
   });
