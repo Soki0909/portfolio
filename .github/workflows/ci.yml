@@ -15,11 +15,13 @@ concurrency:
 env:
   WRANGLER_SEND_METRICS: "false"
 
+# 検査と E2E（2 つに分割）を並列のジョブで走らせる。どのジョブも自分でビルドする
+# （画像の最適化の結果をキャッシュするので、2 回目からビルドは数秒）
 jobs:
   verify:
-    name: 検査・ビルド・E2E
+    name: 検査・ビルド
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -28,6 +30,12 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: 画像の最適化の結果を復元
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.astro/assets
+          key: astro-assets-${{ hashFiles('pnpm-lock.yaml', 'src/assets/**') }}
+          restore-keys: astro-assets-
 
       - name: 整形
         run: pnpm format:check
@@ -40,13 +48,48 @@ jobs:
       - name: 公開物の検査
         run: pnpm verify:dist
 
+  e2e:
+    name: E2E (${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: 画像の最適化の結果を復元
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.astro/assets
+          key: astro-assets-${{ hashFiles('pnpm-lock.yaml', 'src/assets/**') }}
+          restore-keys: astro-assets-
+      - name: ビルド
+        run: pnpm build
+
+      - name: Playwright のブラウザを復元
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Playwright のブラウザを導入
+        if: steps.browsers.outputs.cache-hit != 'true'
         run: pnpm exec playwright install --with-deps chromium
+      - name: Playwright のブラウザが使うライブラリを導入
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
       - name: E2E（wrangler dev で本番相当に配信）
-        run: pnpm test:e2e
+        run: pnpm test:e2e --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
