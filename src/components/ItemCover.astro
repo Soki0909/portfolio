@@ -88,9 +88,7 @@ const name = item.data.title.replace(/[（(].*$/, "").trim();
   .item-cover :global(img) {
     object-fit: cover;
     object-position: var(--cover-position, 50% 50%);
-    transition:
-      filter var(--dur-state) var(--ease-out),
-      scale var(--dur-turn) var(--ease-out);
+    transition: scale var(--dur-turn) var(--ease-out);
   }
 
   /* 16:9 から離れた画像（縦長の画面・図など）は切らずに収める */
@@ -98,15 +96,10 @@ const name = item.data.title.replace(/[（(].*$/, "").trim();
     object-fit: contain;
   }
 
-  /* 一覧では白黒。ポインター・フォーカスで色が戻り、わずかに寄る */
+  /* 一覧では、ポインター・フォーカスでわずかに寄る */
   @media (hover: hover) {
-    :global(.card) .item-cover:not(.hero) :global(img) {
-      filter: grayscale(1) contrast(1.06);
-    }
-
     :global(.card:hover) .item-cover :global(img),
     :global(.card:focus-within) .item-cover :global(img) {
-      filter: none;
       scale: 1.03;
     }
   }

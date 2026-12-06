@@ -1,6 +1,6 @@
 ---
 /**
- * サイトのヘッダー。左にロゴ（kume）と名前、右にナビ。
+ * サイトのヘッダー。左にロゴ（kume）、右にナビ。名前はリンクの読み上げにだけ使う。
  * 現在地は項目の前の小さな正方形で示し、ページを移るとその正方形が次の項目へ滑る（View Transitions）。
  * ロゴにポインターやフォーカスが乗ると、部品がその場で一回転する。
  */
@@ -77,18 +77,14 @@ const { current } = Astro.props;
     height: 1.5rem;
   }
 
+  /* 名前は見た目では出さず、リンクの名前としてだけ残す */
   .brand-name {
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    color: var(--color-muted);
-    letter-spacing: 0.04em;
-    transition: color var(--dur-hover) var(--ease-out);
-  }
-
-  @media (hover: hover) {
-    .brand:hover .brand-name {
-      color: var(--color-fg);
-    }
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   ul {
@@ -160,16 +156,6 @@ const { current } = Astro.props;
   }
 
   @media (max-width: 30rem) {
-    /* 名前は見た目だけ隠し、リンクの名前としては残す */
-    .brand-name {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
-    }
-
     /* ナビは 1 行に収め、幅いっぱいに均等に並べる */
     nav {
       width: 100%;

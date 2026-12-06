@@ -12,6 +12,10 @@
       },
       {
         "file": "works-4dx-home/03.webp",
+        "alt": "展示で使った4DX@HOMEの効果装置"
+      },
+      {
+        "file": "works-4dx-home/04.webp",
         "alt": "4DX@HOMEのアーキテクチャ図"
       }
     ]
@@ -42,6 +46,10 @@
       },
       {
         "file": "works-encounter/03.webp",
+        "alt": "EnCounterのアプリ使用の流れ"
+      },
+      {
+        "file": "works-encounter/04.webp",
         "alt": "EnCounterのマッチング時の通信"
       }
     ]
@@ -85,10 +93,14 @@
       },
       {
         "file": "works-recooplay/02.webp",
-        "alt": "役割ごとのスマートフォンの操作画面"
+        "alt": "QRコードでスマートフォンから参加する流れ"
       },
       {
         "file": "works-recooplay/03.webp",
+        "alt": "役割ごとのスマートフォンの操作画面"
+      },
+      {
+        "file": "works-recooplay/04.webp",
         "alt": "Re:Cooplayのシステム構成"
       }
     ]
@@ -115,10 +127,14 @@
       },
       {
         "file": "works-sleep-buster/02.webp",
-        "alt": "遠隔操作の画面とロボットの対応"
+        "alt": "Sleep Busterのアプリ使用の流れ"
       },
       {
         "file": "works-sleep-buster/03.webp",
+        "alt": "遠隔操作の画面とロボットの対応"
+      },
+      {
+        "file": "works-sleep-buster/04.webp",
         "alt": "ロボット「バスタ君」"
       }
     ]
@@ -145,10 +161,14 @@
       },
       {
         "file": "works-yokogawa-ai/02.webp",
-        "alt": "横川AIの画面（緊急遮断）"
+        "alt": "横川AIの画面（解錠処理）"
       },
       {
         "file": "works-yokogawa-ai/03.webp",
+        "alt": "横川AIの画面（緊急遮断）"
+      },
+      {
+        "file": "works-yokogawa-ai/04.webp",
         "alt": "横川AIの構成図（会場のPCで操作・状態同期・再生）"
       }
     ]
@@ -184,7 +204,7 @@
     ]
   },
   "works/screact": {
-    "source": "Screactチームの資料（紹介画像、アプリの画面）",
+    "source": "Screactチームの資料（紹介画像、アプリの画面、チラシ）",
     "images": [
       {
         "file": "works-screact/01.webp",
@@ -197,6 +217,10 @@
       {
         "file": "works-screact/03.webp",
         "alt": "Screactの操作フロー（指の状態と位置から操作を決める）"
+      },
+      {
+        "file": "works-screact/04.webp",
+        "alt": "Screactのチラシ（スマホとPCだけで、今ある画面に描く・クリック・ドラッグ・スクロールの操作を後付けする）"
       }
     ]
   },
