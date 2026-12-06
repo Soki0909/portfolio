@@ -243,6 +243,59 @@ test.describe("相棒", () => {
     });
   }
 
+  for (const [path, who, first, reply] of <const>[
+    ["/works/screact", "YouRay", "わっ、YouRay", "ふわ……ここ、どこ？"],
+    ["/works/recooplay", "相棒", "わっ、わんぴー", "連れてこられちゃった"],
+  ]) {
+    test(`${who}を掴んで相手のそばに降ろすと、相棒と作品のキャラクターが会話する（${path}）`, async ({
+      page,
+    }) => {
+      test.skip(test.info().project.name !== "desktop", "相棒がはじめから出ている幅で確かめる");
+      // 自己紹介は済んでいることにする（会話は説明のあと）
+      await page.addInitScript(() => {
+        for (const k of ["recooplay", "screact"])
+          sessionStorage.setItem(`kume-guest-${k}-hello`, "1");
+      });
+      await page.goto(`${path}?buddy-debug`);
+      const c = page.locator("[data-companion]");
+      await expect(c).toHaveClass(/is-on/);
+      const state = () =>
+        page.evaluate(() =>
+          (window as unknown as { __buddy: { state(): Record<string, unknown> } }).__buddy.state(),
+        );
+      await expect.poll(async () => (await state()).comfortable, { timeout: 8000 }).toBe(true);
+      const g = page.locator("[data-guest-layer] [data-guest-body]");
+      await expect
+        .poll(() => g.evaluate((e) => !e.hasAttribute("data-moving")), { timeout: 8000 })
+        .toBe(true);
+      const bf = await feet(page);
+      const gb = (await g.boundingBox())!;
+      if (who === "YouRay") {
+        // YouRay を、相棒の右隣に足もとがそろうように運び、勢いをつけずに放す
+        await page.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2 + 20, { steps: 3 });
+        await expect(g).toHaveAttribute("data-held", "");
+        await page.mouse.move(bf.x + 60, bf.y - gb.height * 0.75, { steps: 10 });
+        await page.waitForTimeout(400);
+        await page.mouse.up();
+      } else {
+        // 相棒を、わんぴーの左隣の少し上へ運び、勢いをつけずに放す（下の足場に降りる）
+        const b = (await c.locator(".body").boundingBox())!;
+        await page.mouse.move(b.x + b.width / 2, b.y + 3);
+        await page.mouse.down();
+        await page.mouse.move(b.x + b.width / 2, b.y + 30, { steps: 3 });
+        await expect(c).toHaveClass(/is-held/);
+        await page.mouse.move(gb.x - 40, gb.y - 10, { steps: 10 });
+        await page.waitForTimeout(400);
+        await page.mouse.up();
+      }
+      // 相棒が話しかけ、キャラクターが答える
+      await expect(c.locator("[data-say]")).toHaveText(first, { timeout: 8000 });
+      await expect(page.locator("[data-guest-say]")).toHaveText(reply, { timeout: 8000 });
+    });
+  }
+
   test("作品のキャラクターがいるページでは、相棒は説明を任せて補助に回る", async ({ page }) => {
     await page.goto("/works/recooplay");
     // しばらくのあいだ、相棒とキャラクターの吹き出しを見張る
