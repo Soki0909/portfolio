@@ -4,8 +4,8 @@
  * - タイトルのリンクをカード全体に広げる（どこを押しても詳細へ）
  * - 担当・役割と外部リンクは詳細ページで扱い、一覧では出さない
  * - 時期と開発形態は文章ではなく札（PeriodStamp）で示す
- * - ポインター・フォーカスでカバーの各マスが回り、タイトルの矢印が伸びる
- * - 詳細へ移るとき、作品名とカバーが詳細ページの見出しと画像へ移る（View Transitions）
+ * - ポインター・フォーカスで画像が寄り、タイトルの矢印が伸びる
+ * - 詳細へ移るとき、カバーを共有する（View Transitions）
  * variant="feature" はカバー付きの大きなカード、"row" は一覧用の行。
  */
 import { formOf, getEventsFor, hrefOf, refOf, type Item } from "../lib/content";
@@ -18,9 +18,6 @@ import { site } from "../data/site";
 interface Props {
   item: Item;
   variant?: "feature" | "row";
-  headingLevel?: 2 | 3 | 4;
-  /** 時期と開発形態の札 */
-  showMeta?: boolean;
   /** 成果の行（Home の代表作品では冒頭の「主な実績」と重なるため出さない） */
   showHighlight?: boolean;
   /** 成果の行を差し替える（Home の主な活動など） */
@@ -29,20 +26,12 @@ interface Props {
   note?: string | undefined;
 }
 
-const {
-  item,
-  variant = "row",
-  headingLevel = 3,
-  showMeta = true,
-  showHighlight = true,
-  highlight,
-  note,
-} = Astro.props;
-const Heading = `h${headingLevel}` as "h3";
+const { item, variant = "row", showHighlight = true, highlight, note } = Astro.props;
 const form = formOf(item);
 const achievement = showHighlight ? (highlight ?? item.data.highlight) : undefined;
 /** 受賞のある作品・活動は、成果の行をトロフィーの印で始める（それ以外は縦線） */
-const awarded = (await getEventsFor(item)).some((e) => e.data.lane === "award");
+const awarded =
+  Boolean(achievement) && (await getEventsFor(item)).some((e) => e.data.lane === "award");
 const ref = refOf(item);
 const hasMedia = mediaOf(ref) !== undefined;
 ---
@@ -50,7 +39,7 @@ const hasMedia = mediaOf(ref) !== undefined;
 <article class:list={["card", variant]} data-card data-ref={ref} data-reveal>
   {variant === "feature" && (hasMedia || site.showImagePlaceholders) && <ItemCover item={item} />}
   <div class="body">
-    <Heading class="title">
+    <h3 class="title">
       <a href={hrefOf(item)}>
         <span class="title-text">{item.data.title}</span>
         <svg class="arrow" viewBox="0 0 16 10" aria-hidden="true">
@@ -58,12 +47,12 @@ const hasMedia = mediaOf(ref) !== undefined;
           <path d="M10.6 0.6 14.6 5l-4 4.4" fill="none" stroke="currentColor" stroke-width="1.2" />
         </svg>
       </a>
-    </Heading>
+    </h3>
     <p class="summary">{item.data.summary}</p>
     {note ? (
       <p class="meta note">{note}</p>
     ) : (
-      showMeta && <PeriodStamp class="meta" period={item.data.period} form={form} />
+      <PeriodStamp class="meta" period={item.data.period} form={form} />
     )}
     {achievement && (
       <p class:list={["achievement", { "is-award": awarded }]}>

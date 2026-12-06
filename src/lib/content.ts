@@ -3,7 +3,6 @@
  * 関連 ID・出来事の参照先が存在しない場合はビルド時にエラーにする。
  */
 import { getCollection, type CollectionEntry } from "astro:content";
-import type { LaneKey } from "../data/lanes";
 import { compareDates, toIsoDay } from "./dates";
 import { buildHistory, type EventInput, type HistoryData, type PeriodInput } from "./history";
 
@@ -35,11 +34,6 @@ export function refOf(item: Item): string {
 
 export function hrefOf(item: Item): string {
   return `/${item.collection}/${item.id}`;
-}
-
-/** 作品・活動の History 上のレーン */
-export function laneOf(item: Item): LaneKey {
-  return item.data.history.lane ?? (item.collection === "works" ? "dev" : "org");
 }
 
 export function kindLabel(item: Item): string {
@@ -174,12 +168,10 @@ export async function getHistory(today: Date = new Date()): Promise<HistoryData>
     ref: refOf(item),
     title: item.data.history.title ?? item.data.title,
     href: hrefOf(item),
-    lane: laneOf(item),
     label: item.data.period.label,
     start: item.data.period.start,
     end: item.data.period.end,
     approximate: item.data.period.approximate,
-    maintenanceFrom: item.data.period.maintenanceFrom,
   }));
   return buildHistory(periods, await Promise.all(events.map(toEventInput)), {
     today: toIsoDay(today),

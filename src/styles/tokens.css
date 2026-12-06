@@ -7,14 +7,11 @@
   --color-bg: #ffffff;
   --color-fg: #0c0c0c;
   --color-muted: #5f5f5f;
-  --color-faint: #9a9a9a;
   --color-line: #e1e1e1;
   --color-line-strong: #0c0c0c;
   --color-surface: #f4f4f3;
   --color-focus: #0c0c0c;
   --color-highlight: #ececea;
-  --color-invert-bg: #0c0c0c;
-  --color-invert-fg: #ffffff;
 
   /*
    * 文字。欧文は Space Grotesk、番号・日付・ラベルは JetBrains Mono。

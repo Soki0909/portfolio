@@ -1,4 +1,4 @@
-// ページ間遷移の種類（戻る・詳細へ・入口から）と、一覧→詳細で共有するカバーの名前付け。
+// ページ間遷移の種類（戻る・入口から）と、一覧と詳細で共有するカバーの名前付け。
 // pagereveal は最初の描画の前に発火するため、head でブロッキングに読み込む。
 (() => {
   const refOf = (url) => {
@@ -25,7 +25,7 @@
     act.entry.index >= 0 &&
     act.entry.index < act.from.index;
 
-  const addTypes = (vt, from, to, back) => {
+  const addTypes = (vt, from, back) => {
     if (back) vt.types.add("back");
     if (pathOf(from) === "/") vt.types.add("entrance");
   };
@@ -34,9 +34,9 @@
   addEventListener("pageswap", (e) => {
     if (!e.viewTransition || !e.activation) return;
     const to = e.activation.entry && e.activation.entry.url;
-    addTypes(e.viewTransition, location.href, to, isBack(e.activation));
+    addTypes(e.viewTransition, location.href, isBack(e.activation));
     const ref = refOf(to);
-    if (ref && nameCover(ref, true)) e.viewTransition.types.add("detail");
+    if (ref) nameCover(ref, true);
   });
 
   // 相棒（scripts/companion.ts）が、遷移が終わってから動き出すための合図
@@ -49,7 +49,7 @@
     if (!e.viewTransition) return;
     const act = window.navigation && navigation.activation;
     const from = act && act.from && act.from.url;
-    addTypes(e.viewTransition, from, location.href, isBack(act));
+    addTypes(e.viewTransition, from, isBack(act));
     // 入口から：入口の大きなロゴ（kume-logo）がヘッダーのロゴの位置へ移る
     if (pathOf(from) === "/") {
       const logo = document.querySelector("[data-site-header] .brand-logo");
@@ -62,11 +62,9 @@
     const dc = document.querySelector("[data-detail-cover]");
     if (dc) {
       if (dc.getBoundingClientRect().top > innerHeight * 0.85) dc.style.viewTransitionName = "none";
-      else e.viewTransition.types.add("detail");
     }
     const ref = refOf(from);
     if (ref && nameCover(ref, true)) {
-      e.viewTransition.types.add("detail");
       e.viewTransition.finished.finally(() => nameCover(ref, false));
     }
   });
