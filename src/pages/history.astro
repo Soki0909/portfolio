@@ -219,9 +219,9 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
                   </span>
                   <span class="ev-body">
                     <span class="ev-title">
-                      {ev.award && <span class="visually-hidden">受賞・発表：</span>}
+                      {ev.group === "award" && <span class="visually-hidden">受賞・発表：</span>}
                       <Phrase text={ev.title} />
-                      {ev.planned && <span class="tag">予定</span>}
+                      {ev.planned && !ev.title.endsWith("予定") && <span class="tag">予定</span>}
                     </span>
                     <a class="ev-target" href={ev.href}>
                       {ev.targetTitle}
