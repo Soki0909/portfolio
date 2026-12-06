@@ -25,8 +25,8 @@ import { Picture } from "astro:assets";
 import SectionHeading from "./SectionHeading.astro";
 import PeriodStamp from "./PeriodStamp.astro";
 import Trophy from "./Trophy.astro";
-import RecooplayCrew from "./RecooplayCrew.astro";
-import { crews } from "../data/companion";
+import PageGuest from "./PageGuest.astro";
+import { guests } from "../data/companion";
 
 interface Props {
   item: Item;
@@ -62,8 +62,8 @@ const awarded = events.some((e) => e.data.lane === "award");
 const role = data.role === form ? undefined : data.role;
 /** 一覧のカードから移るときの共有要素の名前（scripts/transitions.inline.js と対応） */
 const slug = refOf(item).replace("/", "-");
-/** 作品のキャラクターがいれば、画像の下に並べる（data/companion.ts の crews。今は Re:Cooplay だけ） */
-const crew = isWork && item.id in crews;
+/** 作品のキャラクターがいれば、画像の下に立たせる（data/companion.ts の guests。Re:Cooplay と Screact） */
+const guest = isWork && item.id in guests ? (item.id as keyof typeof guests) : undefined;
 ---
 
 <article class="detail container">
@@ -140,7 +140,7 @@ const crew = isWork && item.id in crews;
         >
           <ItemCover item={item} size="hero" eager />
         </div>
-        {crew && <RecooplayCrew />}
+        {guest && <PageGuest kind={guest} />}
       </div>
     )}
   </div>

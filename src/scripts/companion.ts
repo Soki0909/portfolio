@@ -76,7 +76,7 @@ const pickOne = <T>(list: T[] | undefined) =>
  * ========================================================================= */
 
 const SKIP =
-  ".site-header, .skip-link, [data-companion], [data-buddy], .buddy-viz, .buddy-viz-hud, .buddy-dust, .buddy-bar, .buddy-spring, .buddy-loot, [data-ink], [data-fx], [data-crew-layer], [data-crew][data-joined], .wave, [hidden], dialog:not([open])";
+  ".site-header, .skip-link, [data-companion], [data-buddy], .buddy-viz, .buddy-viz-hud, .buddy-dust, .buddy-bar, .buddy-spring, .buddy-loot, [data-ink], [data-fx], [data-guest-layer], [data-guest][data-joined], .wave, [hidden], dialog:not([open])";
 const REPLACED = new Set(["IMG", "VIDEO", "CANVAS", "IFRAME"]);
 const SHAPES = "path, rect, circle, ellipse, polygon, polyline, line";
 
@@ -154,7 +154,14 @@ interface World {
 }
 
 /** 文書の縦の範囲 [y1, y2]（文書座標）にある足場と、立ち止まりを妨げる物を集める */
-function measure(y1: number, y2: number, bars: Bar[], headroom: number, minFree: number): World {
+function measure(
+  y1: number,
+  y2: number,
+  bars: Bar[],
+  headroom: number,
+  minFree: number,
+  ignore?: string,
+): World {
   const sx = scrollX;
   const sy = scrollY;
   const vy1 = y1 - sy;
@@ -282,6 +289,11 @@ function measure(y1: number, y2: number, bars: Bar[], headroom: number, minFree:
     }
     flush();
   }
+
+  // 作品のキャラクター（scripts/guest.ts）が立ち止まる点：そこには立ち止まらない
+  for (const [id, c] of buddyBus().claims)
+    if (id !== ignore)
+      obstacles.push({ x1: c.x - c.w / 2, x2: c.x + c.w / 2, y1: c.y - c.h, y2: c.y });
 
   // 自分で作った足場
   for (const bar of bars) {
@@ -561,18 +573,16 @@ export function initCompanion() {
     if (sayWidth) placeSay();
     publish();
   };
-  /* 仲間（scripts/crew.ts）に足もとの跡を流す */
+  /* 作品のキャラクター（scripts/guest.ts）に足もとを知らせる */
   const bus = buddyBus();
   const publish = () => {
-    const t = performance.now();
-    const air = mode === "air" || mode === "held";
-    bus.shown = mode !== "hidden";
-    bus.width = W;
-    const last = bus.trail[bus.trail.length - 1];
-    if (last && Math.abs(last.x - x) < 0.3 && Math.abs(last.y - y) < 0.3 && last.air === air)
+    if (mode === "hidden") {
+      bus.pos = null;
       return;
-    bus.trail.push({ t, x, y, air });
-    while (bus.trail.length > 2 && t - bus.trail[0]!.t > 4000) bus.trail.shift();
+    }
+    const last = bus.pos;
+    if (last && Math.abs(last.x - x) < 0.3 && Math.abs(last.y - y) < 0.3) return;
+    bus.pos = { t: performance.now(), x, y };
     bus.listeners.forEach((f) => f());
   };
   const setFace = (f: 1 | -1) => {
@@ -791,7 +801,7 @@ export function initCompanion() {
   };
   const sayEvent = (kind: string, urgent = false) => say(pickOne(lines.events[kind]), urgent);
   /*
-   * ページのキャラクター（scripts/crew.ts）との掛け合い。document に "kume:buddy-say" が来たら、
+   * 作品のキャラクター（scripts/guest.ts）との掛け合い。document に "kume:buddy-say" が来たら、
    * 立っていれば相手（at：ページの x 座標）のほうを向いて言う。言えたら detail.said を true にする
    */
   document.addEventListener("kume:buddy-say", (e) => {
@@ -980,6 +990,7 @@ export function initCompanion() {
     // 体が画面の外へはみ出す位置へは行けない（render で押し戻され、着かないまま歩き続けない）
     const docW = document.documentElement.clientWidth;
     const tx = clamp(to, W / 2, docW - W / 2);
+    bus.target = { x: tx, y };
     const dist = Math.abs(tx - x);
     if (dist < 1) return;
     const fast = run || hurry || dist > W * 4;
@@ -1063,6 +1074,7 @@ export function initCompanion() {
     opts: { rise?: number; crouch?: boolean; approach?: boolean } = {},
   ) => {
     const by = phase;
+    bus.target = { x: tx, y: ty };
     // 急いでスクロールしている最中は走って寄らない（そのあいだに置いていかれる）。
     // 着地点は pickIn が放物線の幅に収まるものを選ぶ
     if (opts.approach !== false && Math.abs(velocity()) <= 150) {
@@ -1141,6 +1153,7 @@ export function initCompanion() {
 
   /** 跳び板：足もとに出し、縮めてから (tx, ty) へ放り上げる */
   const spring = async (tx: number, ty: number) => {
+    bus.target = { x: tx, y: ty };
     // 跳び板からも、狭い放物線で上がる（横へ離れていれば、先に走って近づく）。
     // 上へ読み戻っている最中は、走るあいだに画面が流れて置いていかれるので、すぐに上がる
     const to = velocity() < -150 ? tx : await approach(tx, ty);
@@ -1449,7 +1462,7 @@ export function initCompanion() {
   };
   /* ---------- 会いに行く ---------- */
   /*
-   * ページのキャラクター（data-meet の要素。components/RecooplayCrew.astro・scripts/crew.ts）：
+   * ページのキャラクター（data-meet の要素。components/PageGuest.astro・scripts/guest.ts）：
    * 画面に見えたら一度だけ、キャラクターが立つ床の右端まで行く。着いたら "kume:buddy-meet" を出す
    * （掛け合いはキャラクターの側が始める）。立つ所がない・何度か試して届かなければあきらめる
    */
@@ -1457,11 +1470,14 @@ export function initCompanion() {
     el: HTMLElement;
     done: boolean;
     tries: number;
+    /** 立つ所が初めて見つからなかった時刻（0 はまだ） */
+    missed: number;
   }
   const meets: Meet[] = [...document.querySelectorAll<HTMLElement>("[data-meet]")].map((e) => ({
     el: e,
     done: false,
     tries: 0,
+    missed: 0,
   }));
   /** 床の線の上で、キャラクターの右の立つ所 */
   const meetSpot = (m: Meet, w: World) => {
@@ -1571,36 +1587,30 @@ export function initCompanion() {
   }
 
   /*
-   * 仲間が立つ所：相棒の近くで、画面に見えている足場の空いた区間に、幅 cw ずつ並べる（近い順）。
-   * 相棒の立っている所は除く。動いている最中は測らない
+   * 作品のキャラクターが立ち止まれる点：画面に見えている足場の、幅 w・高さ h が空いた区間の端。
+   * 相棒の立っている所（と跳んでいく先）は除く
    */
-  bus.spots = (n, cw) => {
-    if (mode !== "stand" || running || grabbed) return null;
+  bus.standable = (w, h, ignore) => {
     const v = view();
-    const h = v.bottom - v.top;
-    const w = measure(y - h * 0.6, y + h * 0.6, bars, cw * 1.5, cw + 4);
-    const step = cw + 6;
-    const cands: { x: number; y: number; d: number }[] = [];
-    for (const s of w.surfaces) {
-      if (s.floor || s.made || s.y - cw * 1.5 < v.top || s.y > v.bottom - 4) continue;
-      for (const [a, b] of s.free) {
-        const lo = Math.max(a, v.left) + cw / 2 + 2;
-        const hi = Math.min(b, v.right) - cw / 2 - 2;
-        // 相棒に近い端から並べる
-        const fromRight = Math.abs(hi - x) < Math.abs(lo - x);
-        for (let k = 0; lo + k * step <= hi; k++) {
-          const px = fromRight ? hi - k * step : lo + k * step;
-          if (Math.abs(s.y - y) < 3 && Math.abs(px - x) < D.body / 2 + cw / 2 + 4) continue;
-          cands.push({ x: px, y: s.y, d: Math.abs(px - x) + Math.abs(s.y - y) * 1.6 });
-        }
-      }
-    }
-    cands.sort((p, q) => p.d - q.d);
+    const vh = v.bottom - v.top;
+    const m = measure(v.top - vh * 0.1, v.bottom + vh * 0.1, bars, h, w + 4, ignore);
     const out: { x: number; y: number }[] = [];
-    for (const c of cands) {
-      if (out.length >= n) break;
-      if (out.some((o) => Math.abs(o.y - c.y) < 3 && Math.abs(o.x - c.x) < step - 1)) continue;
-      out.push({ x: c.x, y: c.y });
+    const away = (px: number, py: number, bx: number, by: number) =>
+      Math.abs(py - by) > Math.max(h, W) || Math.abs(px - bx) > (D.body + w) / 2 + 6;
+    for (const s of m.surfaces) {
+      if (s.floor || s.made || s.y - h < v.top || s.y > v.bottom) continue;
+      for (const [a, b] of s.free) {
+        const lo = Math.max(a, v.left) + w / 2 + 2;
+        const hi = Math.min(b, v.right) - w / 2 - 2;
+        if (hi < lo) continue;
+        for (const px of hi - lo > w * 1.5 ? [hi, lo] : [hi])
+          if (
+            away(px, s.y, x, y) &&
+            (mode !== "air" || !flight || away(px, s.y, flight.tx, flight.ty)) &&
+            (!bus.target || away(px, s.y, bus.target.x, bus.target.y))
+          )
+            out.push({ x: px, y: s.y });
+      }
     }
     return out;
   };
@@ -1951,7 +1961,11 @@ export function initCompanion() {
     // ページのキャラクターに会いに行く
     const meet = wantedMeet(v);
     const mAt = meet && meetSpot(meet, w);
-    if (meet && (!mAt || meet.tries > 4)) meet.done = true;
+    // 立つ所が見つからないのは、読み込み中で床の形が定まっていないこともある。何度か見てからあきらめる
+    if (meet && !mAt && performance.now() - (meet.missed ||= performance.now()) > 4000)
+      meet.done = true;
+    if (meet && mAt) meet.missed = 0;
+    if (meet && mAt && meet.tries > 4) meet.done = true;
     else if (meet && mAt) {
       if (Math.abs(mAt.x - x) < 2 && Math.abs(mAt.y - y) < 2) {
         meet.done = true;

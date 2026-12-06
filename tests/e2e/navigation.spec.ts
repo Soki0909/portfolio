@@ -195,51 +195,79 @@ test.describe("相棒", () => {
     await expect(page.locator("[data-viz-toggle]")).toHaveAttribute("aria-pressed", "false");
   });
 
-  test("Re:Cooplay では作品のキャラクターが並び、相棒が会いに来て掛け合う", async ({ page }) => {
-    await page.goto("/works/recooplay");
-    const crew = page.locator("[data-crew]");
-    await expect(crew).toHaveAttribute("aria-hidden", "true");
-    await expect(page.locator("[data-member]")).toHaveCount(4);
-    // 押すと、そのキャラクターが一言
-    await page.locator('[data-member="p4"]').click();
-    await expect(page.locator('[data-member="p4"] [data-crew-say]')).toHaveText(
-      /次はおれの番！|全速力！/,
-    );
-    await crew.scrollIntoViewIfNeeded();
-    // 相棒が床の右端まで来て、会ったときの掛け合い（相棒の問いかけ → キャラクターの返事）が始まる
-    const companion = page.locator("[data-companion]");
-    await expect(companion.locator("[data-say]")).toHaveText("この子たち、だれ？", {
-      timeout: 15000,
+  for (const [path, name, ask, poke] of <const>[
+    ["/works/recooplay", "Re:Cooplay", "きみ、だれ？", /呼んだ？|跳ぶよ！|一緒に行こう/],
+    ["/works/screact", "Screact", "わっ、おばけ？", /ふわっ|さわっても、すり抜けるよ|……見てるよ/],
+  ]) {
+    test(`${name} では作品のキャラクターが床に立ち、相棒が会いに来て掛け合う`, async ({ page }) => {
+      await page.goto(path);
+      const floor = page.locator("[data-guest]");
+      await expect(floor).toHaveAttribute("aria-hidden", "true");
+      await expect(page.locator("[data-guest-body]")).toHaveCount(1);
+      // 押すと一言
+      // 相棒が前を通っていても、キャラクターを押したことにする
+      await page.locator("[data-guest-body] svg").dispatchEvent("click");
+      await expect(page.locator("[data-guest-say]")).toHaveText(poke);
+      await floor.scrollIntoViewIfNeeded();
+      // 相棒が床の右端まで来て、会ったときの掛け合い（相棒の問いかけ → キャラクターの返事）が始まる
+      const companion = page.locator("[data-companion]");
+      await expect(companion.locator("[data-say]")).toHaveText(ask, { timeout: 15000 });
+      const box = await floor.boundingBox();
+      const at = await feet(page);
+      expect(Math.abs(at.y - (box!.y + box!.height))).toBeLessThan(6);
+      await expect(page.locator("[data-guest-say].is-on")).toHaveCount(1, { timeout: 5000 });
     });
-    const floor = await crew.boundingBox();
-    const at = await feet(page);
-    expect(Math.abs(at.y - (floor!.y + floor!.height))).toBeLessThan(6);
-    await expect(page.locator("[data-crew-say].is-on")).toHaveCount(1, { timeout: 5000 });
-  });
+  }
 
-  test("Re:Cooplay の4人は仲間になり、相棒についてページを飛び回る", async ({ page }) => {
-    await page.goto("/works/recooplay");
-    await page.locator("[data-crew]").scrollIntoViewIfNeeded();
-    // 掛け合いのあと、4人は床を離れる
-    await expect(page.locator("[data-crew-layer] [data-member]")).toHaveCount(4, {
-      timeout: 25000,
+  for (const path of ["/works/recooplay", "/works/screact"]) {
+    test(`作品のキャラクターは床を離れ、相棒とは別の点に立ち止まって動き回る（${path}）`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      await page.locator("[data-guest]").scrollIntoViewIfNeeded();
+      // 掛け合いのあと、床を離れる
+      await expect(page.locator("[data-guest-layer] [data-guest-body]")).toHaveCount(1, {
+        timeout: 25000,
+      });
+      // 読み進めると、画面の中の点へ移って立ち止まる。その点は相棒の立つ所と重ならず、
+      // 相棒もキャラクターの点（claims）には立ち止まらない
+      await page.mouse.wheel(0, 700);
+      const state = () =>
+        page.evaluate(() => {
+          const g = document.querySelector("[data-guest-layer] [data-guest-body]")!;
+          const r = g.getBoundingClientRect();
+          const b = document.querySelector("[data-companion]")!.getBoundingClientRect();
+          const bx = b.left + b.width / 2 + scrollX;
+          const by = b.bottom + scrollY;
+          const onClaim = [...(window.__kumeBuddyBus?.claims.values() ?? [])].some(
+            (c) => Math.abs(bx - c.x) < c.w / 2 && by > c.y - c.h && by <= c.y + 1,
+          );
+          return {
+            moving: g.hasAttribute("data-moving"),
+            inView: r.top >= 0 && r.bottom <= innerHeight,
+            overlap: !(
+              r.right <= b.left ||
+              b.right <= r.left ||
+              r.bottom <= b.top ||
+              b.bottom <= r.top
+            ),
+            onClaim,
+            wide: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          };
+        });
+      const settled = async () => {
+        const s = await state();
+        return !s.moving && s.inView && !s.overlap && !s.onClaim && !s.wide;
+      };
+      await expect.poll(settled, { timeout: 12000 }).toBe(true);
+      // 相棒が床を降りたら、床の線は消える
+      await expect(page.locator("[data-guest]")).toHaveAttribute("data-joined", "");
+      // 少し待っても、重なったり逃げ合ったりしていない
+      await page.waitForTimeout(1500);
+      const s = await state();
+      expect(s.overlap || s.onClaim || s.wide).toBe(false);
     });
-    await expect(page.locator("[data-crew]")).toHaveAttribute("data-joined", "");
-    // 読み進めると、相棒について来て近くに並ぶ
-    await page.mouse.wheel(0, 700);
-    await expect
-      .poll(
-        async () => {
-          const b = await feet(page);
-          const ys = await page
-            .locator("[data-crew-layer] [data-member]")
-            .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom));
-          return Math.max(...ys.map((y) => Math.abs(y - b.y)));
-        },
-        { timeout: 10000 },
-      )
-      .toBeLessThan(160);
-  });
+  }
 
   test("動きを減らす設定では出さず、見出しの静止版を見せる", async ({ browser }) => {
     const ctx = await browser.newContext({ reducedMotion: "reduce" });

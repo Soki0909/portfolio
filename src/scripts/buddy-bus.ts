@@ -1,6 +1,9 @@
 /**
- * 相棒（scripts/companion.ts）と、ページのキャラクター（scripts/crew.ts）のあいだの連絡口。
- * 相棒は動くたびに足もとの位置を流し、仲間はその跡をたどってついてくる。
+ * 相棒（scripts/companion.ts）と、作品のキャラクター（scripts/guest.ts）のあいだの連絡口。
+ * - 相棒は動くたびに足もとの位置を知らせる
+ * - キャラクターは立ち止まる点を claims に書いておく。相棒はそこを足場から外し（立ち止まらない）、
+ *   キャラクターどうしも避け合う
+ * - キャラクターは相棒に、画面の中の立ち止まれる点（standable）を測ってもらう
  * 二つのスクリプトが別々に読み込まれても同じものを使うよう、window に 1 つだけ置く。
  */
 export interface BuddySample {
@@ -9,27 +12,28 @@ export interface BuddySample {
   /** 足もとの中心（文書座標） */
   x: number;
   y: number;
-  /** 宙にいる・掴まれている */
-  air: boolean;
 }
-export interface BuddySpot {
+export interface GuestClaim {
+  /** 足もとの中心（文書座標）と体の大きさ */
   x: number;
   y: number;
+  w: number;
+  h: number;
 }
 export interface BuddyBus {
-  /** 直近の足もとの跡（古い順。数秒分） */
-  trail: BuddySample[];
-  /** 相棒が見えている（出ている）か */
-  shown: boolean;
-  /** 相棒の体の幅（px） */
-  width: number;
-  /** 動いたときに呼ぶ */
+  /** 相棒の今の足もと（出ていなければ null） */
+  pos: BuddySample | null;
+  /** 相棒が今向かっている所（歩く・跳ぶ先の足もと）。キャラクターはそこを選ばない */
+  target: { x: number; y: number } | null;
+  /** 相棒が動いたときに呼ぶ */
   listeners: Set<() => void>;
+  /** キャラクターが立ち止まる（立ち止まりに行く）点。キーはキャラクターの名前 */
+  claims: Map<string, GuestClaim>;
   /**
-   * 相棒の近くの、立ち止まれる空いた所を n か所（近い順）。w は 1 体の幅。
-   * 相棒が動いている最中など、測れないときは null
+   * 画面に見えている足場の上で、幅 w・高さ h の体が立ち止まれる点（区間の端）。
+   * 相棒の立っている所と、ほかのキャラクターの点（ignore 以外）は除く。相棒がいなければ null
    */
-  spots: ((n: number, w: number) => BuddySpot[] | null) | null;
+  standable: ((w: number, h: number, ignore?: string) => { x: number; y: number }[]) | null;
 }
 
 declare global {
@@ -40,9 +44,9 @@ declare global {
 
 export const buddyBus = (): BuddyBus =>
   (window.__kumeBuddyBus ??= {
-    trail: [],
-    shown: false,
-    width: 44,
+    pos: null,
+    target: null,
     listeners: new Set(),
-    spots: null,
+    claims: new Map(),
+    standable: null,
   });
