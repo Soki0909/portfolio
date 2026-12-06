@@ -17,7 +17,7 @@ const period = z.object({
   end: partialDate.nullable(),
   /** start / end が表示用の文言より粗い・推定である（学期など）。History で端をぼかして示す */
   approximate: z.boolean().default(false),
-  /** この時期から新しい開発をせず、保守・運用している（History で棒の後半を斜線で示す） */
+  /** この時期から新しい開発をせず、保守・運用している（原稿の記録用） */
   maintenanceFrom: partialDate.optional(),
 });
 
@@ -55,7 +55,7 @@ const itemBase = z.object({
   related: z.array(itemRef).default([]),
   /** 作品・活動以外のサイト内参照（例：About の学修・資格） */
   seeAlso: z.array(z.object({ label: z.string(), href: z.string().startsWith("/") })).default([]),
-  /** History 上の表示。省略時は title とコレクションの既定レーン */
+  /** History の表示名と原稿上の分類。棒の表示分類はコレクションから決まる。 */
   history: z
     .object({
       title: z.string().optional(),

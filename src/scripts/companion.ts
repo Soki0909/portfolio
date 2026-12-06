@@ -2627,8 +2627,10 @@ export function initCompanion() {
     }),
   };
   const vizButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-viz-toggle]")];
+  let vizEnabled = false;
   let unmountViz: (() => void) | null = null;
   const setViz = async (on: boolean) => {
+    vizEnabled = on;
     try {
       if (on) localStorage.setItem(VIZ_STORE, "1");
       else localStorage.removeItem(VIZ_STORE);
@@ -2640,12 +2642,17 @@ export function initCompanion() {
       return;
     }
     if (unmountViz) return;
-    const m = await import("./companion-viz");
-    unmountViz = m.mountViz(probe, () => void setViz(false));
+    try {
+      const m = await import("./companion-viz");
+      // 読み込み中の切り替えを反映し、同じモジュールを待っている処理があっても一度だけ開く。
+      if (vizEnabled && !unmountViz) unmountViz = m.mountViz(probe, () => void setViz(false));
+    } catch {
+      if (vizEnabled) void setViz(false);
+    }
   };
   for (const b of vizButtons) {
     b.hidden = false;
-    b.addEventListener("click", () => void setViz(b.getAttribute("aria-pressed") !== "true"));
+    b.addEventListener("click", () => void setViz(!vizEnabled));
   }
 
   /* ---------- 始まり ---------- */

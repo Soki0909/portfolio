@@ -13,13 +13,10 @@ export interface PeriodInput {
   ref: string;
   title: string;
   href: string;
-  lane: LaneKey;
   label: string;
   start: string;
   end: string | null;
   approximate: boolean;
-  /** この時期から保守・運用（新しい開発はしていない） */
-  maintenanceFrom?: string | undefined;
 }
 
 export interface EventInput {
@@ -38,12 +35,12 @@ export interface EventInput {
 }
 
 /** 表示の分類。作品（制作・発信）／活動（企画運営・その他・経歴）／受賞（受賞・発表） */
-export type Group = "work" | "act" | "award";
-export const GROUPS: { key: Group; label: string }[] = [
+export const GROUPS = [
   { key: "work", label: "作品" },
   { key: "act", label: "活動" },
   { key: "award", label: "受賞・発表" },
-];
+] as const;
+export type Group = (typeof GROUPS)[number]["key"];
 
 export function groupOfLane(lane: LaneKey): Group {
   if (lane === "award") return "award";
