@@ -307,6 +307,39 @@ test("入口：JS なしでもボタンで Home へ", async ({ browser }) => {
   await ctx.close();
 });
 
+test("ロゴで入口へ戻ると、遷移のあとにロゴが組み上がる", async ({ page }) => {
+  // 一度入口から進んでおく（2 回目以降の入口）
+  await page.goto("/");
+  await page.locator("[data-entrance-link]").click();
+  await expect(page).toHaveURL(/\/home$/);
+  await page.locator(".site-header .brand").click();
+  await expect(page).toHaveURL(/\/$/);
+  // 遷移が終わった時点では、まだ組み上がっていない（遷移の途中で組み上がり終えていない。#183）
+  const progress = await page.evaluate(async () => {
+    const vt = await (window as unknown as { __pageReveal?: Promise<ViewTransition | null> })
+      .__pageReveal;
+    await vt?.finished;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const anims = document
+      .querySelector("[data-logo-wrap] [data-kume]")!
+      .getAnimations({ subtree: true });
+    // 組み上がりの進み具合の平均（0 = ばらばら、1 = 組み上がった）
+    const progress = anims.map((a) => a.effect?.getComputedTiming().progress ?? 1);
+    return progress.reduce((x, y) => x + y, 0) / Math.max(1, progress.length);
+  });
+  expect(progress).toBeLessThan(0.5);
+  // そのあと組み上がる
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.querySelector("[data-logo-wrap] [data-kume]")!.getAnimations({ subtree: true })
+            .length,
+      ),
+    )
+    .toBe(0);
+});
+
 test("入口：Enter キーで Home へ", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Enter");
