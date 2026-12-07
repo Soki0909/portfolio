@@ -265,6 +265,29 @@ button {
     animation: vt-fade-in var(--dur-state) var(--ease-out) calc(var(--dur-turn) * 0.5) both;
   }
 
+  /* 入口へ戻る：本編が薄れて入口に切り替わる（入口のロゴはそこで部品から組み上がる） */
+  html:active-view-transition-type(exit)::view-transition {
+    background: none;
+  }
+
+  html:active-view-transition-type(exit)::view-transition-old(root) {
+    animation: vt-fade-out var(--dur-state) var(--ease-in) both;
+  }
+
+  html:active-view-transition-type(exit)::view-transition-new(root) {
+    animation: vt-fade-in var(--dur-state) var(--ease-out) calc(var(--dur-turn) * 0.4) both;
+  }
+
+  html:active-view-transition-type(exit)::view-transition-old(site-header) {
+    animation: vt-fade-out var(--dur-hover) var(--ease-in) both;
+  }
+
+  /* 入口の大きなロゴは、遷移のあいだ写しを出さない（組み上がりはページ側で見せる） */
+  html:active-view-transition-type(exit)::view-transition-new(kume-logo) {
+    animation: none;
+    opacity: 0;
+  }
+
   ::view-transition-group(kume-logo) {
     z-index: 2;
   }

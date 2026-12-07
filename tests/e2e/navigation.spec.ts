@@ -250,14 +250,24 @@ test("入口：Enter キーで Home へ", async ({ page }) => {
   await expect(page).toHaveURL(/\/home$/);
 });
 
-test("共通ナビで各ページへ移動し、現在地が示される", async ({ page }) => {
-  await page.goto("/home");
+test("共通ナビで各ページへ移動し、現在地が示される。ロゴは入口へ戻る", async ({ page }) => {
+  await page.goto("/about");
+  const main = page.getByRole("navigation", { name: "メイン" });
+  await expect(main.getByRole("link")).toHaveText([
+    "Home",
+    "Works",
+    "Activities",
+    "History",
+    "Articles",
+    "About",
+  ]);
   for (const [name, path] of [
+    ["Home", "/home"],
     ["Works", "/works"],
     ["Activities", "/activities"],
-    ["About", "/about"],
-    ["Articles", "/articles"],
     ["History", "/history"],
+    ["Articles", "/articles"],
+    ["About", "/about"],
   ] as const) {
     await page.getByRole("navigation", { name: "メイン" }).getByRole("link", { name }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
@@ -265,8 +275,9 @@ test("共通ナビで各ページへ移動し、現在地が示される", async
       page.getByRole("navigation", { name: "メイン" }).getByRole("link", { name }),
     ).toHaveAttribute("aria-current", "page");
   }
-  await page.getByRole("link", { name: "久米 蒼輝" }).first().click();
-  await expect(page).toHaveURL(/\/home$/);
+  await page.getByRole("link", { name: "久米 蒼輝（入口へ）" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("[data-entrance-link]")).toBeVisible();
 });
 
 test("Home → 作品詳細 → 戻る", async ({ page }) => {
