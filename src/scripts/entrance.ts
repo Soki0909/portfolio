@@ -37,6 +37,8 @@ const DIRS: [number, number][] = [
   [0, -1],
 ];
 
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
 export function initEntrance() {
   const link = document.querySelector<HTMLAnchorElement>("[data-entrance-link]");
   const logo = document.querySelector<SVGSVGElement>("[data-logo-wrap] [data-kume]");
@@ -52,10 +54,45 @@ export function initEntrance() {
       return false;
     }
   })();
-  assemblePieces(
-    logo,
-    seen ? { duration: 560, stagger: 12 } : { delay: 200, duration: 900, stagger: 36 },
+  /**
+   * ロゴを部品から組み上げる。ページ間の遷移の途中で動き出すと、遷移が終わるころには組み上がっていて
+   * 動きが見えない（#183）。部品をばらした状態で止めておき、遷移が終わってから動かす
+   */
+  let run = 0;
+  const assemble = async (reveal: Promise<ViewTransition | null | undefined>) => {
+    const id = ++run;
+    for (const a of logo.getAnimations({ subtree: true })) a.cancel();
+    const anims = assemblePieces(
+      logo,
+      seen ? { duration: 760, stagger: 24 } : { delay: 200, duration: 900, stagger: 36 },
+    );
+    if (!anims.length) return;
+    for (const a of anims) a.pause();
+    try {
+      // 遷移の合図が来ないブラウザでも、少し待てば動き出す
+      const vt = await Promise.race([reveal, wait(1500).then(() => null)]);
+      await Promise.race([vt?.finished, wait(2500)]);
+    } catch {
+      /* 遷移が中断されても組み上げる */
+    }
+    // 待つあいだに組み直しが始まっていたら、古い動きは使わない
+    if (id === run) for (const a of anims) a.play();
+  };
+  void assemble(
+    (window as unknown as { __pageReveal?: Promise<ViewTransition | null> }).__pageReveal ??
+      Promise.resolve(null),
   );
+  // 「戻る」で保存済みの画面から戻ったときも、組み上がりから見せる
+  addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    void assemble(
+      new Promise((resolve) =>
+        addEventListener("pagereveal", (r) => resolve((r as PageRevealEvent).viewTransition), {
+          once: true,
+        }),
+      ),
+    );
+  });
 
   const leave = () => {
     try {

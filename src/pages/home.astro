@@ -89,7 +89,14 @@ const targets = await getTargetMap();
             <Trophy class="cup" seed={i * 3 + 2} />
             <p class="what">
               <span class="contest">{h.data.contest ?? ""}</span>{" "}
-              <strong class="prize">{h.data.prize ?? h.data.title}</strong>
+              <strong class="prize">
+                {(h.data.prize ?? h.data.title).split("・").map((part, k, all) => (
+                  <span class="part">
+                    {part}
+                    {k < all.length - 1 && "・"}
+                  </span>
+                ))}
+              </strong>
             </p>
             {h.item && (
               <a href={hrefOf(h.item)} class="h-work">
@@ -362,7 +369,9 @@ const targets = await getTargetMap();
     line-height: 1.55;
   }
 
+  /* 狭い画面では大会名を 1 行目に置き、賞の名前は「・」の区切りでだけ折り返す（#184） */
   .contest {
+    display: block;
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     letter-spacing: 0.04em;
@@ -370,7 +379,20 @@ const targets = await getTargetMap();
   }
 
   .prize {
+    display: block;
     font-size: var(--text-sm);
+  }
+
+  .prize .part {
+    display: inline-block;
+  }
+
+  /* 1 行に収まる幅でだけ、大会名と賞の名前を続けて組む */
+  @media (min-width: 64rem) {
+    .contest,
+    .prize {
+      display: inline;
+    }
   }
 
   .when {
