@@ -2,9 +2,14 @@
 /**
  * サイトのヘッダー。左にロゴ（kume。入口 / へ戻る）、右にナビ。名前はリンクの読み上げにだけ使う。
  * 現在地は項目の前の小さな正方形で示し、ページを移るとその正方形が次の項目へ滑る（View Transitions）。
+ * スマホ幅（〜40rem）ではナビをメニューボタンにまとめる（#181）。メニューは popover で開き、JS は使わない。
+ * メニューには、ページ（日本語の副題つき）、外部アカウント、入口へのリンクを入れる。
+ * popover に対応しないブラウザでは、メニューの中身をそのままヘッダーの下に並べる。
  */
 import Logo from "./Logo.astro";
+import SocialLinks from "./SocialLinks.astro";
 import { nav, site, type NavKey } from "../data/site";
+import { socialLinks } from "../data/profile";
 
 interface Props {
   current?: NavKey | undefined;
@@ -19,7 +24,7 @@ const { current } = Astro.props;
       <Logo class="brand-logo" label="" />
       <span class="brand-name">{site.shortName}（入口へ）</span>
     </a>
-    <nav aria-label="メイン">
+    <nav aria-label="メイン" class="bar">
       <ul>
         {nav.map((item) => (
           <li>
@@ -31,6 +36,42 @@ const { current } = Astro.props;
         ))}
       </ul>
     </nav>
+    <button type="button" class="menu-button" popovertarget="site-menu">
+      <span class="lines" aria-hidden="true">
+        <span></span>
+        <span></span>
+      </span>
+      <span class="word" lang="en">
+        <span class="open-word">Menu</span>
+        <span class="close-word">Close</span>
+      </span>
+    </button>
+    <div class="menu" id="site-menu" popover>
+      <nav aria-label="メイン">
+        <ul class="pages">
+          {nav.map((item) => (
+            <li>
+              <a href={item.href} aria-current={current === item.key ? "page" : undefined}>
+                <span class="mark" aria-hidden="true" />
+                <span class="en" lang="en">
+                  {item.label}
+                </span>
+                <span class="ja">{item.ja}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div class="menu-foot">
+        <SocialLinks links={socialLinks} layout="list" />
+        <a class="to-entrance" href="/">
+          最初のページへ{" "}
+          <span class="arrow" aria-hidden="true">
+            →
+          </span>
+        </a>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -154,33 +195,198 @@ const { current } = Astro.props;
     view-transition-name: nav-mark;
   }
 
-  @media (max-width: 30rem) {
-    /* ナビは 1 行に収め、幅いっぱいに均等に並べる */
-    nav {
-      width: 100%;
-    }
-
-    ul {
-      flex-wrap: nowrap;
-      justify-content: space-between;
-      gap: 0;
-    }
-
-    nav a {
-      gap: var(--space-1);
-      font-size: var(--text-xs);
-      letter-spacing: 0;
-      white-space: nowrap;
-    }
+  /* ---------- スマホ幅：メニューボタン（#181） ---------- */
+  .menu-button,
+  .menu {
+    display: none;
   }
 
-  /* 1 行に収まらない幅（〜352px）では、3 つずつ 2 行に並べる */
-  @media (max-width: 22rem) {
-    ul {
+  @media (max-width: 39.99rem) {
+    .inner {
+      flex-wrap: nowrap;
+    }
+
+    .bar {
+      display: none;
+    }
+
+    .menu-button {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      margin-right: calc(var(--space-2) * -1);
+      padding: var(--space-2);
+      border: 0;
+      background: none;
+      color: var(--color-fg);
+      font: inherit;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      letter-spacing: var(--tracking-label);
+      cursor: pointer;
+    }
+
+    /* 2 本の線。開くと交差して × になる */
+    .lines {
+      position: relative;
+      width: 1.125rem;
+      height: 0.625rem;
+    }
+
+    .lines span {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: var(--line-bold);
+      background: currentColor;
+      transition:
+        top var(--dur-state) var(--ease-turn),
+        rotate var(--dur-state) var(--ease-turn);
+    }
+
+    .lines span:first-child {
+      top: 0;
+    }
+
+    .lines span:last-child {
+      top: calc(100% - var(--line-bold));
+    }
+
+    .close-word {
+      display: none;
+    }
+
+    /* popover に対応しないブラウザ：メニューの中身をヘッダーの下に並べる（ボタンは出さない） */
+    @supports not selector(:popover-open) {
+      .inner {
+        flex-wrap: wrap;
+      }
+
+      .menu-button {
+        display: none;
+      }
+
+      .menu {
+        display: block;
+        width: 100%;
+      }
+
+      .menu-foot {
+        display: none;
+      }
+    }
+
+    @supports selector(:popover-open) {
+      .site-header:has(.menu:popover-open) {
+        border-bottom-color: var(--color-line);
+      }
+
+      .site-header:has(.menu:popover-open) .lines span:first-child {
+        top: calc(50% - var(--line-bold) / 2);
+        rotate: 45deg;
+      }
+
+      .site-header:has(.menu:popover-open) .lines span:last-child {
+        top: calc(50% - var(--line-bold) / 2);
+        rotate: -45deg;
+      }
+
+      .site-header:has(.menu:popover-open) .open-word {
+        display: none;
+      }
+
+      .site-header:has(.menu:popover-open) .close-word {
+        display: inline;
+      }
+
+      /* ヘッダーの下を覆う一枚。ヘッダー（ロゴと閉じるボタン）は見えたまま */
+      .menu:popover-open {
+        position: fixed;
+        inset: var(--menu-top, calc(var(--u) * 8)) 0 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-7);
+        width: auto;
+        height: auto;
+        margin: 0;
+        padding: var(--space-5) var(--gutter, var(--space-5)) var(--space-7);
+        overflow-y: auto;
+        border: 0;
+        border-top: var(--line) solid var(--color-line);
+        background: var(--color-bg);
+        color: var(--color-fg);
+        opacity: 1;
+        translate: 0 0;
+        transition:
+          opacity var(--dur-state) var(--ease-out),
+          translate var(--dur-state) var(--ease-out),
+          display var(--dur-state) allow-discrete,
+          overlay var(--dur-state) allow-discrete;
+      }
+
+      @starting-style {
+        .menu:popover-open {
+          opacity: 0;
+          translate: 0 calc(var(--space-3) * -1);
+        }
+      }
+
+      .menu::backdrop {
+        background: transparent;
+      }
+
+      /* 開いているあいだは後ろのページをスクロールさせない */
+      :global(html:has(#site-menu:popover-open)) {
+        overflow: hidden;
+      }
+    }
+
+    .pages {
       display: grid;
-      grid-template-columns: repeat(3, auto);
-      justify-content: space-between;
-      row-gap: 0;
+      gap: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .pages li + li {
+      border-top: var(--line) solid var(--color-line);
+    }
+
+    .pages a {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-3);
+      padding-block: var(--space-3);
+      font-family: var(--font-display, inherit);
+      font-size: var(--text-2xl);
+      font-weight: var(--weight-bold);
+      letter-spacing: -0.01em;
+      color: var(--color-fg);
+    }
+
+    .pages .mark {
+      align-self: center;
+      width: 0.5rem;
+      height: 0.5rem;
+    }
+
+    .pages .ja {
+      margin-left: auto;
+      font-family: var(--font-jp, inherit);
+      font-size: var(--text-xs);
+      font-weight: var(--weight-medium);
+      letter-spacing: 0.04em;
+      color: var(--color-muted);
+    }
+
+    .menu-foot {
+      display: grid;
+      gap: var(--space-5);
+      font-size: var(--text-sm);
+    }
+
+    .to-entrance {
+      justify-self: start;
     }
   }
 </style>
