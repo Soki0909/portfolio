@@ -67,6 +67,7 @@ docs/decisions/       ADR
 - 入口の演出は `src/pages/index.astro` と `scripts/entrance.ts` に加える。中央の Open（JS なしでも押せるリンク）と Enter で `/home` へ進み、ほかの場所を押すと円が広がって白黒が反転し、部品が飛び出す（遷移しない）。直接アクセスで入口を強制しないことは維持する。ロゴがヘッダーへ移る動きは View Transitions の `entrance` 型と共有名 `kume-logo`（`global.css`、`transitions.inline.js`）。
 - 作品カードの反応は `ItemCard`。ホバーの表現は `@media (hover: hover)` の中に書き、タッチでは押した跡を残さない。
 - History は年ごとの章（12 か月の目盛りに作品・活動の棒、棒の上の印、出来事の一覧）。組み立ては `src/lib/history.ts`、表示は `history.astro`、絞り込み（ポップアップ、`?show=&from=&to=`）は `scripts/history.ts`。
+- ヘッダーは `SiteHeader`。ロゴは入口（`/`）へ戻る。スマホ幅（〜40rem）ではナビをメニューボタンにまとめ、popover で開く（JS なし。#181）。メニューにはページ（日本語の副題つき）・外部アカウント・入口へのリンクを入れる。ナビの順番と副題は `src/data/site.ts` の `nav`。
 - 時期と開発形態の札は `PeriodStamp`、受賞のトロフィーは `Trophy`（部品で組む）、外部サービスのアイコンは `SocialLinks`（`data/brand-icons.ts`）。
 - 作品・活動の画像は `src/assets/items/<ref>/NN.webp` に置き、`src/data/media.json` に代替テキストと出典を書く（`ItemCover`・`ItemDetail` が読む）。画像のない作品は一覧で作品名の組版、詳細では画像を出さない。
 - 動きは transform / opacity 中心、`prefers-reduced-motion` を尊重し、情報の順序と配置は変えない。

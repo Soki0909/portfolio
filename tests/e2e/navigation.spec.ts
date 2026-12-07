@@ -1,4 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+/** ヘッダーのナビでページへ移る（スマホ幅ではメニューを開いてから押す） */
+async function navTo(page: Page, name: string) {
+  const button = page.locator(".menu-button");
+  if (await button.isVisible()) await button.click();
+  await page
+    .getByRole("navigation", { name: "メイン" })
+    .getByRole("link", { name: new RegExp(`^${name}( |$)`) })
+    .click();
+}
 
 test("入口：Open のボタンを押すと Home へ", async ({ page }) => {
   await page.goto("/");
@@ -94,7 +104,7 @@ test.describe("相棒", () => {
     await page.goto("/works");
     await expect(page.locator("[data-companion]")).toHaveClass(/is-on/);
     await page.waitForTimeout(1200);
-    await page.locator(".site-header").getByRole("link", { name: "History" }).click();
+    await navTo(page, "History");
     await expect(page).toHaveURL(/\/history$/);
     const c = page.locator("[data-companion]");
     await expect(c).toHaveClass(/is-on/);
@@ -224,7 +234,7 @@ test.describe("相棒", () => {
         if (t) seen.push(t);
       }).observe(document, { subtree: true, childList: true, characterData: true });
     });
-    await page.locator(".site-header").getByRole("link", { name: "History" }).click();
+    await navTo(page, "History");
     await expect(page).toHaveURL(/\/history$/);
     // 新しいページでも同じ一言の続きが出て、最後まで出し切る
     await expect
@@ -305,15 +315,27 @@ test("入口：Enter キーで Home へ", async ({ page }) => {
 
 test("共通ナビで各ページへ移動し、現在地が示される。ロゴは入口へ戻る", async ({ page }) => {
   await page.goto("/about");
+  const button = page.locator(".menu-button");
+  const mobile = await button.isVisible();
+  if (mobile) await button.click();
   const main = page.getByRole("navigation", { name: "メイン" });
+  // スマホのメニューでは、英語の名前に日本語の副題が付く
   await expect(main.getByRole("link")).toHaveText([
-    "Home",
-    "Works",
-    "Activities",
-    "History",
-    "Articles",
-    "About",
+    /^\s*Home/,
+    /^\s*Works/,
+    /^\s*Activities/,
+    /^\s*History/,
+    /^\s*Articles/,
+    /^\s*About/,
   ]);
+  if (mobile) {
+    await expect(page.locator("#site-menu").getByRole("link", { name: "GitHub" })).toBeVisible();
+    await expect(
+      page.locator("#site-menu").getByRole("link", { name: /最初のページへ/ }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(main).toBeHidden();
+  }
   for (const [name, path] of [
     ["Home", "/home"],
     ["Works", "/works"],
@@ -322,11 +344,15 @@ test("共通ナビで各ページへ移動し、現在地が示される。ロ�
     ["Articles", "/articles"],
     ["About", "/about"],
   ] as const) {
-    await page.getByRole("navigation", { name: "メイン" }).getByRole("link", { name }).click();
+    await navTo(page, name);
     await expect(page).toHaveURL(new RegExp(`${path}$`));
+    if (mobile) await button.click();
     await expect(
-      page.getByRole("navigation", { name: "メイン" }).getByRole("link", { name }),
+      page
+        .getByRole("navigation", { name: "メイン" })
+        .getByRole("link", { name: new RegExp(`^${name}( |$)`) }),
     ).toHaveAttribute("aria-current", "page");
+    if (mobile) await page.keyboard.press("Escape");
   }
   await page.getByRole("link", { name: "久米 蒼輝（入口へ）" }).click();
   await expect(page).toHaveURL(/\/$/);
@@ -361,7 +387,7 @@ test("作品一覧 → 詳細 → 関連する活動 → 戻る導線で一覧�
 test("詳細の直接アクセスでは入口を経由しない", async ({ page }) => {
   await page.goto("/activities/hackit-2026");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hackit 2026の企画運営");
-  await expect(page.getByRole("navigation", { name: "メイン" })).toBeVisible();
+  await expect(page.locator(".site-header .brand")).toBeVisible();
 });
 
 test("About のアンカーへ直接移動できる", async ({ page }) => {
