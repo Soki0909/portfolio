@@ -1,6 +1,6 @@
 ---
 /**
- * サイトのヘッダー。左にロゴ（kume）、右にナビ。名前はリンクの読み上げにだけ使う。
+ * サイトのヘッダー。左にロゴ（kume。入口 / へ戻る）、右にナビ。名前はリンクの読み上げにだけ使う。
  * 現在地は項目の前の小さな正方形で示し、ページを移るとその正方形が次の項目へ滑る（View Transitions）。
  */
 import Logo from "./Logo.astro";
@@ -15,9 +15,9 @@ const { current } = Astro.props;
 
 <header class="site-header" data-site-header>
   <div class="container inner">
-    <a class="brand" href="/home" aria-current={current === "home" ? "page" : undefined}>
+    <a class="brand" href="/">
       <Logo class="brand-logo" label="" />
-      <span class="brand-name">{site.shortName}</span>
+      <span class="brand-name">{site.shortName}（入口へ）</span>
     </a>
     <nav aria-label="メイン">
       <ul>
@@ -169,6 +169,18 @@ const { current } = Astro.props;
     nav a {
       gap: var(--space-1);
       font-size: var(--text-xs);
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+  }
+
+  /* 1 行に収まらない幅（〜352px）では、3 つずつ 2 行に並べる */
+  @media (max-width: 22rem) {
+    ul {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      justify-content: space-between;
+      row-gap: 0;
     }
   }
 </style>
