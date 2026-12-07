@@ -145,6 +145,59 @@ test.describe("相棒", () => {
       .toBe(true);
   });
 
+  for (const path of ["/works", "/"]) {
+    test(`足場のない端で放すと、瞬間移動せず足場を組んで戻る（${path}）`, async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name !== "desktop", "PC の幅で、左右の端に足場のない所がある");
+      await page.goto(`${path}?buddy-debug`);
+      const c = page.locator("[data-companion]");
+      await expect(c).toHaveClass(/is-on/, { timeout: 6000 });
+      const state = () =>
+        page.evaluate(() =>
+          (window as unknown as { __buddy: { state(): Record<string, unknown> } }).__buddy.state(),
+        );
+      await expect
+        .poll(
+          async () => {
+            const s = await state();
+            // 掴める所に立っている（/works は見出しの下。ヘッダーに隠れていない）
+            return s.mode === "stand" && !s.running && (path === "/" || s.comfortable === true);
+          },
+          { timeout: 10000 },
+        )
+        .toBe(true);
+      const b = (await c.locator(".body").boundingBox())!;
+      const vp = page.viewportSize()!;
+      await page.mouse.move(b.x + b.width / 2, b.y + 3);
+      await page.mouse.down();
+      await page.mouse.move(vp.width - 12, vp.height * 0.45, { steps: 16 });
+      await expect(c).toHaveClass(/is-held/);
+      await page.waitForTimeout(400);
+      // 放してからの体の位置を毎フレーム記録する
+      await page.evaluate(() => {
+        const el = document.querySelector("[data-companion] .body")!;
+        const xs: number[] = [];
+        Object.assign(window, { __xs: xs });
+        const rec = () => {
+          xs.push(el.getBoundingClientRect().left);
+          if (xs.length < 240) requestAnimationFrame(rec);
+        };
+        requestAnimationFrame(rec);
+      });
+      await page.mouse.up();
+      await expect(page.locator(".buddy-bar")).toHaveCount(1, { timeout: 2000 });
+      await page.waitForTimeout(2500);
+      const xs = await page.evaluate(() => (window as unknown as { __xs: number[] }).__xs);
+      const jump = Math.max(...xs.slice(1).map((v, i) => Math.abs(v - xs[i]!)));
+      // 1 フレームで大きく横へ動かない（跳ぶ放物線の一コマより小さい）
+      expect(jump).toBeLessThan(vp.width * 0.12);
+      // 戻ったあとは足場のある範囲にいる
+      expect(xs.at(-1)!).toBeLessThan(vp.width - 60);
+      await expect(page.locator(".buddy-bar")).toHaveCount(0, { timeout: 3000 });
+    });
+  }
+
   test("入口にもいて、押して反転しても見える", async ({ page }) => {
     await page.goto("/");
     const c = page.locator("[data-companion]");

@@ -2108,6 +2108,48 @@ export function initCompanion() {
     void loop();
   };
 
+  /**
+   * 放した所の真下に足場がなく、足場のある横の範囲の外にいるとき：足もとに棒を組み、
+   * 範囲の内側で高さの近い足場へ跳んで戻る。戻ったら true
+   */
+  const rescue = async () => {
+    const w = refresh(y - innerHeight * 0.75, y + innerHeight * 0.75);
+    const [lo, hi] = spanOf(w);
+    if (x >= lo - 1 && x <= hi + 1) return false;
+    const tx = clamp(x, lo + W * 0.3, hi - W * 0.3);
+    const v = view();
+    // 見えている高さの足場を優先し、その中で今の高さに近いものへ
+    let best: Surface | null = null;
+    let score = Infinity;
+    for (const s of w.surfaces) {
+      if (s.floor || tx < s.x1 || tx > s.x2) continue;
+      const seen = s.y > v.top + W && s.y < v.bottom - W * 0.2;
+      const d = Math.abs(s.y - y) + (seen ? 0 : innerHeight);
+      if (d < score) {
+        best = s;
+        score = d;
+      }
+    }
+    if (!best) return false;
+    trace("rescue", { x, y, tx, ty: best.y });
+    const bar = makeBar(x, y);
+    mode = "stand";
+    render();
+    await land(W * 0.3);
+    expr();
+    sayEvent("drop");
+    await wait(420);
+    if (grabbed) throw GRAB;
+    try {
+      if (best.y < y - W * 1.5) await spring(tx, best.y);
+      else await leap(tx, best.y, { approach: false });
+    } finally {
+      dropBar(bar);
+    }
+    mode = "stand";
+    return true;
+  };
+
   const release = async () => {
     if (!grabbed) return;
     // 直近 0.1 秒の動きから、投げる勢いを決める
@@ -2137,11 +2179,15 @@ export function initCompanion() {
     trace("release", { x, y, vx, vy });
     running = true;
     try {
-      await fall(vx, -Infinity, false, vy, true);
-      expr();
-      mode = "stand";
-      sayEvent("drop");
-      await wait(250);
+      // 足場のない横（画面の左右の端など）で放されたら、足もとに棒を組んで立ち、
+      // 足場のある所へ跳んで戻る（落ち始めに足場の範囲へ瞬間移動しない）
+      if (!(await rescue())) {
+        await fall(vx, -Infinity, false, vy, true);
+        expr();
+        mode = "stand";
+        sayEvent("drop");
+        await wait(250);
+      }
     } catch (e) {
       if (e !== GRAB) mode = "stand";
     } finally {
