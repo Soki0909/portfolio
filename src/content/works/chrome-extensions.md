@@ -5,8 +5,8 @@ group: solo
 form: 個人開発
 order: 2
 period: { label: 2025年10月〜, start: "2025-10", end: null }
-highlight: KITナビ向け2種類を知人計5人が手動導入
-achievements: KITナビ向け2種類を知人計5人が手動導入
+highlight: KITナビ向けの2種類を知人5人が導入
+achievements: KITナビ向けの2種類を知人5人が導入
 role: 個人開発
 tech: [Chrome拡張, JavaScript, Manifest V3]
 links:
