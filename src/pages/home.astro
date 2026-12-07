@@ -2,6 +2,7 @@
 /**
  * Home。冒頭で「誰か・何を達成したか」を同時に見せ、代表作品・主な活動・最近の出来事・記事へつなぐ。
  * 代表作品のカードは「何ができるか・担当・直接リンク」、受賞は冒頭の「主な実績」に役割を分ける。
+ * 本人の紹介文は About に任せ、Home は短く保つ（#177）。主な実績は 1 件 1 行の一覧にする。
  */
 import Phrase from "../components/Phrase.astro";
 import EventList from "../components/EventList.astro";
@@ -30,7 +31,7 @@ const mainActivities = (await getActivities())
   .filter((a) => a.data.homeOrder !== undefined)
   .sort((a, b) => a.data.homeOrder! - b.data.homeOrder!);
 const highlights = await getHighlights();
-const recent = (await getEvents()).filter((e) => !e.data.planned).slice(0, 5);
+const recent = (await getEvents()).filter((e) => !e.data.planned).slice(0, 3);
 const articles = await getArticles();
 const targets = await getTargetMap();
 ---
@@ -47,9 +48,6 @@ const targets = await getTargetMap();
         </h1>
         <p class="affiliation" data-reveal>
           {profile.affiliation}
-        </p>
-        <p class="intro" data-reveal>
-          {profile.intro}
         </p>
         <p class="links" data-reveal>
           <a href="/about">
@@ -89,11 +87,10 @@ const targets = await getTargetMap();
         {highlights.map((h, i) => (
           <li class="award" data-reveal>
             <Trophy class="cup" seed={i * 3 + 2} />
-            <p class="when num">{h.data.start.slice(0, 7).replace("-", ".")}</p>
-            <p class="contest" lang="en">
-              {h.data.contest ?? ""}
+            <p class="what">
+              <span class="contest">{h.data.contest ?? ""}</span>{" "}
+              <strong class="prize">{h.data.prize ?? h.data.title}</strong>
             </p>
-            <h3 class="prize">{h.data.prize ?? h.data.title}</h3>
             {h.item && (
               <a href={hrefOf(h.item)} class="h-work">
                 <Phrase text={h.item.data.title} />
@@ -102,6 +99,7 @@ const targets = await getTargetMap();
                 </span>
               </a>
             )}
+            <p class="when num">{h.data.start.slice(0, 7).replace("-", ".")}</p>
           </li>
         ))}
       </ol>
@@ -172,7 +170,7 @@ const targets = await getTargetMap();
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: var(--space-6) var(--column-gap);
     align-items: center;
-    padding-block: var(--space-8) var(--space-7);
+    padding-block: var(--space-7) var(--space-6);
   }
 
   .who {
@@ -201,10 +199,6 @@ const targets = await getTargetMap();
     font-weight: var(--weight-bold);
   }
 
-  .intro {
-    max-width: 34rem;
-  }
-
   .links {
     display: flex;
     flex-wrap: wrap;
@@ -213,7 +207,7 @@ const targets = await getTargetMap();
   }
 
   .icon {
-    grid-column: 8 / span 4;
+    grid-column: 8 / span 3;
   }
 
   /* 外部サービス：広い画面では最初の画面の右端に縦に並べる */
@@ -325,41 +319,29 @@ const targets = await getTargetMap();
     color: var(--color-muted);
   }
 
-  /* 3 件を、狭い画面では縦に、それ以外は 1 行に並べる（2 列にすると 3 件目だけが行に残る。#159） */
+  /* 1 件 1 行：トロフィー・大会名と賞・作品・時期。作品名のリンクを行全体に広げる */
   .highlights ol {
-    display: grid;
     padding: 0;
     list-style: none;
-    border-top: var(--border);
   }
 
-  /* 受賞：トロフィー・大会名・賞の名前・作品の順に組む。作品名のリンクを札全体に広げる */
   .award {
     position: relative;
     display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-areas:
-      "cup when"
-      "contest contest"
-      "prize prize"
-      "work work";
-    align-content: start;
-    align-items: end;
-    gap: var(--space-2) var(--space-3);
-    padding: var(--space-5) var(--space-5) var(--space-5) 0;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "cup what when";
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    padding-block: var(--space-3);
+    border-top: var(--border);
     isolation: isolate;
   }
 
-  .highlights li + li {
-    padding-left: var(--space-5);
-    border-left: var(--border);
-  }
-
-  @media (max-width: 54rem) {
-    .highlights li + li {
-      padding-left: 0;
-      border-left: 0;
-      border-top: var(--border);
+  @media (min-width: 40rem) {
+    .award {
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      grid-template-areas: "cup what work when";
+      gap: var(--space-1) var(--space-5);
     }
   }
 
@@ -367,21 +349,20 @@ const targets = await getTargetMap();
     position: relative;
     z-index: 2;
     grid-area: cup;
-    width: 2.25rem;
-    height: 2.25rem;
+    /* 賞の名前が折り返しても、1 行目にそろえる */
+    align-self: start;
+    margin-top: 0.1rem;
+    width: 1.25rem;
+    height: 1.25rem;
     transition: translate var(--dur-state) var(--ease-out);
   }
 
-  .when {
-    grid-area: when;
-    justify-self: end;
-    font-size: var(--text-xs);
-    color: var(--color-muted);
+  .what {
+    grid-area: what;
+    line-height: 1.55;
   }
 
   .contest {
-    grid-area: contest;
-    margin-top: var(--space-2);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     letter-spacing: 0.04em;
@@ -389,16 +370,25 @@ const targets = await getTargetMap();
   }
 
   .prize {
-    grid-area: prize;
-    font-size: var(--text-lg);
-    line-height: 1.45;
+    font-size: var(--text-sm);
+  }
+
+  .when {
+    grid-area: when;
+    font-size: var(--text-xs);
+    color: var(--color-muted);
   }
 
   .h-work {
-    grid-area: work;
+    grid-area: 2 / 2 / 3 / 3;
     justify-self: start;
-    margin-top: var(--space-2);
     font-size: var(--text-sm);
+  }
+
+  @media (min-width: 40rem) {
+    .h-work {
+      grid-area: work;
+    }
   }
 
   .h-work::after {
@@ -430,10 +420,6 @@ const targets = await getTargetMap();
   }
 
   @media (min-width: 40rem) {
-    .highlights ol {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
     /* 中くらいの幅は 2 列。1 件目を横いっぱいにして、3 件目だけが行に残らないようにする（#159） */
     .feature-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
