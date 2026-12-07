@@ -148,10 +148,13 @@ const item = page.item;
     pointer-events: none;
     opacity: 0;
     scale: 0.6;
+    /* 引っ込み終えたら描かない（縮む途中の線が画面に残ることがあった。#176） */
+    visibility: hidden;
     transform-origin: calc(50% - var(--say-shift, 0px)) 130%;
     transition:
       opacity var(--dur-hover) var(--ease-out),
-      scale var(--dur-hover) var(--ease-out);
+      scale var(--dur-hover) var(--ease-out),
+      visibility 0s linear var(--dur-hover);
   }
 
   /* しっぽ：線で描いた小さな三角（下の角を相棒へ向ける） */
@@ -172,6 +175,12 @@ const item = page.item;
   .companion .say.is-on {
     opacity: 1;
     scale: 1;
+    /* 相棒ごと隠れているときは隠れたまま */
+    visibility: inherit;
+    transition:
+      opacity var(--dur-hover) var(--ease-out),
+      scale var(--dur-hover) var(--ease-out),
+      visibility 0s;
   }
 
   /* 気持ちの印（！・？・♪ など）：頭の右上に小さく出る */
