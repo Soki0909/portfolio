@@ -25,16 +25,25 @@
     act.entry.index >= 0 &&
     act.entry.index < act.from.index;
 
-  const addTypes = (vt, from, back) => {
+  const addTypes = (vt, from, back, to) => {
     if (back) vt.types.add("back");
     if (pathOf(from) === "/") vt.types.add("entrance");
+    else if (pathOf(to) === "/") vt.types.add("exit");
+  };
+  /** ヘッダーのロゴに、入口の大きなロゴと同じ名前を付ける（入口から来たとき、ロゴがつながる）。
+   *  入口へ戻るときは名前を付けない（入口のロゴは部品から組み上がる） */
+  const nameLogo = (vt) => {
+    const logo = document.querySelector("[data-site-header] .brand-logo");
+    if (!logo) return;
+    logo.style.viewTransitionName = "kume-logo";
+    vt.finished.finally(() => (logo.style.viewTransitionName = ""));
   };
 
   // 古いページ側（一覧から詳細へ移る直前）
   addEventListener("pageswap", (e) => {
     if (!e.viewTransition || !e.activation) return;
     const to = e.activation.entry && e.activation.entry.url;
-    addTypes(e.viewTransition, location.href, isBack(e.activation));
+    addTypes(e.viewTransition, location.href, isBack(e.activation), to);
     const ref = refOf(to);
     if (ref) nameCover(ref, true);
   });
@@ -49,15 +58,9 @@
     if (!e.viewTransition) return;
     const act = window.navigation && navigation.activation;
     const from = act && act.from && act.from.url;
-    addTypes(e.viewTransition, from, isBack(act));
+    addTypes(e.viewTransition, from, isBack(act), location.href);
     // 入口から：入口の大きなロゴ（kume-logo）がヘッダーのロゴの位置へ移る
-    if (pathOf(from) === "/") {
-      const logo = document.querySelector("[data-site-header] .brand-logo");
-      if (logo) {
-        logo.style.viewTransitionName = "kume-logo";
-        e.viewTransition.finished.finally(() => (logo.style.viewTransitionName = ""));
-      }
-    }
+    if (pathOf(from) === "/") nameLogo(e.viewTransition);
     // 詳細の画像が最初の画面の外（スマホなど）にあるときは、カバーを移さず画面ごと切り替える
     const dc = document.querySelector("[data-detail-cover]");
     if (dc) {

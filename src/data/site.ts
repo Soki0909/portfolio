@@ -13,12 +13,18 @@ export const site = {
   showImagePlaceholders: true,
 } as const;
 
+/**
+ * ナビの順番：本編の入口（Home）→ 作ったもの（Works）→ 取り組んだこと（Activities）→
+ * それらを時系列で横断する History → 書いたもの（Articles）→ 本人について（About）。
+ * ロゴは入口（/）へ戻る。
+ */
 export const nav = [
+  { key: "home", label: "Home", href: "/home" },
   { key: "works", label: "Works", href: "/works" },
   { key: "activities", label: "Activities", href: "/activities" },
-  { key: "about", label: "About", href: "/about" },
-  { key: "articles", label: "Articles", href: "/articles" },
   { key: "history", label: "History", href: "/history" },
+  { key: "articles", label: "Articles", href: "/articles" },
+  { key: "about", label: "About", href: "/about" },
 ] as const;
 
-export type NavKey = (typeof nav)[number]["key"] | "home";
+export type NavKey = (typeof nav)[number]["key"];

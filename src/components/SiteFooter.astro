@@ -10,14 +10,11 @@ import Logo from "./Logo.astro";
 
 <footer class="site-footer">
   <div class="container inner">
-    <a class="end-mark" href="/home" aria-label="Home へ">
+    <a class="end-mark" href="/" aria-label="入口へ">
       <Logo label="" data-assemble="11" />
     </a>
     <nav aria-label="フッター" class="col col-pages">
       <ul>
-        <li>
-          <a href="/home">Home</a>
-        </li>
         {nav.map((item) => (
           <li>
             <a href={item.href}>{item.label}</a>
