@@ -29,7 +29,7 @@ describe("phraseTokens", () => {
   });
   it("短い括弧書きはひとまとまりにする", () => {
     expect(phraseTokens("全9公演（10月16〜18日）")).toEqual([
-      { text: "全9公演", nowrap: false, breakBefore: false },
+      { text: "全⁠9公演", nowrap: false, breakBefore: false },
       { text: "（10月16〜18日）", nowrap: true, breakBefore: false },
     ]);
   });
@@ -48,5 +48,12 @@ describe("keepLatinPhrases", () => {
     expect(keepLatinPhrases("Audience Award・Award Day Finalist")).toBe(
       "Audience\u00a0Award\u2060・Award\u00a0Day\u00a0Finalist",
     );
+  });
+});
+
+describe("数の前の 1 字", () => {
+  it("「全26チーム」の「全」を数と離さない", () => {
+    expect(keepLatinPhrases("全26チームが最終発表")).toBe("全\u206026チームが最終発表");
+    expect(keepLatinPhrases("安全26")).toBe("安全26");
   });
 });
