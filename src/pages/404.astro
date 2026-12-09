@@ -1,6 +1,7 @@
 ---
 import PageHeader from "../components/PageHeader.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { nav } from "../data/site";
 ---
 
 <BaseLayout
@@ -10,22 +11,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 >
   <div class="container">
     <PageHeader buddy="question" title="ページが見つかりませんでした" subtitle="404 Not Found" />
+    {/* ナビと同じ名前・順番（#194） */}
     <ul class="links">
-      <li>
-        <a href="/home">ホームへ</a>
-      </li>
-      <li>
-        <a href="/works">作品一覧</a>
-      </li>
-      <li>
-        <a href="/activities">活動一覧</a>
-      </li>
-      <li>
-        <a href="/about">About</a>
-      </li>
-      <li>
-        <a href="/history">History</a>
-      </li>
+      {nav.map((item) => (
+        <li>
+          <a href={item.href} lang="en">
+            {item.label}
+          </a>
+        </li>
+      ))}
     </ul>
   </div>
 </BaseLayout>

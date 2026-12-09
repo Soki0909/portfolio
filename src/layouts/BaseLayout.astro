@@ -130,7 +130,8 @@ const fullTitle = title ? `${title} — ${site.name}` : site.title;
     position: absolute;
     left: var(--space-2);
     top: var(--space-2);
-    z-index: 10;
+    /* ヘッダー（20）と相棒（〜21）より上に出す */
+    z-index: 30;
     padding: var(--space-2) var(--space-3);
     background: var(--color-fg);
     color: var(--color-bg);
