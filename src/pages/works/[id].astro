@@ -3,6 +3,7 @@ import type { GetStaticPaths } from "astro";
 import ItemDetail from "../../components/ItemDetail.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { getWorks, type Work } from "../../lib/content";
+import { ogImageOf } from "../../lib/og";
 
 export const getStaticPaths = (async () => {
   const works = await getWorks();
@@ -15,6 +16,12 @@ interface Props {
 const { item } = Astro.props;
 ---
 
-<BaseLayout title={item.data.title} description={item.data.summary} current="works" page="work">
+<BaseLayout
+  title={item.data.title}
+  description={item.data.summary}
+  current="works"
+  page="work"
+  ogImage={ogImageOf(`works/${item.id}`)}
+>
   <ItemDetail item={item} />
 </BaseLayout>

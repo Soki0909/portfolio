@@ -54,6 +54,7 @@ const INDEXABLE = /indexable:\s*true/.test(
   await readFile(new URL("../src/data/site.ts", import.meta.url), "utf8"),
 );
 const files = await walk(DIST);
+const REAL_NAME = /久米|蒼輝|KUME Soki/;
 const rel = (p) => relative(DIST, p).split(sep).join("/");
 const problems = [];
 
@@ -82,6 +83,14 @@ for (const f of files) {
     problems.push(`${file}: メールアドレスらしき文字列「${m[0]}」`);
   if (file.endsWith(".html")) {
     htmlById.set(file, text);
+    // 本名は About にだけ書く。ほかのページは kume で通す（#186）
+    if (file !== "about.html" && REAL_NAME.test(text))
+      problems.push(`${file}: 本名が About 以外に出ている`);
+    // 共有用の画像（OGP）が実際にある
+    const og = text.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+    if (!og) problems.push(`${file}: og:image がない`);
+    else if (!fileSet.has(new URL(og).pathname.slice(1)))
+      problems.push(`${file}: og:image の画像がない ${og}`);
     if (INDEXABLE === false && !/<meta name="robots" content="noindex/.test(text))
       problems.push(`${file}: noindex がない`);
   }

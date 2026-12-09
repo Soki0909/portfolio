@@ -10,7 +10,14 @@ for (const path of allPages) {
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);
     await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page).toHaveTitle(/久米 蒼輝/);
+    // タイトルは「ページ名 — kume」（入口は「kume — Portfolio」）。本名は出さない（#186）
+    await expect(page).toHaveTitle(/^(.+ — kume|kume — Portfolio)$/);
+    // 共有用の画像（OGP）があり、配信されている
+    const og = await page.locator('meta[property="og:image"]').getAttribute("content");
+    expect(og).toMatch(/\/og\/.+\.png$/);
+    const img = await page.request.get(new URL(og!).pathname);
+    expect(img.status()).toBe(200);
+    expect(img.headers()["content-type"]).toContain("image/png");
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

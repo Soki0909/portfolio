@@ -19,6 +19,7 @@ export const profile = {
 
 export const socialLinks: ExternalLink[] = [
   { label: "GitHub", url: "https://github.com/Soki0909" },
+  { label: "Zenn", url: "https://zenn.dev/9me" },
   { label: "X", url: "https://x.com/9meeeeee" },
   { label: "note", url: "https://note.com/9me" },
   { label: "Mathlog", url: "https://mathlog.info/users/raIAdq0dpjYVwcKxGPieX40gx5n1" },
