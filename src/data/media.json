@@ -1,6 +1,6 @@
 {
   "works/4dx-home": {
-    "source": "紹介動画（YouTube）、jphacks/kz_2504、wildcard-project/4d-at-home-android、チームの発表資料",
+    "source": "紹介動画（YouTube）、jphacks/kz_2504（Award Day の写真・アーキテクチャ図）",
     "images": [
       {
         "file": "works-4dx-home/01.webp",
@@ -8,15 +8,15 @@
       },
       {
         "file": "works-4dx-home/02.webp",
-        "alt": "発表のデモで、4DX@HOMEの効果を体験している様子"
+        "alt": "JPHACKS 2025 Award Dayで使った効果装置（EffectStation）。風・水・光・色の演出を出す卓上の装置"
       },
       {
         "file": "works-4dx-home/03.webp",
-        "alt": "展示で使った4DX@HOMEの効果装置"
+        "alt": "JPHACKS 2025 Award Dayで使った振動装置（ActionDrive）。椅子に置くクッション型"
       },
       {
         "file": "works-4dx-home/04.webp",
-        "alt": "4DX@HOMEのアーキテクチャ図"
+        "alt": "4DX@HOMEのアーキテクチャ図（JPHACKS 2025 Award Dayの構成）"
       }
     ]
   },
