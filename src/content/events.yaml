@@ -116,8 +116,8 @@
 - id: thehack-qualifier
   start: "2026-08-09"
   lane: award
-  title: THE HACK 2026 オンラインブロック予選 1位
-  award: THE HACK 2026 オンラインブロック予選 1位
+  title: THE HACK 2026 オンラインブロック予選1位
+  award: THE HACK 2026 オンラインブロック予選1位
   ref: works/screact
 
 - id: omoi-kickoff
