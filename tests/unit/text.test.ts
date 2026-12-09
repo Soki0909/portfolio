@@ -2,16 +2,16 @@ import { describe, expect, it } from "vitest";
 import { keepLatinPhrases, phraseTokens, splitPhrase } from "../../src/lib/text";
 
 describe("splitPhrase", () => {
-  it("欧文の長い語と和文の境目で分ける", () => {
+  it("欧文の長い語とカタカナ・漢字の境目で分ける", () => {
     expect(splitPhrase("夢考房 RoboCup@Homeプロジェクト")).toEqual([
       "夢考房 RoboCup@Home",
       "プロジェクト",
     ]);
-    expect(splitPhrase("Re:CooplayのREADMEを作り直す")).toEqual([
-      "Re:Cooplay",
-      "のREADME",
-      "を作り直す",
-    ]);
+    expect(splitPhrase("Chrome拡張機能")).toEqual(["Chrome", "拡張機能"]);
+  });
+  it("助詞（ひらがな）の前では分けない（#207）", () => {
+    expect(splitPhrase("ReactとGitHub Pagesで公開。")).toEqual(["ReactとGitHub Pagesで公開。"]);
+    expect(splitPhrase("Re:CooplayのREADMEを作り直す")).toEqual(["Re:CooplayのREADMEを作り直す"]);
   });
   it("短い欧文や和文だけの文字列は分けない", () => {
     expect(splitPhrase("4DX@HOME")).toEqual(["4DX@HOME"]);
@@ -55,5 +55,20 @@ describe("数の前の 1 字", () => {
   it("「全26チーム」の「全」を数と離さない", () => {
     expect(keepLatinPhrases("全26チームが最終発表")).toBe("全\u206026チームが最終発表");
     expect(keepLatinPhrases("安全26")).toBe("安全26");
+  });
+});
+
+describe("数と単位、会社の種類（#207）", () => {
+  const J = "⁠";
+  it("数と、その前の語・年と月を離さない", () => {
+    expect(keepLatinPhrases("知人5人が導入")).toBe(`知人${J}5人が導入`);
+    expect(keepLatinPhrases("情報技術検定1級")).toBe(`情報技術検定${J}1級`);
+    expect(keepLatinPhrases("2027年4月から")).toBe(`2027年${J}4月から`);
+  });
+  it("株式会社・合同会社と名前を離さない", () => {
+    expect(keepLatinPhrases("合同会社DMM.com賞")).toBe(`合同会社${J}DMM.com賞`);
+    expect(keepLatinPhrases("ウイングアーク１ｓｔ株式会社")).toBe(
+      `ウイングアーク１ｓｔ${J}株式会社`,
+    );
   });
 });
