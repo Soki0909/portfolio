@@ -400,4 +400,8 @@ const { current } = Astro.props;
     if (!next || menu.contains(next) || next === button) return;
     if (menu.matches(":popover-open")) menu.hidePopover();
   });
+  // 開いたまま画面が広がり、メニューボタンがなくなる幅になったら閉じる（#207）
+  matchMedia("(min-width: 40rem)").addEventListener("change", (e) => {
+    if (e.matches && menu?.matches(":popover-open")) menu.hidePopover();
+  });
 </script>
