@@ -50,6 +50,11 @@
     overflow: hidden;
   }
 
+  /* 開いているあいだ、後ろのページをスクロールさせない */
+  :global(html:has(.viewer[open])) {
+    overflow: hidden;
+  }
+
   .viewer[open] {
     display: grid;
     place-items: center;
