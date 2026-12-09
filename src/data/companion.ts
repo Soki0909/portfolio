@@ -208,8 +208,8 @@ export const pageLines = {
   },
   notFound: {
     item: "question",
-    arrive: ["あれ、ここには何もないみたい", "上のメニューから戻れるよ"],
-    about: ["迷子になっちゃったね。上のメニューから戻ろう"],
+    arrive: ["あれ、ここには何もないみたい", "このリンクから戻れるよ"],
+    about: ["迷子になっちゃったね。リンクから戻ろう"],
   },
 } satisfies Record<string, PageLines>;
 

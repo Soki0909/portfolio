@@ -1,20 +1,26 @@
 ---
-/** 欧文の長い語と和文の境目で折り返せるようにした文字列（src/lib/text.ts の splitPhrase） */
-import { splitPhrase } from "../lib/text";
+/**
+ * 折り返しを整えた文字列（src/lib/text.ts の phraseTokens）。
+ * - 欧文の長い語と和文の境目で折り返せるようにする（#155）
+ * - 欧文の数語の名前と、短い括弧書きは途中で折り返さない（#194）
+ */
+import { phraseTokens } from "../lib/text";
 
 interface Props {
   text: string;
 }
-const parts = splitPhrase(Astro.props.text);
+const tokens = phraseTokens(Astro.props.text);
 ---
 
-{parts.map((p, i) =>
-  i > 0 ? (
-    <>
-      <wbr />
-      {p}
-    </>
-  ) : (
-    p
-  ),
-)}
+{tokens.map((t) => (
+  <>
+    {t.breakBefore && <wbr />}
+    {t.nowrap ? <span class="phrase-keep">{t.text}</span> : t.text}
+  </>
+))}
+
+<style is:global>
+  .phrase-keep {
+    white-space: nowrap;
+  }
+</style>
