@@ -1,9 +1,10 @@
 /** サイト全体の設定 */
 export const site = {
-  name: "久米 蒼輝 / KUME Soki",
-  shortName: "久米 蒼輝",
-  description:
-    "久米 蒼輝（KUME Soki）のポートフォリオ。金沢工業大学 情報工学科。作品、活動、受賞、これまでの歩み。",
+  /** サイト全体で使う名前。本名は About にだけ書く（#186） */
+  name: "kume",
+  /** 入口（/）のタイトル。ほかのページは「ページ名 — kume」 */
+  title: "kume — Portfolio",
+  description: "kume のポートフォリオ。金沢工業大学 情報工学科。作品、活動、受賞、これまでの歩み。",
   /**
    * 公開前は false にして検索エンジンにインデックスさせない（noindex は認証ではない）。
    * 本番公開時に true にする（#20）。

@@ -4,6 +4,7 @@ import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import Companion from "../components/Companion.astro";
 import { site, type NavKey } from "../data/site";
+import { OG_SITE, OG_SIZE } from "../lib/og";
 import type { PageKey } from "../data/companion";
 import transitions from "../scripts/transitions.inline.js?raw";
 // 本文の欧文（Space Grotesk）は最初の描画から使うので先に読む（後から差し替わって行の折り返しがずれるのを防ぐ）
@@ -19,10 +20,21 @@ interface Props {
   bare?: boolean;
   /** ページの種類。相棒の台詞・持ち物を選ぶ（data/companion.ts の pageLines。新しい種類はそこに足す） */
   page: PageKey;
+  /** リンクを共有したときの画像（/og/...）。省略時はサイト共通 */
+  ogImage?: string;
 }
 
-const { title, description = site.description, current, bare = false, page } = Astro.props;
-const fullTitle = title ? `${title} | ${site.shortName}` : site.name;
+const {
+  title,
+  description = site.description,
+  current,
+  bare = false,
+  page,
+  ogImage = OG_SITE,
+} = Astro.props;
+const pageUrl = new URL(Astro.url.pathname, Astro.site);
+const imageUrl = new URL(ogImage, Astro.site);
+const fullTitle = title ? `${title} — ${site.name}` : site.title;
 ---
 
 <!doctype html>
@@ -33,9 +45,18 @@ const fullTitle = title ? `${title} | ${site.shortName}` : site.name;
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {!site.indexable && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="canonical" href={pageUrl} />
+    <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content={String(OG_SIZE.width)} />
+    <meta property="og:image:height" content={String(OG_SIZE.height)} />
+    <meta property="og:image:alt" content={title ?? site.title} />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#ffffff" />

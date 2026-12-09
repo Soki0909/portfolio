@@ -2,15 +2,18 @@
 import { defineConfig } from "astro/config";
 import headingFont from "./integrations/heading-font.ts";
 import redirects from "./integrations/redirects.ts";
+import ogImages from "./integrations/og-images.ts";
 
 // 静的出力のみ。配信は Cloudflare Workers Static Assets（wrangler.jsonc）。
 // URL は末尾スラッシュなしで統一し、/works → works.html の形で出力する。
 export default defineConfig({
+  // 共有用の画像（OGP）の絶対 URL に使う。独自ドメインへ移すときはここを変える（#20）
+  site: "https://portfolio.9me.workers.dev",
   output: "static",
   trailingSlash: "never",
   build: {
     format: "file",
   },
   devToolbar: { enabled: false },
-  integrations: [headingFont(), redirects()],
+  integrations: [headingFont(), redirects(), ogImages()],
 });

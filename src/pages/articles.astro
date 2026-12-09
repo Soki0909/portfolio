@@ -18,15 +18,10 @@ const groups = [
   { id: "articles", title: "記事", items: all.filter((a) => a.data.kind === "article") },
   { id: "presentations", title: "発表", items: all.filter((a) => a.data.kind === "presentation") },
 ].filter((g) => g.items.length > 0);
-const platforms = socialLinks.filter((l) => l.label === "note" || l.label === "Mathlog");
+const platforms = socialLinks.filter((l) => ["Zenn", "note", "Mathlog"].includes(l.label));
 ---
 
-<BaseLayout
-  title="Articles"
-  description="久米 蒼輝の記事と発表。"
-  current="articles"
-  page="articles"
->
+<BaseLayout title="Articles" description="記事と発表の一覧。" current="articles" page="articles">
   <div class="container">
     <PageHeader buddy="paper" title="Articles" subtitle="記事・発表">
       <SocialLinks links={platforms} />

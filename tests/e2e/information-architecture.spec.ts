@@ -4,9 +4,10 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Home", () => {
-  test("冒頭で名前と主な実績が同時に見え、実績から作品へ進める", async ({ page }) => {
+  test("冒頭で所属と主な実績が同時に見え、実績から作品へ進める", async ({ page }) => {
     await page.goto("/home");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("久米 蒼輝");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("kume");
+    await expect(page.getByText("金沢工業大学 情報工学科4年")).toBeInViewport();
     const highlights = page.getByRole("region", { name: "主な実績" });
     await expect(highlights).toBeInViewport();
     await expect(highlights.getByRole("listitem")).toHaveCount(3);

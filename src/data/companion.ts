@@ -80,7 +80,7 @@ export const pageLines = {
     spots: {
       name: {
         say: ["くわしいプロフィールは About だよ"],
-        about: ["この人の名前と、ひとこと紹介"],
+        about: ["所属と、プロフィールへの入口"],
       },
       elsewhere: { say: ["外のアカウントにも行けるよ"] },
       highlights: {

@@ -39,6 +39,9 @@ importers:
       prettier-plugin-astro:
         specifier: 1.1.2
         version: 1.1.2(prettier@3.10.1)
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6
       subset-font:
         specifier: 2.9.0
         version: 2.9.0
@@ -4159,7 +4162,6 @@ snapshots:
       '@img/sharp-win32-arm64': 0.35.6
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
-    optional: true
 
   shiki@4.6.0:
     dependencies:

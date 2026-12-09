@@ -14,7 +14,7 @@ test("入口：Open のボタンを押すと Home へ", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: /Open/ }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("久米 蒼輝");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("kume");
 });
 
 test("入口：ボタン以外を押しても遷移せず、円が広がって白黒が反転し、部品が飛び出す", async ({
@@ -387,7 +387,7 @@ test("共通ナビで各ページへ移動し、現在地が示される。ロ�
     ).toHaveAttribute("aria-current", "page");
     if (mobile) await page.keyboard.press("Escape");
   }
-  await page.getByRole("link", { name: "久米 蒼輝（入口へ）" }).click();
+  await page.getByRole("link", { name: "kume（入口へ）" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator("[data-entrance-link]")).toBeVisible();
 });
