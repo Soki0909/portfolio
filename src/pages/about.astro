@@ -120,7 +120,7 @@ const toc = [
             <tr>
               <td class="date">{formatPartialDate(a.data.start).slice(0, 7)}</td>
               <td>
-                <Phrase text={a.data.award} />
+                <Phrase text={a.data.award ?? ""} />
               </td>
               <td class="work">
                 {a.item && (
