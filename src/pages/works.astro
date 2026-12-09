@@ -76,8 +76,28 @@ const [featured, ...rest] = groups;
 
   .feature-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
     gap: var(--space-6) var(--space-5);
+  }
+
+  /* Home の代表作品と同じ並べ方：中くらいの幅は 2 列で 1 件目を横いっぱいに（3 件目だけが残らない） */
+  @media (min-width: 40rem) {
+    .feature-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .feature-grid > :global(:first-child) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .feature-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .feature-grid > :global(:first-child) {
+      grid-column: auto;
+    }
   }
 
   .rows {

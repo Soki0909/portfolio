@@ -16,6 +16,8 @@ export function keepLatinPhrases(s: string): string {
     s
       // 欧文の直後の「・」で行頭が始まらないよう、語とつなぐ（WORD JOINER）
       .replace(/([A-Za-z0-9])・/g, "$1⁠・")
+      // 「全26チーム」「約50人」のような数の前の 1 字を、数と離さない
+      .replace(/(^|[^一-鿿])([全約計各第])(?=\d)/gu, "$1$2⁠")
       .replace(/[A-Za-z][A-Za-z0-9@.:+&'-]*(?: [A-Za-z0-9@.:+&'-]+)+/g, (m) =>
         m.length <= 24 ? m.replaceAll(" ", " ") : m,
       )
