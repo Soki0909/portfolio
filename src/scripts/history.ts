@@ -71,9 +71,10 @@ export function initHistory(): void {
     // 以前の ?lane=dev,award を読み替える
     for (const v of (p.get("lane") ?? "").split(","))
       if ((LANE_KEYS as readonly string[]).includes(v)) show.add(groupOfLane(v as LaneKey));
+    // 範囲外や数でない値は無視して、既定（すべての期間）にする（#193）
     const num = (v: string | null, d: number) => {
       const n = Number(v);
-      return v && Number.isInteger(n) ? Math.min(maxYear, Math.max(minYear, n)) : d;
+      return v && Number.isInteger(n) && n >= minYear && n <= maxYear ? n : d;
     };
     let from = num(p.get("from"), minYear);
     let to = num(p.get("to"), maxYear);
@@ -159,6 +160,13 @@ export function initHistory(): void {
     return { show: show.size > 0 ? show : new Set(GROUP_KEYS), from, to };
   };
 
+  // 分類を 1 つも選ばずに「表示する」は押せない（何も出ない状態を作らない。#193）
+  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const syncSubmit = () => {
+    if (submit) submit.disabled = !checks.some((c) => c.checked);
+  };
+  for (const c of checks) c.addEventListener("change", syncSubmit);
+
   let state = read();
   apply(state);
   toolbar.hidden = false;
@@ -166,6 +174,7 @@ export function initHistory(): void {
   // ---------- ポップアップ ----------
   document.querySelector("[data-history-open]")?.addEventListener("click", () => {
     fill(state);
+    syncSubmit();
     dialog.showModal();
   });
   // 枠の外（背景）を押したら閉じる
@@ -174,6 +183,7 @@ export function initHistory(): void {
   });
   form.querySelector("[data-history-reset]")?.addEventListener("click", () => {
     fill({ show: new Set(GROUP_KEYS), from: minYear, to: maxYear });
+    syncSubmit();
   });
   form.addEventListener("submit", (e) => {
     e.preventDefault();

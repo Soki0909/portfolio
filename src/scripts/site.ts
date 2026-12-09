@@ -184,7 +184,26 @@ function initHeader() {
   addEventListener("scroll", update, { passive: true });
 }
 
+/* ---------- 印刷 ---------- */
+// 印刷では、出現や組み上がりの途中の形を残さない（#190）
+function initPrint() {
+  addEventListener("beforeprint", () => {
+    for (const el of document.querySelectorAll("[data-reveal], .chart, .section-heading"))
+      el.classList.add("is-in");
+    for (const a of document.getAnimations()) {
+      try {
+        a.finish();
+      } catch {
+        // 終わりのない動きは止めない
+      }
+    }
+    for (const p of document.querySelectorAll<SVGElement>("[data-glasses] [data-part]"))
+      p.style.opacity = "";
+  });
+}
+
 initHeader();
+initPrint();
 initReveal();
 initAssemble();
 initGlasses();
