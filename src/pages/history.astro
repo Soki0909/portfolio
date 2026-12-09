@@ -460,6 +460,13 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
     font-weight: var(--weight-bold);
   }
 
+  .apply:disabled {
+    border-color: var(--color-line);
+    background: var(--color-bg);
+    color: var(--color-muted);
+    cursor: not-allowed;
+  }
+
   .focus-banner {
     display: flex;
     flex-wrap: wrap;
@@ -685,7 +692,7 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
   }
 
   /* 画面に入ると、棒が始まりから伸び、印が後から現れる（JS が動くときだけ） */
-  @media (prefers-reduced-motion: no-preference) {
+  @media screen and (prefers-reduced-motion: no-preference) {
     :global(.js) .chart:not(.is-in) .fill {
       scale: 0 1;
     }

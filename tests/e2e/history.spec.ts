@@ -126,3 +126,30 @@ test("以前の ?range= を付けて開いても、全項目を表示する", as
   await page.goto("/history?range=2026");
   await expect(events(page)).toHaveCount(30);
 });
+
+test("範囲外や数でない期間の URL は無視して、すべての期間を表示する（#193）", async ({ page }) => {
+  await page.goto("/history?show=xyz&from=abc&to=1999");
+  await expect(events(page)).toHaveCount(30);
+  await expect(page.locator("[data-history-state]")).toHaveText("すべての期間／すべての分類");
+});
+
+test("分類を 1 つも選ばないと「表示する」は押せない（#193）", async ({ page }) => {
+  await page.goto("/history");
+  await page.locator("[data-history-open]").click();
+  const dialog = page.locator("[data-history-dialog]");
+  for (const box of await dialog.locator('input[name="show"]').all())
+    await box.uncheck({ force: true });
+  await expect(dialog.getByRole("button", { name: "表示する" })).toBeDisabled();
+  await dialog.locator('input[name="show"]').first().check({ force: true });
+  await expect(dialog.getByRole("button", { name: "表示する" })).toBeEnabled();
+});
+
+test("継続中の棒は NOW の線を越えない（#193）", async ({ page }) => {
+  await page.goto("/history");
+  const year = page.locator(".year").filter({ has: page.locator(".now") });
+  const now = await year.locator(".now").boundingBox();
+  for (const fill of await year.locator(".is-ongoing .fill").all()) {
+    const box = await fill.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(now!.x + 1);
+  }
+});
