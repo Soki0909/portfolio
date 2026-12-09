@@ -275,8 +275,9 @@ const item = page.item;
    * 色を入れ替えて描き、白い背景の上では元の色に戻る
    */
   body.is-bare {
-    --buddy-ink: var(--color-bg);
-    --buddy-paper: var(--color-fg);
+    /* 差の合成で反転させるため、配色にかかわらず純白と黒で描く（#172） */
+    --buddy-ink: var(--color-invert);
+    --buddy-paper: var(--color-invert-paper);
   }
 
   .is-bare .companion:not(.is-plain),
