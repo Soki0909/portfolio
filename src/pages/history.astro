@@ -224,7 +224,7 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
                       {ev.planned && !ev.title.endsWith("予定") && <span class="tag">予定</span>}
                     </span>
                     <a class="ev-target" href={ev.href}>
-                      {ev.targetTitle}
+                      <Phrase text={ev.targetTitle} />
                     </a>
                   </span>
                 </li>

@@ -61,7 +61,10 @@ const hasMedia = mediaOf(ref) !== undefined;
     {achievement && (
       <p class:list={["achievement", { "is-award": awarded }]}>
         {awarded && <Trophy class="mini" />}
-        <Phrase text={achievement} />
+        {/* 格子の 1 つの欄に収める（Phrase の部分ごとに欄が分かれないように） */}
+        <span>
+          <Phrase text={achievement} />
+        </span>
       </p>
     )}
   </div>
