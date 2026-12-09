@@ -368,6 +368,11 @@ test("共通ナビで各ページへ移動し、現在地が示される。ロ�
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(main).toBeHidden();
+    // 開いたまま Tab でメニューの外へ出ると閉じる（後ろのページへ隠れたまま進まない。#192）
+    await button.click();
+    await page.locator("#site-menu .to-entrance").focus();
+    await page.keyboard.press("Tab");
+    await expect(main).toBeHidden();
   }
   for (const [name, path] of [
     ["Home", "/home"],
@@ -470,4 +475,32 @@ test("タッチで押して戻っても、行の背景やリンクの反応が�
   expect(state.background).not.toBe("none");
   expect(state.background).not.toBe("matrix(1, 0, 0, 1, 0, 0)");
   expect(state.underline.startsWith("0")).toBe(true);
+});
+
+test("キーボードの最初の Tab で「本文へ移動」がヘッダーより前に見える（#191）", async ({
+  page,
+}) => {
+  await page.goto("/works");
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "本文へ移動" });
+  await expect(skip).toBeFocused();
+  const box = (await skip.boundingBox())!;
+  const top = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x!, y!)?.closest(".skip-link") !== null,
+    [box.x + box.width / 2, box.y + box.height / 2],
+  );
+  expect(top).toBe(true);
+});
+
+test("印刷では、画面に入っていない見出しや一覧も見える（#190）", async ({ page }) => {
+  await page.goto("/works/screact");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("heading", { name: "開発の歩み" })).toBeVisible();
+  const hidden = await page.evaluate(
+    () =>
+      [...document.querySelectorAll("main [data-reveal]")].filter(
+        (el) => getComputedStyle(el).opacity !== "1",
+      ).length,
+  );
+  expect(hidden).toBe(0);
 });

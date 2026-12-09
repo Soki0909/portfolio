@@ -186,7 +186,8 @@ button {
  * 画面に入ったときの出現（JS が使えるときだけ。JS なしでは最初から見える）。
  * 位置は少しだけ下から。情報の順序と配置は変えない。
  */
-@media (prefers-reduced-motion: no-preference) {
+/* 印刷では出現を待たずに見せる（screen に限る） */
+@media screen and (prefers-reduced-motion: no-preference) {
   .js [data-reveal]:not([data-reveal="cells"]) {
     opacity: 0;
     translate: 0 calc(var(--u) * 2);
