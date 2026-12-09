@@ -36,17 +36,15 @@ const articles = await getArticles();
 const targets = await getTargetMap();
 ---
 
-<BaseLayout current="home" page="home">
+<BaseLayout title="Home" current="home" page="home">
   <div class="container">
     <section class="hero" aria-labelledby="name">
       <div class="who">
-        <h1 id="name" data-reveal data-spot="name">
-          {profile.name}
-          <span class="en" lang="en">
-            {profile.nameEn}
-          </span>
+        {/* 名前はヘッダーのロゴ（kume）が示すので、見出しは読み上げ用にだけ置く（#186） */}
+        <h1 id="name" class="visually-hidden">
+          kume
         </h1>
-        <p class="affiliation" data-reveal>
+        <p class="affiliation" data-reveal data-spot="name">
           {profile.affiliation}
         </p>
         <p class="links" data-reveal>
@@ -64,7 +62,7 @@ const targets = await getTargetMap();
           <span class="tick tr" aria-hidden="true"></span>
           <span class="tick bl" aria-hidden="true"></span>
           <span class="tick br" aria-hidden="true"></span>
-          <Glasses label="久米 蒼輝のアイコン（眼鏡）" />
+          <Glasses label="kume のアイコン（眼鏡）" />
         </div>
       </figure>
       <div class="elsewhere" data-reveal data-spot="elsewhere">
@@ -186,24 +184,10 @@ const targets = await getTargetMap();
     gap: var(--space-4);
   }
 
-  h1 {
-    font-size: var(--text-3xl);
-    letter-spacing: 0.02em;
-    line-height: 1.15;
-  }
-
-  .en {
-    display: block;
-    margin-top: var(--space-2);
-    font-family: var(--font-sans);
-    font-size: var(--text-base);
-    font-weight: var(--weight-medium);
-    color: var(--color-muted);
-    letter-spacing: var(--tracking-label);
-  }
-
   .affiliation {
+    font-size: var(--text-xl);
     font-weight: var(--weight-bold);
+    line-height: 1.5;
   }
 
   .links {

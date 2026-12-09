@@ -33,6 +33,7 @@
     "@playwright/test": "1.65.2",
     "prettier": "3.10.1",
     "prettier-plugin-astro": "1.1.2",
+    "sharp": "0.35.6",
     "subset-font": "2.9.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2",
