@@ -10,6 +10,7 @@
  */
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Logo from "../components/Logo.astro";
+import ThemeSwitch from "../components/ThemeSwitch.astro";
 import { legacyHashRedirects } from "../data/legacy-redirects";
 ---
 
@@ -27,6 +28,8 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
   <div class="stage" data-stage>
     <div class="fx" aria-hidden="true" data-fx></div>
     <div class="ink" aria-hidden="true" data-ink></div>
+    {/* 配色の切り替え（#172）。反転の層の下に置き、反転と一緒に色が入れ替わるようにする */}
+    <ThemeSwitch id="theme-menu-entrance" class="entrance-theme" />
     <div class="center">
       <h1 class="visually-hidden">kume のポートフォリオ</h1>
       <p class="kicker label-en" lang="en" aria-hidden="true">
@@ -90,7 +93,7 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
   }
 
   /*
-   * 白黒の反転：白い面を「差」で重ねると、下の白は黒に、黒は白になる。
+   * 白黒の反転：白い面を「差」で重ねると、下の白は黒に、黒は白になる（ダークモードでも同じ。#172）。
    * 反転した状態は全面の層（.ink.is-on）、広がる途中の円は兄弟の層 .wave（scripts/entrance.ts）。
    * 層どうしも差で重なるので、円が広がり切った時点で全面の層を切り替えて円を消せば、見た目は変わらない
    */
@@ -100,12 +103,19 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
     inset: 0;
     z-index: 2;
     pointer-events: none;
-    background: #fff;
+    background: var(--color-invert);
     mix-blend-mode: difference;
   }
 
   .ink:not(.is-on) {
     display: none;
+  }
+
+  .stage :global(.entrance-theme) {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--gutter);
+    z-index: 1;
   }
 
   .center {

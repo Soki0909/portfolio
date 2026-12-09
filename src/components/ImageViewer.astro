@@ -46,7 +46,7 @@
     padding: 4.5rem 4.5rem var(--space-5);
     border: 0;
     background: transparent;
-    color: var(--color-bg);
+    color: var(--color-on-scrim);
     overflow: hidden;
   }
 
@@ -61,7 +61,7 @@
   }
 
   .viewer::backdrop {
-    background: color-mix(in srgb, var(--color-fg) 95%, transparent);
+    background: color-mix(in srgb, var(--color-scrim) 95%, transparent);
   }
 
   .viewer-figure {
@@ -107,8 +107,8 @@
     padding: 0;
     border: var(--line) solid currentColor;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--color-fg) 60%, transparent);
-    color: var(--color-bg);
+    background: color-mix(in srgb, var(--color-scrim) 60%, transparent);
+    color: var(--color-on-scrim);
     cursor: pointer;
     transition: background var(--dur-hover) var(--ease-out);
   }
@@ -124,12 +124,12 @@
 
   @media (hover: hover) {
     .viewer-button:hover {
-      background: color-mix(in srgb, var(--color-bg) 20%, transparent);
+      background: color-mix(in srgb, var(--color-on-scrim) 20%, transparent);
     }
   }
 
   .viewer-button:focus-visible {
-    outline: var(--line-bold) solid var(--color-bg);
+    outline: var(--line-bold) solid var(--color-on-scrim);
     outline-offset: 3px;
   }
 

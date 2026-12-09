@@ -6,7 +6,7 @@
  * - ボタン以外の場所を押すと、押した位置から円が広がって白黒が反転する（もう一度押すと戻る）。
  *   同時に、押した位置からロゴと同じ部品（正方形・四分円・棒）が縦横に飛び出し、
  *   いちばん近い文字が一度ほどけて組み直る。遷移はしない
- * - 反転した状態で開くときは、ボタンの位置から円が広がって白に戻ってから進む（ロゴの移動を白地で見せるため）
+ * - 反転した状態で開くときは、ボタンの位置から円が広がって元の配色に戻ってから進む（ロゴの移動を元の地で見せるため。ダークモードでも同じ。#172）
  */
 import { assemblePieces } from "./site";
 
@@ -103,9 +103,9 @@ export function initEntrance() {
     // 組み上がりや反応の途中なら終わらせ、完成した形で移す
     for (const a of logo.getAnimations({ subtree: true })) a.finish();
   };
-  // 反転しているときは、ボタンの位置から白に戻してから進む
+  // 反転しているときは、ボタンの位置から元の配色に戻してから進む
   const go = (event?: Event) => {
-    if (!stage || !ink || !waves.dark()) {
+    if (!stage || !ink || !waves.inverted()) {
       leave();
       return;
     }
@@ -125,7 +125,7 @@ export function initEntrance() {
     // リンク等にフォーカスがあるときはブラウザ標準の動作（click）に任せる
     if (event.target instanceof Element && event.target.closest("a, button, input, textarea"))
       return;
-    if (waves.dark()) {
+    if (waves.inverted()) {
       go(event);
       return;
     }
@@ -137,7 +137,8 @@ export function initEntrance() {
   if (!stage || !fx) return;
   stage.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary) return;
-    if (event.target instanceof Element && event.target.closest("a")) return;
+    // リンク・ボタン（配色の切り替えなど）を押したときは反転させない
+    if (event.target instanceof Element && event.target.closest("a, button, [popover]")) return;
     const box = stage.getBoundingClientRect();
     const x = event.clientX - box.left;
     const y = event.clientY - box.top;
@@ -156,7 +157,7 @@ export function initEntrance() {
  */
 function createWaves(stage: HTMLElement | null, ink: HTMLElement | null) {
   let pending = 0;
-  const dark = () => Boolean(ink?.classList.contains("is-on")) !== (pending % 2 === 1);
+  const inverted = () => Boolean(ink?.classList.contains("is-on")) !== (pending % 2 === 1);
   const spread = (x: number, y: number): Promise<void> => {
     if (!stage || !ink) return Promise.resolve();
     if (reduce.matches) {
@@ -190,7 +191,7 @@ function createWaves(stage: HTMLElement | null, ink: HTMLElement | null) {
       },
     );
   };
-  return { dark, spread };
+  return { inverted, spread };
 }
 
 /** 押した位置から、部品を縦横（斜めなし）に飛ばし、90° 回して収めてから消す */

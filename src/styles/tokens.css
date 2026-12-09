@@ -12,6 +12,17 @@
   --color-surface: #f4f4f3;
   --color-focus: #0c0c0c;
   --color-highlight: #ececea;
+  color-scheme: light;
+
+  /*
+   * 明暗で変えない色（#172）。
+   * - scrim：拡大表示・ポップアップの後ろを暗くする幕と、その上の文字。どちらの配色でも暗い幕にする
+   * - invert：「差」の合成で白黒を反転させる層（入口の円、相棒）。純白でないと反転しきらない
+   */
+  --color-scrim: #0c0c0c;
+  --color-on-scrim: #f4f4f3;
+  --color-invert: #ffffff;
+  --color-invert-paper: #0c0c0c;
 
   /*
    * 文字。欧文は Space Grotesk、番号・日付・ラベルは JetBrains Mono。
@@ -83,4 +94,37 @@
   --dur-turn: 720ms;
   --dur-scene: 1100ms;
   --stagger: 45ms;
+}
+
+/*
+ * ダークモード（#172）。白黒の階層（背景・面・線・補助の文字・本文）を、暗い側で同じ順に組み直す。
+ * 純黒・純白は避け、ライトと同じ明暗の差の感覚にする。
+ * 「自動」（data-theme なし）は OS の設定に従い、ライト・ダークを選ぶと data-theme で固定する
+ * （選んだ値は scripts/theme.ts が保存し、BaseLayout の head で描画の前に当てる）。
+ * メディアクエリの中と外で同じ値を 2 回書く（CSS ではまとめられないため）。変えるときは両方を直す。
+ */
+:root[data-theme="dark"] {
+  --color-bg: #121212;
+  --color-fg: #ececea;
+  --color-muted: #a3a3a1;
+  --color-line: #303030;
+  --color-line-strong: #ececea;
+  --color-surface: #1d1d1c;
+  --color-focus: #ececea;
+  --color-highlight: #2a2a29;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: #121212;
+    --color-fg: #ececea;
+    --color-muted: #a3a3a1;
+    --color-line: #303030;
+    --color-line-strong: #ececea;
+    --color-surface: #1d1d1c;
+    --color-focus: #ececea;
+    --color-highlight: #2a2a29;
+    color-scheme: dark;
+  }
 }
