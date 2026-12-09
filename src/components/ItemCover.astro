@@ -15,8 +15,10 @@ interface Props {
   class?: string;
   /** 最初の画面に出るなら true（遅延読み込みしない） */
   eager?: boolean;
+  /** 押すと拡大表示（ImageViewer）で開く。詳細の冒頭で使う（#205） */
+  zoom?: boolean;
 }
-const { item, size = "card", class: className, eager = false } = Astro.props;
+const { item, size = "card", class: className, eager = false, zoom = false } = Astro.props;
 const media = mediaOf(refOf(item));
 const image = media?.images[0];
 /**
@@ -50,7 +52,27 @@ const name = item.data.title.replace(/[（(].*$/, "").trim();
   style={image?.position ? `--cover-position: ${image.position}` : undefined}
   data-cover
 >
-  {image ? (
+  {image && zoom ? (
+    <a
+      class="zoom"
+      href={image.src.src}
+      data-viewer-src={image.src.src}
+      data-viewer-width={image.src.width}
+      data-viewer-height={image.src.height}
+      aria-label={`${image.alt}（拡大して表示）`}
+    >
+      <Picture
+        src={image.src}
+        alt={image.alt}
+        widths={widths}
+        sizes={sizes}
+        formats={["avif"]}
+        fallbackFormat="webp"
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+      />
+    </a>
+  ) : image ? (
     <Picture
       src={image.src}
       alt={size === "hero" ? image.alt : ""}
@@ -77,6 +99,7 @@ const name = item.data.title.replace(/[（(].*$/, "").trim();
     aspect-ratio: 16 / 9;
   }
 
+  .zoom,
   .item-cover :global(picture),
   .item-cover :global(img) {
     display: block;
@@ -93,6 +116,17 @@ const name = item.data.title.replace(/[（(].*$/, "").trim();
   /* 16:9 から離れた画像（縦長の画面・図など）は切らずに収める */
   .fit-contain :global(img) {
     object-fit: contain;
+  }
+
+  /* 詳細の冒頭：押すと拡大できることを、ポインターの形と寄りで示す */
+  .zoom {
+    cursor: zoom-in;
+  }
+
+  @media (hover: hover) {
+    .zoom:hover :global(img) {
+      scale: 1.03;
+    }
   }
 
   /* 一覧では、ポインター・フォーカスでわずかに寄る */

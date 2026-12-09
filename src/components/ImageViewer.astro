@@ -1,0 +1,195 @@
+---
+/**
+ * 画像の拡大表示（#197・#205）。ページの上に重ねて後ろを暗くし、画像を大きく見せる。
+ * `data-viewer-src` を持つリンク（詳細の冒頭の画像と「画像」の各枚）を押すと開く。
+ * × か暗い所を押す、または Esc で閉じる。← → で前後の画像へ。
+ * JS なしでは、リンクのとおり画像ファイルを開く。
+ */
+---
+
+<dialog class="viewer" data-viewer aria-label="画像を大きく表示">
+  <button type="button" class="viewer-button viewer-close" data-viewer-close aria-label="閉じる">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 5l14 14M19 5L5 19"></path>
+    </svg>
+  </button>
+  <figure class="viewer-figure">
+    <img alt="" data-viewer-img />
+    <figcaption>
+      <span data-viewer-caption></span>
+      <span class="viewer-count" data-viewer-count></span>
+    </figcaption>
+  </figure>
+  <button type="button" class="viewer-button viewer-prev" data-viewer-prev aria-label="前の画像">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M15 4l-8 8 8 8"></path>
+    </svg>
+  </button>
+  <button type="button" class="viewer-button viewer-next" data-viewer-next aria-label="次の画像">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 4l8 8-8 8"></path>
+    </svg>
+  </button>
+</dialog>
+
+<style>
+  /* 画面いっぱいの透明な層。暗さは ::backdrop、画像は中央 */
+  .viewer {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    /* 左右は前後のボタン、上は × の分をあけ、画像にボタンを重ねない */
+    padding: 4.5rem 4.5rem var(--space-5);
+    border: 0;
+    background: transparent;
+    color: var(--color-bg);
+    overflow: hidden;
+  }
+
+  .viewer[open] {
+    display: grid;
+    place-items: center;
+  }
+
+  .viewer::backdrop {
+    background: color-mix(in srgb, var(--color-fg) 95%, transparent);
+  }
+
+  .viewer-figure {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    max-width: min(100%, 80rem);
+    margin: 0;
+  }
+
+  .viewer-figure img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: calc(100dvh - 10rem);
+    object-fit: contain;
+    background: var(--color-bg);
+  }
+
+  .viewer-figure figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1) var(--space-3);
+    max-width: 48rem;
+    font-size: var(--text-sm);
+    text-align: center;
+  }
+
+  .viewer-count {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    opacity: 0.8;
+  }
+
+  .viewer-button {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    padding: 0;
+    border: var(--line) solid currentColor;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-fg) 60%, transparent);
+    color: var(--color-bg);
+    cursor: pointer;
+    transition: background var(--dur-hover) var(--ease-out);
+  }
+
+  .viewer-button svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: square;
+  }
+
+  @media (hover: hover) {
+    .viewer-button:hover {
+      background: color-mix(in srgb, var(--color-bg) 20%, transparent);
+    }
+  }
+
+  .viewer-button:focus-visible {
+    outline: var(--line-bold) solid var(--color-bg);
+    outline-offset: 3px;
+  }
+
+  .viewer-close {
+    top: var(--space-3);
+    right: var(--space-3);
+  }
+
+  .viewer-prev,
+  .viewer-next {
+    top: 50%;
+    translate: 0 -50%;
+  }
+
+  .viewer-prev {
+    left: var(--space-3);
+  }
+
+  .viewer-next {
+    right: var(--space-3);
+  }
+
+  /* 狭い画面では前後のボタンを画像の下に寄せ、画像に重ねない */
+  @media (max-width: 40rem) {
+    .viewer {
+      padding: 4.5rem var(--space-4) calc(var(--space-4) + 4rem);
+    }
+
+    .viewer-prev,
+    .viewer-next {
+      top: auto;
+      bottom: var(--space-4);
+      translate: none;
+    }
+
+    .viewer-prev {
+      left: calc(50% - 3.5rem);
+    }
+
+    .viewer-next {
+      right: calc(50% - 3.5rem);
+    }
+  }
+
+  .viewer.is-single .viewer-prev,
+  .viewer.is-single .viewer-next,
+  .viewer.is-single .viewer-count {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .viewer[open] .viewer-figure {
+      animation: viewer-in var(--dur-state) var(--ease-out);
+    }
+  }
+
+  @keyframes viewer-in {
+    from {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+</style>
+
+<script>
+  import { initViewer } from "../scripts/viewer";
+  initViewer();
+</script>
