@@ -177,11 +177,6 @@ export const pageLines = {
         about: ["授業や資格のことだよ"],
       },
       likes: { say: ["ちょっとひと休み"], about: ["好きなものの話"] },
-      links: {
-        item: "flag",
-        say: ["外のアカウントはここから"],
-        about: ["GitHub などへのリンクだよ"],
-      },
     },
   },
   articles: {
