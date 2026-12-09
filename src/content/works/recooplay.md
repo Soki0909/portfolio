@@ -6,7 +6,7 @@ form: チーム開発
 order: 2
 period: { label: 2026年10月〜, start: "2026-10", end: null }
 status: 継続開発中
-highlight: JPHACKS 2026 審査委員特別賞・DMM.com賞
+highlight: JPHACKS 2026 審査委員特別賞・合同会社DMM.com賞
 achievements: JPHACKS 2026 Hack Day（金沢会場）HackDay Audience Award・Award Day Finalist／JPHACKS 2026 Award Day 審査委員特別賞・JPHACKS Innovator認定・合同会社DMM.com賞
 role: 発案、全体設計、スマホ向け画面の実装、レビュー、README・仕様書
 tech: [Rust, Tauri, React, TypeScript, WebSocket, WebRTC, Windows API, SVG, CSS]
