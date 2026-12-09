@@ -493,6 +493,7 @@ test("詳細の画像を押すと、ページの上で大きく見られ、前�
   await viewer.getByRole("button", { name: "閉じる" }).click();
   await expect(viewer).toBeHidden();
   await expect(links.nth(1)).toBeFocused();
+});
 
 test("キーボードの最初の Tab で「本文へ移動」がヘッダーより前に見える（#191）", async ({
   page,
