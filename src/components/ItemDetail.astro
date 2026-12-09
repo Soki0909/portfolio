@@ -229,7 +229,9 @@ const slug = refOf(item).replace("/", "-");
                     decoding="async"
                   />
                 </a>
-                <figcaption>{g.alt}</figcaption>
+                <figcaption>
+                  <Phrase text={g.alt} />
+                </figcaption>
               </figure>
             </li>
           ))}
