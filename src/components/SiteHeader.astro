@@ -390,3 +390,14 @@ const { current } = Astro.props;
     }
   }
 </style>
+
+<script>
+  // メニューを開いたまま Tab でメニューの外（覆われた後ろのページ）へ出たら閉じる（#192）
+  const menu = document.getElementById("site-menu");
+  const button = document.querySelector<HTMLElement>(".menu-button");
+  menu?.addEventListener("focusout", (e) => {
+    const next = e.relatedTarget as Node | null;
+    if (!next || menu.contains(next) || next === button) return;
+    if (menu.matches(":popover-open")) menu.hidePopover();
+  });
+</script>

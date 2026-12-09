@@ -127,8 +127,11 @@ export function buildHistory(
     p,
     s: toMonthPosition(p.start, "start"),
     e:
+      // 継続中は今日まで（今月に始めたものも NOW の線を越えない。#193）。まだ始まっていなければ始まりの月の終わりまで
       p.end === null
-        ? Math.max(todayPos, toMonthPosition(p.start, "end"))
+        ? todayPos > toMonthPosition(p.start, "start")
+          ? todayPos
+          : toMonthPosition(p.start, "end")
         : toMonthPosition(p.end, "end"),
   }));
 

@@ -6,7 +6,10 @@ test("存在しないページは 404 と復帰導線を返す", async ({ page }
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "ページが見つかりませんでした",
   );
-  await page.getByRole("link", { name: "ホームへ" }).click();
+  // ナビと同じ名前・順番で並べる（#194）
+  const links = page.locator("main").getByRole("link");
+  await expect(links).toHaveText(["Home", "Works", "Activities", "History", "Articles", "About"]);
+  await links.first().click();
   await expect(page).toHaveURL(/\/home$/);
 });
 
