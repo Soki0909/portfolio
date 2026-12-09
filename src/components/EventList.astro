@@ -17,18 +17,32 @@ const { events, targets } = Astro.props;
 <ol class="events">
   {events.map((e) => {
     const target = e.data.ref ? targets?.get(e.data.ref) : undefined;
+    // 出来事の名前に対象の名前が入っていれば、そこをリンクにする（「— 同じ名前」を繰り返さない）
+    const at = target ? e.data.title.indexOf(target.title) : -1;
     return (
       <li>
         <span class="date">{e.data.dateLabel ?? formatRange(e.data.start, e.data.end)}</span>
         <span class:list={["title", { "is-award": isPrize(e) }]}>
           {isPrize(e) && <Trophy class="mini" />}
-          <Phrase text={e.data.title} />
-          {target && (
+          {target && at >= 0 ? (
             <>
-              {" — "}
+              <Phrase text={e.data.title.slice(0, at)} />
               <a href={target.href}>
                 <Phrase text={target.title} />
               </a>
+              <Phrase text={e.data.title.slice(at + target.title.length)} />
+            </>
+          ) : (
+            <>
+              <Phrase text={e.data.title} />
+              {target && (
+                <>
+                  {" — "}
+                  <a href={target.href}>
+                    <Phrase text={target.title} />
+                  </a>
+                </>
+              )}
             </>
           )}
         </span>

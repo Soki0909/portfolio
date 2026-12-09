@@ -146,7 +146,9 @@ const toc = [
                   {s.works.map((w, i) => (
                     <>
                       {i > 0 && "、"}
-                      <a href={w.href}>{w.title}</a>
+                      <a href={w.href}>
+                        <Phrase text={w.title} />
+                      </a>
                     </>
                   ))}
                 </p>
