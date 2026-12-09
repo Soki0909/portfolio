@@ -471,3 +471,21 @@ test("タッチで押して戻っても、行の背景やリンクの反応が�
   expect(state.background).not.toBe("matrix(1, 0, 0, 1, 0, 0)");
   expect(state.underline.startsWith("0")).toBe(true);
 });
+
+test("詳細の画像を押すと、ページの上で大きく見られ、前後へ移って閉じられる（#197）", async ({
+  page,
+}) => {
+  await page.goto("/works/4dx-home");
+  const links = page.locator("[data-gallery] a");
+  await links.first().click();
+  const viewer = page.getByRole("dialog", { name: "画像を大きく表示" });
+  await expect(viewer).toBeVisible();
+  await expect(page).toHaveURL(/\/works\/4dx-home$/);
+  await expect(viewer.locator("figcaption")).toContainText("EffectStation");
+  await expect(viewer.locator("img")).toHaveJSProperty("complete", true);
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer.locator("figcaption")).toContainText("ActionDrive");
+  await viewer.getByRole("button", { name: "閉じる" }).click();
+  await expect(viewer).toBeHidden();
+  await expect(links.nth(1)).toBeFocused();
+});
