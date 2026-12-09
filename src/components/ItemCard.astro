@@ -50,7 +50,9 @@ const hasMedia = mediaOf(ref) !== undefined;
         </svg>
       </a>
     </h3>
-    <p class="summary">{item.data.summary}</p>
+    <p class="summary">
+      <Phrase text={item.data.summary} />
+    </p>
     {note ? (
       <p class="meta note">{note}</p>
     ) : (
@@ -59,7 +61,7 @@ const hasMedia = mediaOf(ref) !== undefined;
     {achievement && (
       <p class:list={["achievement", { "is-award": awarded }]}>
         {awarded && <Trophy class="mini" />}
-        {achievement}
+        <Phrase text={achievement} />
       </p>
     )}
   </div>
