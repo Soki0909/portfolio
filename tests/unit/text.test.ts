@@ -71,7 +71,7 @@ describe("数と単位、会社の種類（#207）", () => {
   it("株式会社・合同会社と名前を離さない", () => {
     expect(keepLatinPhrases("合同会社DMM.com賞")).toBe(`合同会社${J}DMM.com賞`);
     expect(keepLatinPhrases("ウイングアーク１ｓｔ株式会社")).toBe(
-      `ウイングアーク１ｓｔ${J}株式会社`,
+      `ウイングアーク${J}１ｓｔ${J}株式会社`,
     );
   });
 });
