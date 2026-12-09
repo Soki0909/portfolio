@@ -4,6 +4,7 @@
  *   pnpm screenshots                      # 既定のページ × 既定の幅（pnpm preview で起動済みのサーバー）
  *   pnpm screenshots --pages /home,/works --widths 375,1280
  *   pnpm screenshots --base https://portfolio.9me.workers.dev
+ *   pnpm screenshots --scheme dark       # OS の配色をダークにして撮る（#172）
  *
  * screenshots/full/   ページ全体（幅ごと）
  * screenshots/sheets/ ページ全体を画面の高さで区切って並べた一覧。縮小しても読めるよう、1 枚を確認の単位にする
@@ -24,6 +25,7 @@ const { values } = parseArgs({
     pages: { type: "string" },
     widths: { type: "string", default: "375,768,1280" },
     out: { type: "string", default: "screenshots" },
+    scheme: { type: "string", default: "light" },
   },
 });
 
@@ -92,6 +94,7 @@ for (const width of widths) {
       isMobile: width < 768,
       hasTouch: width < 768,
       deviceScaleFactor: 1,
+      colorScheme: values.scheme === "dark" ? "dark" : "light",
     });
     const page = await ctx.newPage();
     await page.goto(new URL(path, values.base).href, { waitUntil: "networkidle" });

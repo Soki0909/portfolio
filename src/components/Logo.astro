@@ -40,7 +40,8 @@ let i = 0;
     overflow: visible;
     fill: currentColor;
     stroke: currentColor;
-    stroke-width: 0.1;
+    /* 部品の継ぎ目を埋める。暗い背景の大きなロゴでは、細い隙間が線として見えるため（#172） */
+    stroke-width: 0.22;
     stroke-linejoin: miter;
   }
 
