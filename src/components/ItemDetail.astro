@@ -18,6 +18,7 @@ import {
   isPrize,
 } from "../lib/content";
 import EventList from "./EventList.astro";
+import ImageViewer from "./ImageViewer.astro";
 import ExternalLink from "./ExternalLink.astro";
 import FactList from "./FactList.astro";
 import ItemCard from "./ItemCard.astro";
@@ -152,7 +153,7 @@ const slug = refOf(item).replace("/", "-");
           style={`view-transition-name: cover-${slug}; view-transition-class: cover`}
           data-detail-cover
         >
-          <ItemCover item={item} size="hero" eager />
+          <ItemCover item={item} size="hero" eager zoom />
         </div>
         {/* ほかの画像がないときは、出典を冒頭の画像のすぐ下に置く（#156） */}
         {media && gallery.length === 0 && <p class="credit">画像の出典：{media.source}</p>}
@@ -237,25 +238,6 @@ const slug = refOf(item).replace("/", "-");
           ))}
         </ul>
         <p class="credit">画像の出典：{media.source}</p>
-        {/* 画像を押すと、ページの上で大きく見る（JS なしでは画像ファイルを開く。#197） */}
-        <dialog class="viewer" data-viewer aria-label="画像を大きく表示">
-          <figure>
-            <img alt="" data-viewer-img />
-            <figcaption data-viewer-caption />
-          </figure>
-          <div class="viewer-actions">
-            <button type="button" data-viewer-prev aria-label="前の画像">
-              ←
-            </button>
-            <span class="viewer-count" data-viewer-count />
-            <button type="button" data-viewer-next aria-label="次の画像">
-              →
-            </button>
-            <button type="button" class="viewer-close" data-viewer-close>
-              閉じる
-            </button>
-          </div>
-        </dialog>
       </section>
     )}
 
@@ -315,6 +297,7 @@ const slug = refOf(item).replace("/", "-");
     </a>
     {!showTimeline && <a href={historyHref}>History で前後を見る</a>}
   </p>
+  {visual && <ImageViewer />}
 </article>
 
 <style>
@@ -339,6 +322,7 @@ const slug = refOf(item).replace("/", "-");
 
   .gallery-link {
     display: block;
+    cursor: zoom-in;
     aspect-ratio: 16 / 9;
     overflow: hidden;
     background: var(--color-surface);
@@ -363,73 +347,6 @@ const slug = refOf(item).replace("/", "-");
     .gallery-link:hover :global(img) {
       scale: 1.03;
     }
-  }
-
-  /* 画像を大きく見る */
-  .viewer {
-    width: min(100vw - var(--space-4) * 2, 72rem);
-    max-width: none;
-    max-height: calc(100dvh - var(--space-4) * 2);
-    padding: var(--space-4);
-    border: var(--border-strong);
-    background: var(--color-bg);
-    color: var(--color-fg);
-  }
-
-  .viewer::backdrop {
-    background: color-mix(in srgb, var(--color-fg) 72%, transparent);
-  }
-
-  .viewer figure {
-    display: grid;
-    gap: var(--space-2);
-    margin: 0;
-  }
-
-  .viewer img {
-    display: block;
-    width: 100%;
-    height: auto;
-    max-height: calc(100dvh - 10rem);
-    object-fit: contain;
-    background: var(--color-surface);
-  }
-
-  .viewer figcaption {
-    font-size: var(--text-sm);
-  }
-
-  .viewer-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    margin-top: var(--space-3);
-  }
-
-  .viewer-actions button {
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-    padding: var(--space-1) var(--space-3);
-    border: var(--border-strong);
-    background: var(--color-bg);
-    color: var(--color-fg);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .viewer-count {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-  }
-
-  .viewer-close {
-    margin-left: auto;
-  }
-
-  .viewer.is-single [data-viewer-prev],
-  .viewer.is-single [data-viewer-next],
-  .viewer.is-single .viewer-count {
-    display: none;
   }
 
   .gallery figcaption,
@@ -653,8 +570,3 @@ const slug = refOf(item).replace("/", "-");
     margin-top: var(--space-8);
   }
 </style>
-
-<script>
-  import { initViewer } from "../scripts/viewer";
-  initViewer();
-</script>
