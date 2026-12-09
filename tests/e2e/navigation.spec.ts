@@ -495,6 +495,18 @@ test("詳細の画像を押すと、ページの上で大きく見られ、前�
   await expect(links.nth(1)).toBeFocused();
 });
 
+test("冒頭の画像も拡大でき、暗い所を押すと閉じる（#205）", async ({ page }) => {
+  await page.goto("/works/4dx-home");
+  await page.locator("[data-detail-cover] a[data-viewer-src]").click();
+  const viewer = page.getByRole("dialog", { name: "画像を大きく表示" });
+  await expect(viewer).toBeVisible();
+  await expect(viewer.locator("[data-viewer-count]")).toHaveText("1 / 4");
+  // 画面の左上の隅（画像・ボタンのない暗い所）を押す
+  await page.mouse.click(4, 4);
+  await expect(viewer).toBeHidden();
+  await expect(page).toHaveURL(/\/works\/4dx-home$/);
+});
+
 test("キーボードの最初の Tab で「本文へ移動」がヘッダーより前に見える（#191）", async ({
   page,
 }) => {
