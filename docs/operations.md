@@ -67,6 +67,7 @@ pnpm format:check && pnpm check && pnpm test && pnpm build && pnpm verify:dist &
 ```
 
 表示に関わる変更では、`pnpm preview` のあとスクリーンショット（`pnpm screenshots`）の一覧をすべて見る。
+色に関わる変更では、`pnpm screenshots --scheme dark` でダークモードも撮って見る。色はトークン（`src/styles/tokens.css`）で書き、直接の色を書かない。明暗で変えない色（後ろの幕、差の合成で反転させる層）は `--color-scrim`・`--color-invert` を使う（ADR 0019）。
 出力先（既定は `screenshots/`、`--out` で変更）のフォルダーごとは消さない。再生成で消すのは、出力先の `.screenshots.json` に記録した前回の出力だけ。記録にない同じ名前のファイルがあると、上書きせずに止まる。
 相棒の振る舞いに関わる変更（ページの構造を大きく変えたときも）では、`node scripts/companion-stress.mjs` で、ついて来られなくなる場面がないかを確かめる。
 `pnpm verify:dist` は、台詞を書いていない場所の一覧も出す（見出しから説明を作っている場所）。

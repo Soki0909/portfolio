@@ -7,6 +7,7 @@
  * popover に対応しないブラウザでは、メニューの中身をそのままヘッダーの下に並べる。
  */
 import Logo from "./Logo.astro";
+import ThemeSwitch from "./ThemeSwitch.astro";
 import SocialLinks from "./SocialLinks.astro";
 import { nav, site, type NavKey } from "../data/site";
 import { socialLinks } from "../data/profile";
@@ -36,6 +37,7 @@ const { current } = Astro.props;
         ))}
       </ul>
     </nav>
+    <ThemeSwitch class="theme" />
     <button type="button" class="menu-button" popovertarget="site-menu">
       <span class="lines" aria-hidden="true">
         <span></span>
@@ -195,6 +197,15 @@ const { current } = Astro.props;
     view-transition-name: nav-mark;
   }
 
+  /* ナビと配色の切り替えを右に寄せる（#172） */
+  .bar {
+    margin-left: auto;
+  }
+
+  .inner > :global(.theme) {
+    margin-right: calc(var(--space-2) * -1);
+  }
+
   /* ---------- スマホ幅：メニューボタン（#181） ---------- */
   .menu-button,
   .menu {
@@ -204,6 +215,11 @@ const { current } = Astro.props;
   @media (max-width: 39.99rem) {
     .inner {
       flex-wrap: nowrap;
+    }
+
+    .inner > :global(.theme) {
+      margin-left: auto;
+      margin-right: 0;
     }
 
     .bar {
