@@ -9,7 +9,7 @@ export const legacyPathRedirects: Record<string, string> = {
   "/skills": "/about#skills",
   "/experience": "/activities",
   "/vision": "/about",
-  "/contact": "/about#links",
+  "/contact": "/about",
   "/gallery": "/works/manim-videos",
   // 旧 /docs/:id のうち ID が変わったもの
   "/docs/ai-booth": "/activities/teacher-education",
