@@ -424,7 +424,7 @@ test("詳細の直接アクセスでは入口を経由しない", async ({ page 
 });
 
 test("About のアンカーへ直接移動できる", async ({ page }) => {
-  for (const id of ["awards", "skills", "academics", "links", "education"]) {
+  for (const id of ["awards", "skills", "academics", "likes", "education"]) {
     await page.goto(`/about#${id}`);
     await expect(page.locator(`#${id}`)).toBeInViewport();
   }

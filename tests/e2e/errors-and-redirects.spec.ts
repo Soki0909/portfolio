@@ -26,7 +26,7 @@ const redirects: [string, string][] = [
   ["/profile", "/about"],
   ["/skills", "/about#skills"],
   ["/experience", "/activities"],
-  ["/contact", "/about#links"],
+  ["/contact", "/about"],
   ["/gallery", "/works/manim-videos"],
   ["/docs/screact", "/works/screact"],
   ["/docs/hackit-2026", "/activities/hackit-2026"],

@@ -5,7 +5,7 @@ group: event
 order: 1
 homeOrder: 1
 period: { label: 2025年12月上旬〜2026年8月中旬, start: "2025-12", end: "2026-08" }
-highlight: 登録120名・26チーム、全チームが最終発表
+highlight: 登録120名・26チーム／全26チームが最終発表
 achievements: 登録120名・26チーム／全26チームが最終発表／協賛10社
 role: 協賛対応、審査設計、参加者管理、GitHub運用、開催報告
 links:
