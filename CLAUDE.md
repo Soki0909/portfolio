@@ -29,7 +29,7 @@
 - Astro 7（静的出力）+ TypeScript（strictest）+ 標準 CSS。UI フレームワークは未導入（必要性が出たら島として追加）。
 - コンテンツ：Astro Content Collections。作品・活動は Markdown + frontmatter、出来事・記事は YAML、プロフィールは TS。スキーマは `src/content.config.ts`。
   - リンクには種類 `kind`（site / download / video / repo / article / doc / info）を付ける。主リンクの選択に使う。
-  - 作品の開発形態 `form` は原稿に根拠があるときだけ書く。担当（`role`）・成果を創作しない。
+  - 作品の開発形態 `form` は原稿に根拠があるときだけ書く。ハッカソンで作ったものは「ハッカソンでのチーム開発」（札は HACKATHON）、ハッカソンの出来事は `hackathon: true`（主な実績で大会名の前に示す。#221）。担当（`role`）・成果を創作しない。
   - Home 冒頭の「主な実績」は出来事の `highlight`（順番）で選ぶ。
 - 参照整合性（関連 ID、出来事の対象）は `src/lib/` でビルド時に検査し、不整合ならビルドが失敗する。
 - フォント：和文見出しの Noto Sans JP 700 は、ビルド時に見出しの文字だけへ絞った 1 ファイルを作る（`integrations/heading-font.ts`、ADR 0017）。`/_astro/*` は `public/_headers` で 1 年キャッシュ。
@@ -107,7 +107,7 @@ pnpm format         # 整形
 - 依存は完全一致でバージョン固定。公開から日が浅い版は避ける（pnpm の minimumReleaseAge）。
 - `@astrojs/check` は TypeScript 6 系までの対応のため、TypeScript 7 へは対応後に上げる。
 - 依存と Actions の更新は Dependabot が週次で PR を出す。CI が通れば取り込む。
-- 表示の検証は PC の実ブラウザ（Claude in Chrome 等）を使わず、Playwright のヘッドレスブラウザで行う。画面幅は E2E の desktop・mobile プロジェクトに加え、`tests/e2e/responsive.spec.ts` で 320〜1920px を確認する。新しいページや幅に依存する部品を追加したら、ここに含める。本番の確認も新しいブラウザコンテキスト（Cookie なし）のスクリプトで行う。
+- 表示の検証は PC の実ブラウザ（Claude in Chrome 等）を使わず、Playwright のヘッドレスブラウザで行う。画面幅は E2E の desktop・mobile プロジェクトに加え、`tests/e2e/responsive.spec.ts` で 280〜1920px を確認する。全ページ × 280〜3840px の 30 幅のはみ出しは `node scripts/responsive-scan.mjs`（build・preview のあと。#221）。新しいページや幅に依存する部品を追加したら、ここに含める。本番の確認も新しいブラウザコンテキスト（Cookie なし）のスクリプトで行う。
 - 表示に関わる変更では、スクリーンショットでの目視確認を必ず行う。`pnpm build` → `pnpm preview` のあと `pnpm screenshots`（既定 375・768・1280px × 主要ページ。`--pages` `--widths` `--base` `--out` で指定可。再生成で消すのは、ツールが前回書いたファイルだけ）を実行し、`screenshots/sheets/` の一覧画像をすべて見て、はみ出し・重なり・不自然な折り返し・情報の重複がないかを確かめる。自動テストは目視の代わりにならない。
 - Git Bash では `pnpm screenshots` のパス引数（`/home` など）が Windows パスに変換される。`MSYS_NO_PATHCONV=1 node scripts/screenshots.mjs --pages /home,/works` のように直接実行する。
 - E2E は `wrangler dev`（ポート 8787）に対して実行する。手元で既に起動していれば再利用する。CI だけで落ちる場合は、ポインター位置やタイミングの差を疑う（History の強調で実例あり）。

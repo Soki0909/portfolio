@@ -87,7 +87,10 @@ const targets = await getTargetMap();
           <li class="award" data-reveal>
             <Trophy class="cup" seed={i * 3 + 2} />
             <p class="what">
-              <span class="contest">{h.data.contest ?? ""}</span>{" "}
+              <span class="contest">
+                {h.data.hackathon && <span class="h-kind">ハッカソン</span>}
+                {h.data.contest ?? ""}
+              </span>{" "}
               <strong class="prize">
                 {(h.data.prize ?? h.data.title).split("・").map((part, k, all) => (
                   <span class="part">
@@ -182,6 +185,9 @@ const targets = await getTargetMap();
   .who {
     grid-column: 1 / span 6;
     display: grid;
+    /* 名前のロゴ（幅 100% の SVG）が、狭い画面で列を押し広げないように（280px。#221） */
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
     gap: var(--space-4);
   }
 
@@ -273,6 +279,8 @@ const targets = await getTargetMap();
   @media (max-width: 47.99rem) {
     .hero {
       padding-top: var(--space-6);
+      /* 12 列の間の 11 本の溝が、狭い画面（280px）で幅を超えないように（#221） */
+      column-gap: var(--space-2);
     }
 
     .who {
@@ -377,6 +385,15 @@ const targets = await getTargetMap();
     font-size: var(--text-xs);
     letter-spacing: 0.04em;
     color: var(--color-muted);
+  }
+
+  /* 大会の種類（ハッカソン）。大会名の前に小さな枠で添える（#221） */
+  .h-kind {
+    margin-right: var(--space-2);
+    padding: 0 var(--space-1);
+    border: var(--border);
+    font-family: var(--font-sans);
+    letter-spacing: 0;
   }
 
   .prize {

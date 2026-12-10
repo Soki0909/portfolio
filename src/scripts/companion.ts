@@ -2102,12 +2102,46 @@ export function initCompanion() {
     return true;
   }
 
-  /** 画面に立てる場所がまったくないとき：帯の中に棒を出して、そこに立つ */
+  /**
+   * 画面に立てる場所がまったくないとき：棒を出して、そこに立つ。
+   * 立つ所は、体が文字や画像にいちばん重ならない所を、落ち着いていられる範囲から選ぶ。
+   * 文字が続く所では、画面の左右の端から体を半分ほど出してのぞく（読むのを妨げない。#221）
+   */
   const makeRest = (v: ReturnType<typeof view>, band: Band) => {
-    const cx = clamp(x, v.left + W, v.right - W);
-    const cy = (band.y1 + band.y2) / 2;
-    makeBar(cx, cy);
-    trace("makeRest", { cx, cy });
+    const h = v.bottom - v.top;
+    const bw = D.body;
+    const bh = D.head;
+    const obs = world?.obstacles ?? [];
+    const mid = (band.y1 + band.y2) / 2;
+    const xs: number[] = [v.left + bw * 0.05, v.right - bw * 0.05];
+    for (let cx = v.left + bw / 2; cx <= v.right - bw / 2; cx += 8) xs.push(cx);
+    let cx = clamp(x, v.left + W, v.right - W);
+    let cy = mid;
+    let best = Infinity;
+    for (let yy = v.top + D.head + h * 0.2; yy <= v.bottom - h * 0.22; yy += 6)
+      for (const xx of xs) {
+        const L = xx - bw / 2;
+        const R = xx + bw / 2;
+        const T = yy - bh;
+        const B = yy + 4;
+        let over = 0;
+        for (const o of obs) {
+          if (o.x2 <= L || o.x1 >= R || o.y2 <= T || o.y1 >= B) continue;
+          over += (Math.min(R, o.x2) - Math.max(L, o.x1)) * (Math.min(B, o.y2) - Math.max(T, o.y1));
+        }
+        // 画面の外に隠れる分は少しだけ減点し、重ならないなら中ほど・今の位置の近くを選ぶ
+        const hidden = 1 - (Math.min(R, v.right) - Math.max(L, v.left)) / bw;
+        const score =
+          over + hidden * bw * bh * 0.15 + Math.abs(yy - mid) * 0.5 + Math.abs(xx - x) * 0.05;
+        if (score < best) {
+          best = score;
+          cx = xx;
+          cy = yy;
+        }
+      }
+    // 棒は画面の中に収める（端からのぞくときは、端に寄せて出す）
+    makeBar(clamp(cx, v.left + W * 0.475, v.right - W * 0.475), cy);
+    trace("makeRest", { cx, cy, best: Math.round(best) });
     sayEvent("makeRest", true);
     return { x: cx, y: cy };
   };
