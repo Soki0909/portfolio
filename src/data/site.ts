@@ -4,7 +4,8 @@ export const site = {
   name: "kume",
   /** 入口（/）のタイトル。ほかのページは「ページ名 — kume」 */
   title: "kume — Portfolio",
-  description: "kume のポートフォリオ。金沢工業大学 情報工学科。作品、活動、受賞、これまでの歩み。",
+  description:
+    "金沢工業大学 情報工学科の kume のポートフォリオ。作品と活動、受賞、これまでの歩みをまとめています。",
   /**
    * 公開前は false にして検索エンジンにインデックスさせない（noindex は認証ではない）。
    * 本番公開時に true にする（#20）。

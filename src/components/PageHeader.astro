@@ -49,12 +49,8 @@ const perch = ja
       {subtitle && <span class="subtitle">{subtitle}</span>}
     </h1>
   </div>
-  {lead && (
-    <p class="lead" data-reveal>
-      {lead}
-    </p>
-  )}
-  <div class="extra" data-reveal>
+  {lead && <p class="lead">{lead}</p>}
+  <div class="extra">
     <slot />
   </div>
 </header>
