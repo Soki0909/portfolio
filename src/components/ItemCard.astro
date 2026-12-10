@@ -36,7 +36,7 @@ const ref = refOf(item);
 const hasMedia = mediaOf(ref) !== undefined;
 ---
 
-<article class:list={["card", variant, { "has-note": note }]} data-card data-ref={ref} data-reveal>
+<article class:list={["card", variant, { "has-note": note }]} data-card data-ref={ref}>
   {variant === "feature" && (hasMedia || site.showImagePlaceholders) && <ItemCover item={item} />}
   <div class="body">
     <h3 class="title">

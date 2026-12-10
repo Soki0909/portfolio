@@ -6,7 +6,7 @@ form: ハッカソンでのチーム開発
 order: 1
 period: { label: 2026年7月〜, start: "2026-07", end: null }
 status: 継続開発中
-highlight: THE HACK 2026 大賞
+highlight: THE HACK 2026 本戦 大賞
 achievements: THE HACK 2026 オンラインブロック予選1位・本戦 大賞（45チーム）／技育博2026 Vol.2 CARTA HOLDINGS賞／技育展2026 決勝 ウイングアーク１ｓｔ株式会社 スポンサー賞・株式会社SHIFT スポンサー賞
 role: Androidの手指認識、UX設計、実機検証、発表、技術文書
 tech: [Kotlin, MediaPipe, OpenCV, ArUco, Flutter Desktop, UDP, WebSocket, One Euro Filter]

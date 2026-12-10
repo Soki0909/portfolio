@@ -137,16 +137,4 @@ const parts = (s: string) => s.split(/(?<=\d)(?=[年月日])|(?<=[年月日])(?=
     background: currentColor;
     border-radius: 50%;
   }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .now::before {
-      animation: now-pulse calc(var(--dur-scene) * 2) var(--ease-out) infinite;
-    }
-  }
-
-  @keyframes now-pulse {
-    50% {
-      opacity: 0.25;
-    }
-  }
 </style>

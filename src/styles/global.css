@@ -194,26 +194,11 @@ button {
 }
 
 /*
- * 画面に入ったときの出現（JS が使えるときだけ。JS なしでは最初から見える）。
- * 位置は少しだけ下から。情報の順序と配置は変えない。
+ * 見出しの線は、画面に入ったときに引く（data-reveal に is-in が付く。SectionHeading）。
+ * 要素ごとに下から現れる動きは、情報を伝えないので付けない（#237）。
  */
-/* 印刷では出現を待たずに見せる（screen に限る） */
 @media screen and (prefers-reduced-motion: no-preference) {
-  .js [data-reveal]:not([data-reveal="cells"]) {
-    opacity: 0;
-    translate: 0 calc(var(--u) * 2);
-    transition:
-      opacity var(--dur-turn) var(--ease-out),
-      translate var(--dur-turn) var(--ease-out);
-    transition-delay: calc(var(--reveal-i, 0) * var(--stagger));
-  }
-
-  .js [data-reveal]:not([data-reveal="cells"]).is-in {
-    opacity: 1;
-    translate: none;
-  }
-
-  /* 最初の画面にある要素は、動かさずにそのまま見せる（BaseLayout の末尾で付く） */
+  /* 最初の画面にある見出しは、線を引かずにそのまま見せる（BaseLayout の末尾で付く） */
   .js .is-instant,
   .js .is-instant *,
   .js .is-instant::after {

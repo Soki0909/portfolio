@@ -740,6 +740,8 @@ export function initCompanion() {
 
   /* ---------- 喋る ---------- */
   let lastSay = -Infinity;
+  /** いまの一言が反応（わっ、など）か。場所の説明は次のページへ持ち越さない（#240） */
+  let sayReaction = false;
   let sayTimer: number | undefined;
   let typeTimer: number | undefined;
   const said = new Set<string>();
@@ -769,6 +771,7 @@ export function initCompanion() {
     // 同じ一言は続けて言わない
     if (sayEl.classList.contains("is-on") && sayEl.dataset.text === text) return false;
     lastSay = now;
+    sayReaction = false;
     spotSaying = spot;
     sayEl.dataset.text = text;
     sayEl.style.width = "";
@@ -807,7 +810,11 @@ export function initCompanion() {
     sayWidth = 0;
     spotSaying = false;
   };
-  const sayEvent = (kind: string, urgent = false) => say(pickOne(lines.events[kind]), urgent);
+  const sayEvent = (kind: string, urgent = false) => {
+    const said = say(pickOne(lines.events[kind]), urgent);
+    if (said) sayReaction = true;
+    return said;
+  };
 
   /** 持ち物を持ち替える */
   const setItem = (item: string, turn = true) => {
@@ -2717,8 +2724,9 @@ export function initCompanion() {
     const vy = y - scrollY;
     if (vy < 0 || vy - W > innerHeight || vx < 0 || vx > innerWidth) return;
     try {
-      // 喋っている途中なら、続きを新しいページで言い終える
-      const text = sayWidth && sayEl ? (sayEl.dataset.text ?? "") : "";
+      // 反応の一言を喋っている途中なら、続きを新しいページで言い終える。
+      // 場所の説明は前のページのことなので持ち越さない（新しいページの説明と取り違えるため。#240）
+      const text = sayWidth && sayEl && sayReaction ? (sayEl.dataset.text ?? "") : "";
       const talk = text
         ? {
             text,
@@ -2931,6 +2939,7 @@ export function initCompanion() {
         delete el.dataset.talk;
         if (talk && sayEl) {
           carried = true;
+          sayReaction = true;
           sayEl.dataset.text = talk.text;
           sayWidth = talk.width;
           lastSay = performance.now();
