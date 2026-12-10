@@ -3,6 +3,8 @@ import { defineConfig } from "astro/config";
 import headingFont from "./integrations/heading-font.ts";
 import redirects from "./integrations/redirects.ts";
 import ogImages from "./integrations/og-images.ts";
+import securityHeaders from "./integrations/security-headers.ts";
+import sitemap from "./integrations/sitemap.ts";
 
 // 静的出力のみ。配信は Cloudflare Workers Static Assets（wrangler.jsonc）。
 // URL は末尾スラッシュなしで統一し、/works → works.html の形で出力する。
@@ -15,5 +17,7 @@ export default defineConfig({
     format: "file",
   },
   devToolbar: { enabled: false },
-  integrations: [headingFont(), redirects(), ogImages()],
+  // 原稿にコードブロックはない。Shiki は inline style を出すので使わない（#228）
+  markdown: { syntaxHighlight: false },
+  integrations: [headingFont(), redirects(), ogImages(), sitemap(), securityHeaders()],
 });

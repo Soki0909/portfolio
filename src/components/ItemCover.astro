@@ -69,6 +69,7 @@ const name = item.data.title.replace(/[（(].*$/, "").trim();
         formats={["avif"]}
         fallbackFormat="webp"
         loading={eager ? "eager" : "lazy"}
+        fetchpriority={eager ? "high" : undefined}
         decoding="async"
       />
     </a>
@@ -81,6 +82,7 @@ const name = item.data.title.replace(/[（(].*$/, "").trim();
       formats={["avif"]}
       fallbackFormat="webp"
       loading={eager ? "eager" : "lazy"}
+      fetchpriority={eager ? "high" : undefined}
       decoding="async"
     />
   ) : (
