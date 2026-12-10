@@ -35,7 +35,7 @@
 - フォント：和文見出しの Noto Sans JP 700 は、ビルド時に見出しの文字だけへ絞った 1 ファイルを作る（`integrations/heading-font.ts`、ADR 0017）。`/_astro/*` は `public/_headers` で 1 年キャッシュ。
 - スタイル：`src/styles/tokens.css` のデザイントークン（CSS カスタムプロパティ）を全体で参照する。色・余白・文字を直接書かない。
 - 名前は `kume`（`src/data/site.ts`）。本名は About にだけ書く（`pnpm verify:dist` が検査）。タイトルは「ページ名 — kume」、入口は「kume — Portfolio」。共有用の画像（OGP）はビルド後に `integrations/og-images.ts` が作る（ADR 0018）。絶対 URL は `astro.config.mjs` の `site`。
-- 配信：Cloudflare Workers Static Assets（`wrangler.jsonc`、assets のみ）。デプロイは Workers Builds（Git 連携）。GitHub Actions はデプロイしない。
+- 配信：Cloudflare Workers Static Assets（`wrangler.jsonc`、assets のみ）。CSP などのセキュリティヘッダーは、ビルド後に `integrations/security-headers.ts` がインラインスクリプトのハッシュを集めて `dist/_headers` に書く（ADR 0020）。`on〜` 属性のイベントハンドラーは書かない。デプロイは Workers Builds（Git 連携）。GitHub Actions はデプロイしない。
 - URL：末尾スラッシュなし（`build.format: "file"`）。旧 URL の転送は `_redirects` をビルド時に生成。
 
 ## ディレクトリ

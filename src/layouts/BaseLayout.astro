@@ -4,7 +4,7 @@ import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import Companion from "../components/Companion.astro";
 import { site, type NavKey } from "../data/site";
-import { OG_SITE, OG_SIZE } from "../lib/og";
+import { OG_SITE, OG_SIZE, publicPath } from "../lib/og";
 import type { PageKey } from "../data/companion";
 import transitions from "../scripts/transitions.inline.js?raw";
 import theme from "../scripts/theme.inline.js?raw";
@@ -33,7 +33,7 @@ const {
   page,
   ogImage = OG_SITE,
 } = Astro.props;
-const pageUrl = new URL(Astro.url.pathname, Astro.site);
+const pageUrl = new URL(publicPath(Astro.url.pathname), Astro.site);
 const imageUrl = new URL(ogImage, Astro.site);
 const fullTitle = title ? `${title} — ${site.name}` : site.title;
 ---

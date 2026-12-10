@@ -19,3 +19,12 @@ export function ogSources(): { ref: string; file: string }[] {
     .filter(([, v]) => v.images?.length)
     .map(([ref, v]) => ({ ref, file: v.images![0]!.file }));
 }
+
+/**
+ * 公開 URL のパス。ビルド（build.format: "file"）では Astro.url.pathname が /home.html・/index.html になるが、
+ * 配信は拡張子なし（/home、入口は /）なので、canonical と og:url はそちらに合わせる（#229）。
+ */
+export function publicPath(pathname: string): string {
+  const p = pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
+  return p === "" ? "/" : p;
+}
