@@ -2,8 +2,8 @@
 /**
  * 入口。中央に小さな PORTFOLIO、部品から組み上がるロゴ（kume）、開くボタンをまとめる。
  * - ボタン（または Enter キー）で /home へ進む。JS なしでもボタンは普通のリンク
- * - ほかの場所を押すと、押した位置から円が広がって画面の白黒が反転する（もう一度押すと戻る）。
- *   同時に押した位置からロゴと同じ部品が飛び出し、近い文字が組み直る（scripts/entrance.ts）
+ * - ほかの場所を押すと、押した位置から円が広がって配色（ダーク⇔ライト）が切り替わり、本編にも引き継ぐ。
+ *   同時に押した位置からロゴと同じ部品が飛び出し、近い文字が組み直る（scripts/entrance.ts・theme.ts、#210）
  * - 進むとき：ページ間の遷移で、ロゴ（kume-logo）がヘッダーのロゴの位置へ移り、
  *   本編がヘッダーの下から降りてくる（global.css の entrance、scripts/transitions.inline.js）
  * - 動きを減らす設定では、組み上がりや移動をせず、そのまま移る
@@ -27,9 +27,8 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
 
   <div class="stage" data-stage>
     <div class="fx" aria-hidden="true" data-fx></div>
-    <div class="ink" aria-hidden="true" data-ink></div>
-    {/* 配色の切り替え（#172）。反転の層の下に置き、反転と一緒に色が入れ替わるようにする */}
-    <ThemeSwitch id="theme-menu-entrance" class="entrance-theme" />
+    {/* 配色の切り替え（#172・#210）。画面のほかの場所を押しても切り替わる */}
+    <ThemeSwitch class="entrance-theme" />
     <div class="center">
       <h1 class="visually-hidden">kume のポートフォリオ</h1>
       <p class="kicker label-en" lang="en" aria-hidden="true">
@@ -69,8 +68,6 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
     padding: var(--space-5) var(--gutter);
     overflow: hidden;
     background: var(--color-bg);
-    /* 反転の層（差の合成）を、この中だけで重ねる */
-    isolation: isolate;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
@@ -90,25 +87,6 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
     left: 0;
     top: 0;
     fill: var(--color-fg);
-  }
-
-  /*
-   * 白黒の反転：白い面を「差」で重ねると、下の白は黒に、黒は白になる（ダークモードでも同じ。#172）。
-   * 反転した状態は全面の層（.ink.is-on）、広がる途中の円は兄弟の層 .wave（scripts/entrance.ts）。
-   * 層どうしも差で重なるので、円が広がり切った時点で全面の層を切り替えて円を消せば、見た目は変わらない
-   */
-  .ink,
-  .stage :global(.wave) {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    background: var(--color-invert);
-    mix-blend-mode: difference;
-  }
-
-  .ink:not(.is-on) {
-    display: none;
   }
 
   .stage :global(.entrance-theme) {

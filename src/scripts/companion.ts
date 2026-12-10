@@ -14,9 +14,10 @@
  * - 場所ごとに、見方・使い方を一言で補う（src/data/companion.ts）
  * - ページを移るとき：相棒だけがその場に残り（View Transitions の buddy）、新しいページの目指す点へ跳び降りる
  * - 表情（目の形・口・気持ちの印）と、落ち着いているときの小さな動き。しばらく何もしないと眠る
- * - 入口（/）：ロゴの上に跳び込み、部品を跳び移る。画面の反転に反応する
+ * - 入口（/）：ロゴの上に跳び込み、部品を跳び移る。配色の切り替えに反応する
  * 動きを減らす設定では動かさない（相棒は出さず、見出しの静止版が見える）。
  */
+import { isDark } from "./theme";
 
 const STORE = "kume-buddy";
 /** 経路探索の可視化を表示している（閲覧者ごと） */
@@ -76,7 +77,7 @@ const pickOne = <T>(list: T[] | undefined) =>
  * ========================================================================= */
 
 const SKIP =
-  ".site-header, .skip-link, [data-companion], [data-buddy], .buddy-viz, .buddy-viz-hud, .buddy-dust, .buddy-bar, .buddy-spring, .buddy-loot, [data-ink], [data-fx], .wave, [hidden], dialog:not([open])";
+  ".site-header, .skip-link, [data-companion], [data-buddy], .buddy-viz, .buddy-viz-hud, .buddy-dust, .buddy-bar, .buddy-spring, .buddy-loot, [data-fx], [hidden], dialog:not([open])";
 const REPLACED = new Set(["IMG", "VIDEO", "CANVAS", "IFRAME"]);
 const SHAPES = "path, rect, circle, ellipse, polygon, polyline, line";
 
@@ -2474,8 +2475,7 @@ export function initCompanion() {
       expr("wide", 700);
       emote("!", 800);
       window.setTimeout(() => {
-        const dark = document.querySelector("[data-ink]")?.classList.contains("is-on");
-        sayEvent(dark ? "invert" : "revert", true);
+        sayEvent(isDark() ? "invert" : "revert", true);
       }, 900);
     });
   }
@@ -2483,8 +2483,6 @@ export function initCompanion() {
   /* ---------- ページを移るとき：画面上の位置を残す ---------- */
   addEventListener("pageswap", () => {
     if (mode === "hidden") return;
-    // 入口の反転用の色を戻してから、遷移の写しを撮らせる
-    el.classList.add("is-plain");
     const vx = x - scrollX;
     const vy = y - scrollY;
     if (vy < 0 || vy - W > innerHeight || vx < 0 || vx > innerWidth) return;
@@ -2510,7 +2508,6 @@ export function initCompanion() {
   // 戻る・進むでページがそのまま戻ってきたとき
   addEventListener("pageshow", (e) => {
     if (e.persisted) {
-      el.classList.remove("is-plain");
       el.style.viewTransitionName = "";
       wake();
     }
