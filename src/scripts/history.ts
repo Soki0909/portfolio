@@ -55,13 +55,6 @@ export function initHistory(): void {
   const fromSel = form.querySelector<HTMLSelectElement>('select[name="from"]')!;
   const toSel = form.querySelector<HTMLSelectElement>('select[name="to"]')!;
 
-  // 年の見出しへ移動したとき、固定ヘッダーの下に収める
-  const header = document.querySelector<HTMLElement>(".site-header");
-  const setHeaderH = () =>
-    document.documentElement.style.setProperty("--header-h", `${header?.offsetHeight ?? 0}px`);
-  setHeaderH();
-  addEventListener("resize", setHeaderH, { passive: true });
-
   // ---------- 状態と URL ----------
   const read = (): State => {
     const p = new URLSearchParams(location.search);

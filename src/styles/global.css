@@ -16,6 +16,8 @@ html {
   -webkit-tap-highlight-color: transparent;
   /* 相棒が画面の端からのぞくとき、はみ出した分で横にスクロールしないように（#221） */
   overflow-x: clip;
+  /* Tab で進んだ先やページ内リンクの行き先が、固定のヘッダー（高さ約 8u）の下に隠れないように（#233） */
+  scroll-padding-top: calc(var(--u) * 9);
 }
 
 body {
