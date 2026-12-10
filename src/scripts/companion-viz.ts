@@ -40,10 +40,10 @@ export function mountViz(probe: VizProbe, close: () => void) {
     <dl>
       <dt>状態</dt><dd data-k="state"></dd>
       <dt>判断</dt><dd data-k="intent"></dd>
+      <dt>経路</dt><dd data-k="path"></dd>
+      <dt>見込み</dt><dd data-k="lead"></dd>
       <dt class="more">足場</dt><dd class="more" data-k="graph"></dd>
       <dt class="more">探索</dt><dd class="more" data-k="search"></dd>
-      <dt>経路</dt><dd data-k="path"></dd>
-      <dt class="more">速度</dt><dd class="more" data-k="vel"></dd>
     </dl>
     <details>
       <summary>凡例</summary>
@@ -52,11 +52,12 @@ export function mountViz(probe: VizProbe, close: () => void) {
         <li><i class="k-blocked"></i>上がふさがった足場</li>
         <li><i class="k-box"></i>文字・画像の外形</li>
         <li><i class="k-anchor"></i>目指す点</li>
-        <li><i class="k-walk"></i>歩く・走る</li>
-        <li><i class="k-arc"></i>跳ぶ（放物線）</li>
-        <li><i class="k-band"></i>目標帯</li>
+        <li><i class="k-walk"></i>これから歩く・走る</li>
+        <li><i class="k-arc"></i>これから跳ぶ（見込みの放物線）</li>
+        <li><i class="k-flight"></i>いま跳んでいる軌跡</li>
+        <li><i class="k-band"></i>目標帯（スクロールの速さで先回りする）</li>
       </ul>
-      <p>足場ごとの数字は、そこへ着くまでの見積もり時間（秒）。ダイクストラ法で最短時間の経路を探す。</p>
+      <p>線は、相棒が実際に選んだ動きだけ。行き先は丸で示す。足場の数字は、経路を探したときの到着までの見積もり時間（秒。ダイクストラ法）。</p>
     </details>`;
   hud.querySelector(".close")!.addEventListener("click", close);
   const field = (k: string) => hud.querySelector<HTMLElement>(`[data-k="${k}"]`)!;
@@ -66,7 +67,7 @@ export function mountViz(probe: VizProbe, close: () => void) {
     graph: field("graph"),
     search: field("search"),
     path: field("path"),
-    vel: field("vel"),
+    lead: field("lead"),
   };
   document.body.append(canvas, hud);
 
@@ -171,6 +172,35 @@ export function mountViz(probe: VizProbe, close: () => void) {
     ctx.textAlign = "right";
     ctx.fillStyle = ink(0.7);
     ctx.fillText("目標帯", vw - 10, b1 - sy + 12);
+    // スクロールの速さから見込んだ先回り：止まっているときの中心から、いまの中心への矢印
+    if (Math.abs(scan.lead) > 3) {
+      const c = (b1 + b2) / 2 - sy;
+      const c0 = c - scan.lead;
+      ctx.strokeStyle = ink(0.75);
+      ctx.lineWidth = 1.5;
+      line(
+        [
+          [sx + vw - 14, sy + c0],
+          [sx + vw - 14, sy + c],
+        ],
+        sx,
+        sy,
+      );
+      ctx.fillStyle = ink(0.75);
+      arrow(
+        [
+          [sx + vw - 14, sy + c0],
+          [sx + vw - 14, sy + c],
+        ],
+        sx,
+        sy,
+      );
+      ctx.fillText(
+        `先回り ${scan.lead > 0 ? "↓" : "↑"}${Math.round(Math.abs(scan.lead))}px`,
+        vw - 20,
+        c + 4,
+      );
+    }
     ctx.fillStyle = ink(0.4);
     ctx.fillText("落ち着ける範囲", vw - 10, w1 - sy + 12);
 
@@ -214,7 +244,8 @@ export function mountViz(probe: VizProbe, close: () => void) {
     ctx.lineWidth = 1;
     for (const [ax, ay] of scan.anchors) {
       if (!inView(ay)) continue;
-      const isGoal = scan.goal && Math.abs(scan.goal.x - ax) < 1 && Math.abs(scan.goal.y - ay) < 1;
+      const g = scan.plan?.goal;
+      const isGoal = !!g && Math.abs(g.x - ax) < 1 && Math.abs(g.y - ay) < 1;
       ctx.strokeStyle = ink(0.85);
       ctx.fillStyle = ink(isGoal ? 1 : 0);
       ctx.beginPath();
@@ -242,23 +273,24 @@ export function mountViz(probe: VizProbe, close: () => void) {
       ctx.fillText(ITEM_NAME[l.item] ?? l.item, cx, cy - 8);
     }
 
-    // 最短経路（流れる向きに破線が動く）
-    const flow = -(now / 40) % 18;
-    ctx.lineWidth = 2;
+    // これからの動き（相棒が選んだ計画。歩く所は実線、跳ぶ所は見込みの放物線を細い破線で）
+    const plan = scan.plan;
+    const flow = -(now / 40) % 16;
     ctx.lineJoin = "round";
     ctx.strokeStyle = ink(1);
     ctx.fillStyle = ink(1);
-    for (const seg of scan.segs) {
-      ctx.setLineDash(seg.kind === "arc" ? [5, 4] : []);
+    for (const seg of plan?.segs ?? []) {
+      ctx.lineWidth = seg.kind === "arc" ? 1.5 : 2;
+      ctx.setLineDash(seg.kind === "arc" ? [4, 4] : []);
       ctx.lineDashOffset = flow;
       line(seg.pts, sx, sy);
       ctx.setLineDash([]);
       if (seg.kind === "arc") arrow(seg.pts, sx, sy);
     }
     ctx.lineDashOffset = 0;
-    if (scan.goal) {
-      const gx = scan.goal.x - sx;
-      const gy = scan.goal.y - sy - 4;
+    if (plan?.goal) {
+      const gx = plan.goal.x - sx;
+      const gy = plan.goal.y - sy - 4;
       const pulse = 7 + Math.sin(now / 240) * 1.5;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -267,6 +299,9 @@ export function mountViz(probe: VizProbe, close: () => void) {
       ctx.beginPath();
       ctx.arc(gx, gy, 2, 0, Math.PI * 2);
       ctx.fill();
+      ctx.font = `9px ${font}`;
+      ctx.textAlign = "center";
+      ctx.fillText("行き先", gx, gy - 12);
     }
 
     // いま跳んでいる放物線（着地のあと少しだけ残す）
@@ -276,9 +311,8 @@ export function mountViz(probe: VizProbe, close: () => void) {
       const fade = Math.max(0, 1 - Math.max(0, age - f.T) / 0.6);
       if (fade > 0) {
         const g = (2 * (f.y0 - f.apexY)) / (f.t1 * f.t1 || 1);
-        ctx.setLineDash([2, 3]);
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = ink(0.8 * fade);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = ink(fade);
         ctx.beginPath();
         for (let i = 0; i <= 24; i++) {
           const t = (f.T * i) / 24;
@@ -309,14 +343,21 @@ export function mountViz(probe: VizProbe, close: () => void) {
   const fmtVel = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))} px/s`;
   const updateHud = (live: VizLive) => {
     if (!scan) return;
+    const p = scan.plan;
     F.state.textContent = `${live.mode}${live.phase ? ` / ${live.phase}` : ""}`;
-    F.intent.textContent = live.intent || "—";
+    F.intent.textContent = p?.how || live.intent || "落ち着いている";
+    F.path.textContent = !p
+      ? "なし（落ち着いている）"
+      : p.cost !== null
+        ? `探索した最短経路：${p.steps} 手・${p.cost.toFixed(2)} 秒`
+        : "目指す点へ直接跳ぶ";
+    F.lead.textContent =
+      Math.abs(scan.lead) > 3
+        ? `スクロール ${fmtVel(scan.vel)} → 目標帯を${scan.lead > 0 ? "下" : "上"}へ ${Math.round(Math.abs(scan.lead))}px`
+        : "スクロールなし（画面の中ほど）";
     const n = scan.surfaces.length;
     F.graph.textContent = `${n} 本（外形 ${scan.obstacles.length}）`;
-    F.search.textContent = scan.explored ? `${scan.explored} / ${n} ノードを確定` : "—";
-    F.path.textContent =
-      scan.cost !== null ? `${scan.steps} 手・${scan.cost.toFixed(2)} 秒` : "経路なし";
-    F.vel.textContent = fmtVel(live.vel);
+    F.search.textContent = p?.explored.length ? `${p.explored.length} / ${n} ノードを確定` : "—";
   };
 
   const loop = (now: number) => {

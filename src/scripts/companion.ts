@@ -386,6 +386,18 @@ export interface VizSeg {
   kind: "walk" | "arc";
   pts: [number, number][];
 }
+export interface VizPlan {
+  /** どう判断したか */
+  how: string;
+  segs: VizSeg[];
+  goal: { x: number; y: number } | null;
+  /** 探索したときの見積もり時間（秒）と手数。直接跳ぶときは null */
+  cost: number | null;
+  steps: number | null;
+  /** 探索で確定した足場（左端・高さ・そこまでの時間） */
+  explored: [number, number, number][];
+  at: number;
+}
 export interface VizScan {
   surfaces: {
     x1: number;
@@ -401,11 +413,11 @@ export interface VizScan {
   anchors: [number, number][];
   band: [number, number];
   wide: [number, number];
-  segs: VizSeg[];
-  goal: { x: number; y: number } | null;
-  cost: number | null;
-  steps: number | null;
-  explored: number;
+  /** いま実行している計画（なければ落ち着いている） */
+  plan: VizPlan | null;
+  /** スクロールの速さから見込んだ、目標帯の中心のずれ（px。下が正）と、そのときの速さ（px/秒） */
+  lead: number;
+  vel: number;
   loots: { x: number; y: number; item: string }[];
 }
 export interface VizLive {
@@ -538,10 +550,26 @@ export function initCompanion() {
     if (traces.length > 40) traces.shift();
   };
   /** スクロールの速さ（px/s、下向きが正）。先回りに使う */
-  let scrollVel = 0;
   let scrollAt = 0;
-  // 一気に飛ぶスクロール（キー・ページ内リンク）は速さに数えすぎない
-  const velocity = () => (performance.now() - scrollAt > 250 ? 0 : clamp(scrollVel, -2400, 2400));
+  /** 最後にスクロールした向き（下へ 1、上へ -1） */
+  let scrollDir = 0;
+  /** 続けてスクロールし始めた時刻 */
+  let scrollFrom = 0;
+  /** 0.3 秒以上続けてスクロールしている（読み進めている）。少し動かしただけのときは先回りしない（#217） */
+  const sustained = () => velocity() !== 0 && performance.now() - scrollFrom > 300;
+  /**
+   * 直近 0.2 秒に動いた量から求める。ホイール 1 回分の瞬間の速さ（数千 px/秒）をそのまま使うと、
+   * 少し動かしただけで大きく先回りして行き過ぎるため（#217）。一気に飛ぶスクロールも数えすぎない
+   */
+  const scrollLog: [number, number][] = [];
+  const velocity = () => {
+    const now = performance.now();
+    if (now - scrollAt > 250) return 0;
+    // 0.2 秒より前の記録は捨てる。ただし直前の 1 つは残す（ホイールの合間に速さが 0 にならないように）
+    while (scrollLog.length > 2 && now - scrollLog[1]![0] > 200) scrollLog.shift();
+    const [t0, y0] = scrollLog[0] ?? [now, scrollY];
+    return clamp(((scrollY - y0) / Math.max(120, now - t0)) * 1000, -2400, 2400);
+  };
 
   /** 次の描画を待つ。掴まれたら、そこで今の動きをやめる */
   const tick = async () => {
@@ -1029,12 +1057,68 @@ export function initCompanion() {
     return Math.sign(near - x) === dir && Math.abs(near - x) < Math.abs(tx - x) ? near : tx;
   };
 
+  /* ---------- いま実行している計画（経路探索の表示に使う。#217） ---------- */
+  /** 放物線の点列（見積もり。実際の跳躍は leap が同じ式で描く） */
+  const arc = (x0: number, y0: number, tx: number, ty: number, rise: number) => {
+    const apexY = Math.min(y0, ty) - rise;
+    const t1 = Math.sqrt((2 * (y0 - apexY)) / G);
+    const T = t1 + Math.sqrt((2 * (ty - apexY)) / G);
+    const pts: [number, number][] = [];
+    for (let i = 0; i <= 18; i++) {
+      const t = (T * i) / 18;
+      pts.push([x0 + ((tx - x0) * t) / T, y0 - G * t1 * t + 0.5 * G * t * t]);
+    }
+    return pts;
+  };
+  /** 実際に選んだ動き。表示は探索をやり直さず、これだけを描く（行かない経路を出さない） */
+  let plan: VizPlan | null = null;
+  /** 経路に沿って進んでいる最中（一歩ごとの跳躍で、計画を上書きしない） */
+  let following = false;
+  /** 直接跳ぶときの見込み：走って踏み切り点へ寄り、放物線で跳ぶ（approach・leap と同じ決め方） */
+  const aim = (tx: number, ty: number, how: string, run = true, lift?: number) => {
+    if (following) return;
+    const segs: VizSeg[] = [];
+    const s = world && supportOf(world);
+    let fx = x;
+    if (run && s && Math.abs(velocity()) <= 150) {
+      const dx = tx - x;
+      const { min, max } = leapSpan(ty - y);
+      const dir = Math.sign(dx) || face;
+      const want = Math.abs(dx) > max ? tx - dir * max : Math.abs(dx) < min ? tx - dir * min : x;
+      fx = clamp(want, s.x1 + 2, s.x2 - 2);
+      if (Math.abs(fx - x) > 2)
+        segs.push({
+          kind: "walk",
+          pts: [
+            [x, y],
+            [fx, y],
+          ],
+        });
+    }
+    const ddx = Math.abs(tx - fx);
+    const rise =
+      lift ??
+      (ty > y
+        ? clamp(W * 0.4 + ddx * 0.08, W * 0.4, W * 1.2)
+        : clamp(W * 0.7 + ddx * 0.12, W * 0.6, W * 2.4));
+    segs.push({ kind: "arc", pts: arc(fx, y, tx, ty, rise) });
+    plan = {
+      how,
+      segs,
+      goal: { x: tx, y: ty },
+      cost: null,
+      steps: null,
+      explored: [],
+      at: performance.now(),
+    };
+  };
   const leap = async (
     tx: number,
     ty: number,
     opts: { rise?: number; crouch?: boolean; approach?: boolean } = {},
   ) => {
     const by = phase;
+    aim(tx, ty, intent || "跳ぶ", opts.approach !== false, opts.rise);
     // 急いでスクロールしている最中は走って寄らない（そのあいだに置いていかれる）。
     // 着地点は pickIn が放物線の幅に収まるものを選ぶ
     if (opts.approach !== false && Math.abs(velocity()) <= 150) {
@@ -1115,7 +1199,14 @@ export function initCompanion() {
   const spring = async (tx: number, ty: number) => {
     // 跳び板からも、狭い放物線で上がる（横へ離れていれば、先に走って近づく）。
     // 上へ読み戻っている最中は、走るあいだに画面が流れて置いていかれるので、すぐに上がる
-    const to = velocity() < -150 ? tx : await approach(tx, ty);
+    aim(tx, ty, intent || "跳び板で上がる");
+    following = true;
+    let to: number | null;
+    try {
+      to = velocity() < -150 ? tx : await approach(tx, ty);
+    } finally {
+      following = false;
+    }
     if (to === null) return;
     tx = to;
     phase = "spring";
@@ -1398,6 +1489,10 @@ export function initCompanion() {
       // 画面に見えている物（ページ見出しの上など、画面の上のほうの物も拾う）
       if (l.y - D.head < v.top + 4 || l.y > v.bottom - h * 0.12) continue;
       if (l.x < v.left || l.x > v.right) continue;
+      // 下へ読み進めた直後は、少しだけ上へ引き返して拾うことはしない（先回りして跳び降りたあとに
+      // 戻ると、行き過ぎて戻るように見える。#217）。区切りの見出しのそばなど、離れた物は拾う
+      if (scrollDir > 0 && performance.now() - scrollAt < 2000 && l.y < y - 4 && l.y > y - h * 0.15)
+        continue;
       if (!best || Math.hypot(l.x - x, l.y - y) < Math.hypot(best.x - x, best.y - y)) best = l;
     }
     return best;
@@ -1667,6 +1762,19 @@ export function initCompanion() {
     };
   };
 
+  /**
+   * 跳ぶあいだに流れる分だけ、目標帯を先へずらす（続けてスクロールしているときだけ）。
+   * スクロールが止まっても落ち着いていられる範囲（上 20%〜下 22%）の内側に収める（出ると、止まったあとに戻る）
+   */
+  const leadOf = (b: Band, v: ReturnType<typeof view>): Band => {
+    if (!sustained()) return b;
+    const h = v.bottom - v.top;
+    const lo = v.top + D.head + h * 0.22;
+    const hi = v.bottom - h * 0.24;
+    const d = clamp(velocity() * 0.4, lo - b.y1, hi - b.y2);
+    return { ...b, y1: b.y1 + d, y2: b.y2 + d };
+  };
+
   /** 今の位置で落ち着いていられるか（画面に収まり、目指す点にいて、上に物が重ならない） */
   const comfortable = () => {
     if (mode !== "stand") return false;
@@ -1763,10 +1871,8 @@ export function initCompanion() {
     // 画面の上に置いていかれた：いた所の真上（ヘッダーの裏）から、近くの目指す点へ放物線で降りてくる。
     // 出てくる横の位置は、いた位置のまま（行き先から決めると、いなかった所から現れて見える）
     if (y <= v.top + 2) {
-      const vel = Math.max(0, velocity());
-      const lead = { ...band, y1: band.y1 + vel * 0.45, y2: band.y2 + vel * 0.45 };
       x = clamp(x, v.left + W / 2, v.right - W / 2);
-      let t = pick(lead, true) ?? pick(band, true) ?? pick(wideBand(), true);
+      let t = pick(leadOf(band, v), true) ?? pick(band, true) ?? pick(wideBand(), true);
       if (!t) {
         t = makeRest(v, band);
         refresh(v.top - 40, v.bottom + h * 0.6);
@@ -1779,14 +1885,14 @@ export function initCompanion() {
       await leap(t.x, t.y, { crouch: false, rise: W * 0.05 });
       return true;
     }
-    // 上へ読み戻っているときは、跳ぶあいだに流れる分だけ上を目指す
-    const ahead = Math.min(0, velocity()) * 0.45;
-    const upBand = { ...band, y1: band.y1 + ahead, y2: band.y2 + ahead };
     // 画面の下に置いていかれた：いた所の真下から、近くの目指す点へ放物線で跳び上がってくる
     if (y - D.head > v.bottom) {
       x = clamp(x, v.left + W / 2, v.right - W / 2);
       const t =
-        pick(upBand, true) ?? pick(band, true) ?? pick(wideBand(), true) ?? makeRest(v, band);
+        pick(leadOf(band, v), true) ??
+        pick(band, true) ??
+        pick(wideBand(), true) ??
+        makeRest(v, band);
       y = v.bottom + W * 0.4;
       render();
       intent = "画面の下に置いていかれた：下から跳び上がる";
@@ -1814,7 +1920,9 @@ export function initCompanion() {
         x2: v.right,
         at: at.x,
       });
-      if (r && r.cost < 1.5) {
+      // 経路が行き先より下を通るとき（降りてから跳び上がる）は、行き過ぎて戻るように見えるので直接跳ぶ（#217）
+      const dips = !!r && r.path.some((e) => w.surfaces[e.to]!.y > Math.max(y, at.y) + W * 0.5);
+      if (r && r.cost < 1.5 && !dips) {
         if ((await advance(r, w)) && !r.first) await swap(loot, v.top);
       } else if (at.y < y - 4 && Math.abs(at.y - y) > W * 1.5) await spring(at.x, at.y);
       else await leap(at.x, at.y);
@@ -1823,9 +1931,7 @@ export function initCompanion() {
 
     // 下へ読み進めている最中：道を探さず、目指す点へ放物線で跳び降りる
     if (velocity() > 150) {
-      const vel = velocity();
-      const lead = { ...band, y1: band.y1 + vel * 0.4, y2: band.y2 + vel * 0.4 };
-      const t = pick(lead, true) ?? pick(band, true) ?? pick(wideBand(), true);
+      const t = pick(leadOf(band, v), true) ?? pick(band, true) ?? pick(wideBand(), true);
       if (t && t.y > y + 4) {
         intent = "読み進めている：先回りして跳び降りる";
         await leap(t.x, t.y);
@@ -1843,7 +1949,7 @@ export function initCompanion() {
       : (search(w, start, band) ?? search(w, start, wb));
     // 上へ読み戻っている最中：すぐに跳んで届かなければ、跳び板で上がる
     if (velocity() < -150 && (!r || r.cost > 0.3)) {
-      const t = pick(upBand, true) ?? pick(band, true);
+      const t = pick(leadOf(band, v), true) ?? pick(band, true);
       if (t && t.y < y - 4) {
         intent = "読み戻っている：跳び板で上がる";
         await spring(t.x, t.y);
@@ -1882,7 +1988,89 @@ export function initCompanion() {
    * 経路の最初の一歩を進む（目指す点に着いていれば、そこまで歩く）。
    * 歩いているあいだに画面が大きく動いたら、経路が古くなっているのでやめる（次の一手で選び直す。#154）
    */
+  /** 探索の結果を、表示する線（歩く・跳ぶ放物線）にする */
+  const segsOf = (r: NonNullable<ReturnType<typeof search>>, w: World) => {
+    const S = w.surfaces;
+    const segs: VizSeg[] = [];
+    let cx = x;
+    r.path.forEach((e, k) => {
+      const A = S[r.from[k]!]!;
+      const B = S[e.to]!;
+      if (e.kind === "walk") {
+        segs.push({
+          kind: "walk",
+          pts: [
+            [cx, A.y],
+            [e.x, A.y],
+          ],
+        });
+        cx = clamp(e.x, B.x1, B.x2);
+        if (Math.abs(B.y - A.y) > 0.5)
+          segs.push({
+            kind: "walk",
+            pts: [
+              [cx, A.y],
+              [cx, B.y],
+            ],
+          });
+      } else if (e.kind === "jump") {
+        segs.push({
+          kind: "walk",
+          pts: [
+            [cx, A.y],
+            [e.fromX, A.y],
+          ],
+        });
+        const rise = Math.max(0, A.y - B.y) + W * 0.45 + Math.abs(e.x - e.fromX) * 0.08;
+        segs.push({ kind: "arc", pts: arc(e.fromX, A.y, e.x, B.y, rise) });
+        cx = e.x;
+      } else {
+        const ex = e.edgeX - e.dir;
+        segs.push({
+          kind: "walk",
+          pts: [
+            [cx, A.y],
+            [ex, A.y],
+          ],
+        });
+        const lx = clamp(e.edgeX + e.dir * Math.max(16, W * 0.7), B.x1 + 2, B.x2 - 2);
+        segs.push({
+          kind: "arc",
+          pts: arc(ex, A.y, lx, B.y, W * 0.45 + Math.abs(lx - ex) * 0.08),
+        });
+        cx = lx;
+      }
+    });
+    const gy = S[r.goal]!.y;
+    segs.push({
+      kind: "walk",
+      pts: [
+        [cx, gy],
+        [r.restX, gy],
+      ],
+    });
+
+    return { segs, goal: { x: r.restX, y: S[r.goal]!.y } };
+  };
+
   async function advance(r: NonNullable<ReturnType<typeof search>>, w: World): Promise<boolean> {
+    const S = w.surfaces;
+    plan = {
+      how: intent,
+      ...segsOf(r, w),
+      cost: r.cost,
+      steps: r.steps,
+      explored: r.explored().map(([i, c]) => [S[i]!.x1, S[i]!.y, c] as [number, number, number]),
+      at: performance.now(),
+    };
+    following = true;
+    try {
+      return await step1(r, w);
+    } finally {
+      following = false;
+    }
+  }
+  async function step1(r: NonNullable<ReturnType<typeof search>>, w: World): Promise<boolean> {
     const sy = scrollY;
     const stale = () => Math.abs(scrollY - sy) > innerHeight * 0.12;
     const walk = async (to: number) => {
@@ -1979,12 +2167,14 @@ export function initCompanion() {
         seen.push([x, y]);
       }
       hurry = false;
+      if (settled || comfortable()) plan = null;
       look(0, 0);
       follow();
       updateSpot();
       await atEnd();
     } catch (e) {
       // 掴まれた：掴まれている状態のまま。想定外のことが起きても止まらない（次のスクロールでやり直す）
+      plan = null;
       if (e !== GRAB) mode = "stand";
     } finally {
       running = false;
@@ -2242,11 +2432,16 @@ export function initCompanion() {
     () => {
       const now = performance.now();
       lastActive = now;
-      const dt = Math.max(16, now - scrollAt);
-      const inst = ((scrollY - lastY) / dt) * 1000;
-      scrollVel = now - scrollAt > 250 ? inst : scrollVel * 0.6 + inst * 0.4;
+      if (now - scrollAt > 250) {
+        scrollLog.length = 0;
+        scrollFrom = now;
+      }
+      if (!scrollLog.length) scrollLog.push([now, lastY]);
+      scrollLog.push([now, scrollY]);
       scrollAt = now;
+
       const dir = Math.sign(scrollY - lastY);
+      if (dir) scrollDir = dir;
       lastY = scrollY;
       if (el.dataset.expr === "closed") expr();
       if (mode === "stand" && !running && dir) look(0, dir * LOOK);
@@ -2532,6 +2727,7 @@ export function initCompanion() {
           restFree,
           anchored,
           phase,
+          intent,
           comfortable: comfortable(),
           holding: el.dataset.holding,
           loots: loots.map((l) => ({ item: l.item, x: l.x, y: l.y })),
@@ -2560,17 +2756,6 @@ export function initCompanion() {
     });
 
   /* ---------- 経路探索の可視化（フッターの切り替え。scripts/companion-viz.ts） ---------- */
-  const arc = (x0: number, y0: number, tx: number, ty: number, rise: number) => {
-    const apexY = Math.min(y0, ty) - rise;
-    const t1 = Math.sqrt((2 * (y0 - apexY)) / G);
-    const T = t1 + Math.sqrt((2 * (ty - apexY)) / G);
-    const pts: [number, number][] = [];
-    for (let i = 0; i <= 18; i++) {
-      const t = (T * i) / 18;
-      pts.push([x0 + ((tx - x0) * t) / T, y0 - G * t1 * t + 0.5 * G * t * t]);
-    }
-    return pts;
-  };
   const probe: VizProbe = {
     scan: () => {
       const v = view();
@@ -2578,102 +2763,31 @@ export function initCompanion() {
       const w = refresh(v.top - h * 0.3, v.bottom + h * 0.3);
       const band = bandOf(v);
       const wide = { ...band, y1: v.top + D.head + h * 0.2, y2: v.bottom - h * 0.22 };
-      const sup = mode === "stand" ? supportOf(w) : null;
-      let r: ReturnType<typeof search> = null;
-      if (sup) {
-        const start = w.surfaces.indexOf(sup);
-        const inZone = y >= wide.y1 && y <= wide.y2;
-        r = inZone
-          ? (search(w, start, wide) ?? search(w, start, band))
-          : (search(w, start, band) ?? search(w, start, wide));
-      }
       const S = w.surfaces;
-      const segs: VizSeg[] = [];
-      let goal: { x: number; y: number } | null = null;
-      if (r && sup) {
-        let cx = x;
-        r.path.forEach((e, k) => {
-          const A = S[r!.from[k]!]!;
-          const B = S[e.to]!;
-          if (e.kind === "walk") {
-            segs.push({
-              kind: "walk",
-              pts: [
-                [cx, A.y],
-                [e.x, A.y],
-              ],
-            });
-            cx = clamp(e.x, B.x1, B.x2);
-            if (Math.abs(B.y - A.y) > 0.5)
-              segs.push({
-                kind: "walk",
-                pts: [
-                  [cx, A.y],
-                  [cx, B.y],
-                ],
-              });
-          } else if (e.kind === "jump") {
-            segs.push({
-              kind: "walk",
-              pts: [
-                [cx, A.y],
-                [e.fromX, A.y],
-              ],
-            });
-            const rise = Math.max(0, A.y - B.y) + W * 0.45 + Math.abs(e.x - e.fromX) * 0.08;
-            segs.push({ kind: "arc", pts: arc(e.fromX, A.y, e.x, B.y, rise) });
-            cx = e.x;
-          } else {
-            const ex = e.edgeX - e.dir;
-            segs.push({
-              kind: "walk",
-              pts: [
-                [cx, A.y],
-                [ex, A.y],
-              ],
-            });
-            const lx = clamp(e.edgeX + e.dir * Math.max(16, W * 0.7), B.x1 + 2, B.x2 - 2);
-            segs.push({
-              kind: "arc",
-              pts: arc(ex, A.y, lx, B.y, W * 0.45 + Math.abs(lx - ex) * 0.08),
-            });
-            cx = lx;
-          }
-        });
-        const gy = S[r.goal]!.y;
-        segs.push({
-          kind: "walk",
-          pts: [
-            [cx, gy],
-            [r.restX, gy],
-          ],
-        });
-        goal = { x: r.restX, y: gy };
-      }
-      const explored = new Map(r ? r.explored() : []);
+      const p = plan;
+      const costAt = (q: Surface) =>
+        p?.explored.find(([x1, y1]) => Math.abs(x1 - q.x1) < 2 && Math.abs(y1 - q.y) < 2)?.[2];
       const anchors: [number, number][] = [];
       for (const q of S)
         if (q.y >= v.top && q.y <= v.bottom)
           for (const a of anchorsOf(q, v.left, v.right)) anchors.push([a, q.y]);
       return {
-        surfaces: S.map((q, i) => ({
+        surfaces: S.map((q) => ({
           x1: q.x1,
           x2: q.x2,
           y: q.y,
           free: q.free,
           made: !!q.made,
           floor: !!q.floor,
-          cost: explored.get(i),
+          cost: costAt(q),
         })),
         obstacles: w.obstacles,
         anchors,
         band: [band.y1, band.y2],
         wide: [wide.y1, wide.y2],
-        segs,
-        goal,
-        cost: r?.cost ?? null,
-        steps: r?.steps ?? null,
-        explored: explored.size,
+        plan: p,
+        lead: (band.y1 + band.y2) / 2 - (v.top + h * 0.48),
+        vel: velocity(),
         loots: loots.map((l) => ({ x: l.x, y: l.y, item: l.item })),
       };
     },
@@ -2735,6 +2849,18 @@ export function initCompanion() {
           wait(1500).then(() => null),
         ]);
         await Promise.race([vt?.finished, wait(2500)]);
+        // 見出しの文字が現れ終わるのを待つ（現れる途中の文字は下にずれていて、そこへ降りると
+        // 文字が止まったあとに足もとがずれてカクつく。#217）
+        const settling = document
+          .getAnimations()
+          .filter(
+            (an) =>
+              an.playState === "running" &&
+              an.effect?.getTiming().iterations !== Infinity &&
+              !(an.effect as KeyframeEffect | null)?.pseudoElement &&
+              !el.contains((an.effect as KeyframeEffect | null)?.target ?? null),
+          );
+        await Promise.race([Promise.allSettled(settling.map((an) => an.finished)), wait(1200)]);
       } catch {}
       const r = el.getBoundingClientRect();
       x = r.left + r.width / 2 + scrollX;
@@ -2882,5 +3008,8 @@ export function initCompanion() {
     run();
   };
 
-  void begin();
+  // 先読みしたページでは、表示に切り替わってから始める（前のページから一緒に来たかは、そのとき分かる）
+  if ((document as Document & { prerendering?: boolean }).prerendering)
+    document.addEventListener("prerenderingchange", () => void begin(), { once: true });
+  else void begin();
 }
