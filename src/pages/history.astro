@@ -170,7 +170,6 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
                                 <span
                                   class:list={["mark", m.award && "is-award"]}
                                   style={`--at: ${pct(m.at)}`}
-                                  title={m.title}
                                 >
                                   {m.award && (
                                     <svg viewBox="0 0 20 20">
@@ -589,6 +588,18 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
     text-decoration: none;
   }
 
+  /* 押せる範囲を、名前の 1 行だけでなく棒を含めた行全体に広げる（指で押しやすく。#235）。
+     リンク（grid の子）を棒より手前の層にする。押した瞬間の opacity で層ができても、棒の下に潜らない */
+  .bar-title {
+    z-index: 1;
+  }
+
+  .bar-title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
   .is-end .bar-title {
     justify-self: end;
     max-width: var(--to);
@@ -677,6 +688,8 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
     background: var(--color-bg);
     translate: -50% -50%;
     z-index: 1;
+    /* 印の上を押しても、棒のリンクへ届くように（#235）。印の内容は出来事の一覧にある */
+    pointer-events: none;
   }
 
   .mark.is-award {

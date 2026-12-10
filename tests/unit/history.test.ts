@@ -82,7 +82,7 @@ test("年をまたぐ棒は、前の年から・次の年へ続くことを持�
 
 test("その年の出来事は、関係する棒の上の印になる（受賞はトロフィー）", () => {
   const a = block(2026).bars.find((b) => b.ref === "works/a")!;
-  expect(a.marks).toEqual([{ id: "e1", title: "受賞", at: expect.any(Number), award: true }]);
+  expect(a.marks).toEqual([{ id: "e1", at: expect.any(Number), award: true }]);
   expect(a.marks[0]!.at).toBeGreaterThan(7);
   expect(a.marks[0]!.at).toBeLessThan(8);
 });

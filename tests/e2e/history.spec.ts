@@ -122,6 +122,23 @@ test("棒の名前から詳細へ移動できる", async ({ page }) => {
   await expect(page).toHaveURL(/\/works\/sleep-buster$/);
 });
 
+test("棒そのものを押しても詳細へ移動できる（押せる範囲は行全体。#235）", async ({ page }) => {
+  await page.goto("/history");
+  const row = page.locator(".bar-row", {
+    has: page.locator(".bar-title", { hasText: "Sleep Buster" }),
+  });
+  expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+  await row.scrollIntoViewIfNeeded();
+  // 棒は画面に入ると伸びて現れる
+  await expect
+    .poll(async () => (await row.locator(".fill").boundingBox())?.width ?? 0)
+    .toBeGreaterThan(8);
+  const box = (await row.locator(".fill").boundingBox())!;
+  // 伸びている途中でも位置が変わらない左端の近くを押す
+  await page.mouse.click(box.x + 4, box.y + box.height / 2);
+  await expect(page).toHaveURL(/\/works\/sleep-buster$/);
+});
+
 test("以前の ?range= を付けて開いても、全項目を表示する", async ({ page }) => {
   await page.goto("/history?range=2026");
   await expect(events(page)).toHaveCount(30);
