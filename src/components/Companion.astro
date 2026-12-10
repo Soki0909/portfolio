@@ -38,7 +38,10 @@ const item = page.item;
       s = JSON.parse(sessionStorage.getItem("kume-buddy") || "null");
       sessionStorage.removeItem("kume-buddy");
     } catch {}
-    if (!s || !(Date.now() - s.t < 8000)) return;
+    // このページへの移動のために残した位置だけを使う。前のページは移り始め（navigate）と移る直前
+    // （pageswap）に残すので、このページの読み込みが始まった時刻の直前より後になる。決まった秒数で
+    // 切ると、回線や端末が遅いときに位置を捨ててしまう（#231）
+    if (!s || !(s.t >= performance.timeOrigin - 3000)) return;
     const w = el.offsetWidth;
     el.dataset.arrive = "";
     el.dataset.holding = s.item;
