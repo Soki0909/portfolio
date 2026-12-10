@@ -48,7 +48,7 @@ test.describe("Works", () => {
   test("各作品に時期と開発形態の札があり、担当は一覧に出さない", async ({ page }) => {
     await page.goto("/works");
     const omoi = page.locator('article[data-ref="works/omoi"]');
-    await expect(omoi.locator(".stamp")).toContainText("2026年8〜9月・チーム開発");
+    await expect(omoi.locator(".stamp")).toContainText("2026年8〜9月・ハッカソンでのチーム開発");
     await expect(omoi).not.toContainText("PM、AI処理の実装");
     const pdf = page.locator('article[data-ref="works/pdf-to-markdown"]');
     await expect(pdf.locator(".stamp")).toContainText("個人開発");

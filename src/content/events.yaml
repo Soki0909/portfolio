@@ -132,6 +132,7 @@
   lane: dev
   title: Tornado 2026（大阪会場）キックオフでomoiの開発を始める
   ref: works/omoi
+  hackathon: true
 
 - id: thehack
   start: "2026-08-22"
@@ -150,6 +151,7 @@
   title: Tornado 2026 NTTレゾナントテクノロジー賞
   award: Tornado 2026 NTTレゾナントテクノロジー賞
   ref: works/omoi
+  hackathon: true
 
 - id: escape-lead
   start: "2026-09-12"

@@ -2,7 +2,7 @@
 title: omoi
 summary: 写真と文章から人物や風景を切り出し、思い出を飾れるレイヤーアートにするシステム。
 group: team
-form: チーム開発
+form: ハッカソンでのチーム開発
 order: 1
 period: { label: 2026年8〜9月, start: "2026-08", end: "2026-09" }
 highlight: Tornado 2026 NTTレゾナントテクノロジー賞

@@ -1,6 +1,6 @@
 ---
 /**
- * サイトのヘッダー。左にロゴ（kume。入口 / へ戻る）、右にナビ。名前はリンクの読み上げにだけ使う。
+ * サイトのヘッダー。左にロゴ（kume。Home へ戻る。#224）、右にナビ。名前はリンクの読み上げにだけ使う。
  * 現在地は項目の前の小さな正方形で示し、ページを移るとその正方形が次の項目へ滑る（View Transitions）。
  * スマホ幅（〜40rem）ではナビをメニューボタンにまとめる（#181）。メニューは popover で開き、JS は使わない。
  * メニューには、ページ（日本語の副題つき）、外部アカウント、入口へのリンクを入れる。
@@ -21,9 +21,9 @@ const { current } = Astro.props;
 
 <header class="site-header" data-site-header>
   <div class="container inner">
-    <a class="brand" href="/">
+    <a class="brand" href="/home">
       <Logo class="brand-logo" label="" />
-      <span class="brand-name">{site.name}（入口へ）</span>
+      <span class="brand-name">{site.name}（Home）</span>
     </a>
     <nav aria-label="メイン" class="bar">
       <ul>
