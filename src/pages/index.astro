@@ -2,8 +2,7 @@
 /**
  * 入口。中央に小さな PORTFOLIO、部品から組み上がるロゴ（kume）、開くボタンをまとめる。
  * - ボタン（または Enter キー）で /home へ進む。JS なしでもボタンは普通のリンク
- * - ほかの場所を押すと、押した位置から円が広がって配色（ダーク⇔ライト）が切り替わり、本編にも引き継ぐ。
- *   同時に押した位置からロゴと同じ部品が飛び出し、近い文字が組み直る（scripts/entrance.ts・theme.ts、#210）
+ * - ほかの場所を押すと、押した位置からロゴと同じ部品が飛び出し、近い文字が組み直る（scripts/entrance.ts・theme.ts、#210）
  * - 進むとき：ページ間の遷移で、ロゴ（kume-logo）がヘッダーのロゴの位置へ移り、
  *   本編がヘッダーの下から降りてくる（global.css の entrance、scripts/transitions.inline.js）
  * - 動きを減らす設定では、組み上がりや移動をせず、そのまま移る
@@ -27,7 +26,7 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
 
   <div class="stage" data-stage>
     <div class="fx" aria-hidden="true" data-fx></div>
-    {/* 配色の切り替え（#172・#210）。画面のほかの場所を押しても切り替わる */}
+    {/* 配色の切り替え（#172・#210）。切り替えた配色は本編にも引き継ぐ */}
     <ThemeSwitch class="entrance-theme" />
     <div class="center">
       <h1 class="visually-hidden">kume のポートフォリオ</h1>

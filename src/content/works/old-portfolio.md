@@ -8,7 +8,7 @@ period: { label: 2025年9月〜2026年11月, start: "2025-09", end: "2026-11" }
 role: 個人開発
 tech: [React, TypeScript, React Router, Tailwind CSS, Vite, GitHub Actions, GitHub Pages]
 links:
-  - { label: "GitHub: Soki0909/Soki0909.github.io", url: "https://github.com/Soki0909/Soki0909.github.io", kind: repo }
+  - { label: GitHub, url: "https://github.com/Soki0909/Soki0909.github.io", kind: repo }
 related: [works/portfolio]
 ---
 

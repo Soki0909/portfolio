@@ -157,8 +157,6 @@ const slug = refOf(item).replace("/", "-");
         >
           <ItemCover item={item} size="hero" eager zoom />
         </div>
-        {/* ほかの画像がないときは、出典を冒頭の画像のすぐ下に置く（#156） */}
-        {media && gallery.length === 0 && <p class="credit">画像の出典：{media.source}</p>}
       </div>
     )}
   </div>
@@ -232,14 +230,10 @@ const slug = refOf(item).replace("/", "-");
                     decoding="async"
                   />
                 </a>
-                <figcaption>
-                  <Phrase text={g.alt} />
-                </figcaption>
               </figure>
             </li>
           ))}
         </ul>
-        <p class="credit">画像の出典：{media.source}</p>
       </section>
     )}
 
@@ -349,16 +343,6 @@ const slug = refOf(item).replace("/", "-");
     .gallery-link:hover :global(img) {
       scale: 1.03;
     }
-  }
-
-  .gallery figcaption,
-  .credit {
-    font-size: var(--text-xs);
-    color: var(--color-muted);
-  }
-
-  .credit {
-    margin-top: var(--space-3);
   }
 
   .hero {
