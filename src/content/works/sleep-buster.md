@@ -10,7 +10,7 @@ achievements: Hackit 2025 最優秀賞（8チーム）
 role: SkyWay WebRTCの映像機能、README・システム仕様書
 tech: [SkyWay, WebRTC, Kotlin, LEGO EV3]
 links:
-  - { label: "GitHub: Saisei2004/WILDCARD", url: "https://github.com/Saisei2004/WILDCARD", kind: repo }
+  - { label: GitHub, url: "https://github.com/Saisei2004/WILDCARD", kind: repo }
 ---
 
 ## 作品について

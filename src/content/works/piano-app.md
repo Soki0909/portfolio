@@ -8,7 +8,7 @@ period: { label: 2025年度前期, start: "2025-04", end: "2025-09", approximate
 role: 設計・実装（3Dモデル、描画、音の合成、楽譜・音色の読み込み）
 tech: [C, OpenGL, GLUT, Blender, miniaudio]
 links:
-  - { label: "GitHub: Soki0909/PianoApp", url: "https://github.com/Soki0909/PianoApp", kind: repo }
+  - { label: GitHub, url: "https://github.com/Soki0909/PianoApp", kind: repo }
 ---
 
 ## 作品について

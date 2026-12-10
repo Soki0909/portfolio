@@ -10,7 +10,7 @@ achievements: 2025年工大祭の屋台で3日間使用
 role: 個人開発
 tech: [Node.js, Express, HTML, CSS, JavaScript, PWA, Render]
 links:
-  - { label: "GitHub: Soki0909/happy-chicken-ticket-system", url: "https://github.com/Soki0909/happy-chicken-ticket-system", kind: repo }
+  - { label: GitHub, url: "https://github.com/Soki0909/happy-chicken-ticket-system", kind: repo }
 ---
 
 ## 作品について

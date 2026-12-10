@@ -10,7 +10,7 @@ achievements: 7号館からの脱出の全9公演で使用
 role: 要件整理、実装・検証、演出調整、運用手順
 tech: [Node.js, Express, WebSocket, HTML, CSS, JavaScript, Web Audio API, AivisSpeech]
 links:
-  - { label: "GitHub: Soki0909/yokogawa_ai", url: "https://github.com/Soki0909/yokogawa_ai", kind: repo }
+  - { label: GitHub, url: "https://github.com/Soki0909/yokogawa_ai", kind: repo }
   - { label: システム解説, url: "https://github.com/Soki0909/yokogawa_ai/blob/master/docs/system.md", kind: doc }
   - { label: 演出紹介, url: "https://github.com/Soki0909/yokogawa_ai/blob/master/docs/showcase.md", kind: doc }
 related: [activities/escape-from-building-7]

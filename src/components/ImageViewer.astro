@@ -15,10 +15,8 @@
   </button>
   <figure class="viewer-figure">
     <img alt="" data-viewer-img />
-    <figcaption>
-      <span data-viewer-caption></span>
-      <span class="viewer-count" data-viewer-count></span>
-    </figcaption>
+    {/* 説明は出さず（代替テキストとして読み上げる）、何枚目かだけを示す */}
+    <figcaption class="viewer-count" data-viewer-count></figcaption>
   </figure>
   <button type="button" class="viewer-button viewer-prev" data-viewer-prev aria-label="前の画像">
     <svg viewBox="0 0 24 24" aria-hidden="true">
