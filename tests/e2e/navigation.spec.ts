@@ -94,6 +94,29 @@ test.describe("相棒", () => {
     await expect(c).toHaveAttribute("data-holding", "clock", { timeout: 6000 });
   });
 
+  test("入口から Open で進むと、Home へ同じ位置で一緒に来る（#217）", async ({ page }) => {
+    // 入口を離れる瞬間と、Home が表示に切り替わった瞬間の、相棒の画面上の位置を残す。
+    // ヘッドレスのブラウザは /home を先読み（prerender）しないので、この試験は先読みしない経路を確かめる
+    await page.addInitScript(() => {
+      const at = () => {
+        const r = document.querySelector("[data-companion]")!.getBoundingClientRect();
+        return [r.left, r.top];
+      };
+      addEventListener("pageswap", () => sessionStorage.setItem("t-old", JSON.stringify(at())));
+      addEventListener("pagereveal", () => sessionStorage.setItem("t-new", JSON.stringify(at())));
+    });
+    await page.goto("/");
+    await expect(page.locator("[data-companion]")).toHaveClass(/is-on/);
+    await page.waitForTimeout(3000);
+    await page.getByRole("link", { name: /Open/ }).click();
+    await expect(page).toHaveURL(/\/home$/);
+    const [o, n] = await page.evaluate(() =>
+      ["t-old", "t-new"].map((k) => JSON.parse(sessionStorage.getItem(k) ?? "null") as number[]),
+    );
+    expect(Math.abs(n![0]! - o![0]!)).toBeLessThan(2);
+    expect(Math.abs(n![1]! - o![1]!)).toBeLessThan(2);
+  });
+
   test("着くと一言いい、Home では区切りごとに持ち替える", async ({ page }) => {
     await page.goto("/home");
     const c = page.locator("[data-companion]");
