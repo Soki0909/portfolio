@@ -50,7 +50,7 @@ const decode = (s: string) =>
   );
 
 /**
- * 見出しの文字を集める（欧文は Space Grotesk が先に描くので、それ以外の文字だけ）。
+ * 見出しの文字を集める（欧文は IBM Plex Sans が先に描くので、それ以外の文字だけ）。
  * 戻り値は、画面に見える見出し（読み上げ用に隠したものを除く）に和文があるか。先読みするかどうかに使う。
  */
 export function displayChars(html: string, into = new Set<string>()): boolean {
