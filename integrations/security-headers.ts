@@ -46,6 +46,8 @@ export function buildCsp(scriptHashes: Iterable<string>): string {
     "font-src 'self' data:",
     "img-src 'self' data:",
     "media-src 'self'",
+    // 紹介動画の埋め込み（押したときだけ読む。ItemDetail）
+    "frame-src https://www.youtube-nocookie.com",
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",

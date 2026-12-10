@@ -8,7 +8,7 @@ period: { label: 2026年10月〜, start: "2026-10", end: null }
 status: 継続開発中
 highlight: JPHACKS 2026 審査委員特別賞・合同会社DMM.com賞
 achievements: JPHACKS 2026 Hack Day（金沢会場）HackDay Audience Award・Award Day Finalist／JPHACKS 2026 Award Day 審査委員特別賞・JPHACKS Innovator認定・合同会社DMM.com賞
-role: 発案、全体設計、スマホ向け画面の実装、レビュー、README・仕様書
+role: 発案、全体設計、スマートフォン向け画面の実装、レビュー、README・仕様書
 tech: [Rust, Tauri, React, TypeScript, WebSocket, WebRTC, Windows API, SVG, CSS]
 links:
   - { label: GitHub, url: "https://github.com/jphacks/kz_2613", kind: repo }
@@ -26,7 +26,7 @@ links:
 
 ## 担当したこと
 
-発案と全体設計に関わり、スマートフォン側の画面の実装とレビューを担当しました。スマホの操作画面の作りを統一し、ホストが準備完了を示してから役割ごとの操作に移る流れを決めました。README、総合仕様書、通信仕様書も書いています。
+発案と全体設計に関わり、スマートフォン側の画面の実装とレビューを担当しました。スマートフォンの操作画面の作りを統一し、ホストが準備完了を示してから役割ごとの操作に移る流れを決めました。README、総合仕様書、通信仕様書も書いています。
 
 ## README
 
