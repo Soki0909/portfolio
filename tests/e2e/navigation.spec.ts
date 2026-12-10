@@ -311,12 +311,12 @@ test("入口：JS なしでもボタンで Home へ", async ({ browser }) => {
   await ctx.close();
 });
 
-test("ロゴで入口へ戻ると、遷移のあとにロゴが組み上がる", async ({ page }) => {
+test("フッターのロゴで入口へ戻ると、遷移のあとにロゴが組み上がる", async ({ page }) => {
   // 一度入口から進んでおく（2 回目以降の入口）
   await page.goto("/");
   await page.locator("[data-entrance-link]").click();
   await expect(page).toHaveURL(/\/home$/);
-  await page.locator(".site-header .brand").click();
+  await page.locator(".site-footer .end-mark").click();
   await expect(page).toHaveURL(/\/$/);
   // 遷移が終わった時点では、まだ組み上がっていない（遷移の途中で組み上がり終えていない。#183）
   const progress = await page.evaluate(async () => {
@@ -350,7 +350,7 @@ test("入口：Enter キーで Home へ", async ({ page }) => {
   await expect(page).toHaveURL(/\/home$/);
 });
 
-test("共通ナビで各ページへ移動し、現在地が示される。ロゴは入口へ戻る", async ({ page }) => {
+test("共通ナビで各ページへ移動し、現在地が示される。ロゴは Home へ戻る", async ({ page }) => {
   await page.goto("/about");
   const button = page.locator(".menu-button");
   const mobile = await button.isVisible();
@@ -358,7 +358,6 @@ test("共通ナビで各ページへ移動し、現在地が示される。ロ�
   const main = page.getByRole("navigation", { name: "メイン" });
   // スマホのメニューでは、英語の名前に日本語の副題が付く
   await expect(main.getByRole("link")).toHaveText([
-    /^\s*Home/,
     /^\s*Works/,
     /^\s*Activities/,
     /^\s*History/,
@@ -379,7 +378,6 @@ test("共通ナビで各ページへ移動し、現在地が示される。ロ�
     await expect(main).toBeHidden();
   }
   for (const [name, path] of [
-    ["Home", "/home"],
     ["Works", "/works"],
     ["Activities", "/activities"],
     ["History", "/history"],
@@ -396,9 +394,8 @@ test("共通ナビで各ページへ移動し、現在地が示される。ロ�
     ).toHaveAttribute("aria-current", "page");
     if (mobile) await page.keyboard.press("Escape");
   }
-  await page.getByRole("link", { name: "kume（入口へ）" }).click();
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.locator("[data-entrance-link]")).toBeVisible();
+  await page.getByRole("link", { name: "kume（Home）" }).click();
+  await expect(page).toHaveURL(/\/home$/);
 });
 
 test("Home → 作品詳細 → 戻る", async ({ page }) => {
