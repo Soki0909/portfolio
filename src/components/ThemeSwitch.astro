@@ -1,59 +1,36 @@
 ---
 /**
- * 配色の切り替え（#172）。アイコンのボタンで小さな選択肢（自動・ライト・ダーク）を開く。
- * アイコンは選んでいる配色（自動は半分の円、ライトは輪と目盛り、ダークは欠けた円）。
- * 選択肢は popover で開き、選ぶと閉じる。操作は scripts/theme.ts、描画の前の適用は theme.inline.js。
- * JS がないときは選べないため出さない（配色は OS の設定に従う）。
+ * 配色の切り替え（#172・#210）。押すたびにダーク⇔ライトが替わり、押した位置から円が広がる。
+ * アイコンはいまの配色（ライトは輪と目盛り、ダークは欠けた円）。読み上げは「ダークモード」のオン・オフ。
+ * 操作は scripts/theme.ts、描画の前の適用は theme.inline.js。
+ * JS がないときは切り替えられないため出さない（配色は OS の設定に従う）。
  */
 interface Props {
-  /** popover の id（同じページに 2 つ置くときに分ける） */
-  id?: string;
   class?: string;
 }
-const { id = "theme-menu", class: className } = Astro.props;
-const choices = [
-  { value: "auto", label: "自動", note: "OS の設定" },
-  { value: "light", label: "ライト", note: "" },
-  { value: "dark", label: "ダーク", note: "" },
-];
+const { class: className } = Astro.props;
 ---
 
-<div class:list={["theme-switch", className]}>
-  <button type="button" class="theme-button" popovertarget={id} data-theme-button aria-label="配色">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <g class="i-auto">
-        <circle cx="12" cy="12" r="7"></circle>
-        <path class="fill" d="M12 5a7 7 0 0 1 0 14z"></path>
-      </g>
-      <g class="i-light">
-        <circle cx="12" cy="12" r="4"></circle>
-        <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path>
-      </g>
-      <g class="i-dark">
-        <path class="fill" d="M15 4.5a7.5 7.5 0 1 0 4.5 13.2A8 8 0 0 1 15 4.5z"></path>
-      </g>
-    </svg>
-  </button>
-  <div class="theme-menu" id={id} popover>
-    <p class="theme-title" id={`${id}-title`}>
-      配色
-    </p>
-    <ul role="group" aria-labelledby={`${id}-title`}>
-      {choices.map((c) => (
-        <li>
-          <button type="button" data-theme-choice={c.value} aria-pressed="false">
-            <span class="check" aria-hidden="true" />
-            {c.label}
-            {c.note && <span class="note">{c.note}</span>}
-          </button>
-        </li>
-      ))}
-    </ul>
-  </div>
-</div>
+<button
+  type="button"
+  class:list={["theme-button", className]}
+  data-theme-button
+  aria-label="ダークモード"
+  aria-pressed="false"
+>
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <g class="i-light">
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path>
+    </g>
+    <g class="i-dark">
+      <path class="fill" d="M15 4.5a7.5 7.5 0 1 0 4.5 13.2A8 8 0 0 1 15 4.5z"></path>
+    </g>
+  </svg>
+</button>
 
 <style>
-  :global(html:not(.js)) .theme-switch {
+  :global(html:not(.js)) .theme-button {
     display: none;
   }
 
@@ -69,7 +46,7 @@ const choices = [
     cursor: pointer;
   }
 
-  .theme-button svg {
+  svg {
     width: 1.25rem;
     height: 1.25rem;
     fill: none;
@@ -77,99 +54,35 @@ const choices = [
     stroke-width: 1.6;
   }
 
-  .theme-button .fill {
+  .fill {
     fill: currentColor;
     stroke: none;
   }
 
-  .i-auto,
-  .i-light,
-  .i-dark {
+  /* いまの配色のアイコンだけを出す（tokens.css と同じ条件） */
+  .i-dark,
+  :global(:root[data-theme="dark"]) .i-light {
     display: none;
   }
 
-  :global(:root:not([data-theme-pref="light"]):not([data-theme-pref="dark"])) .i-auto,
-  :global(:root[data-theme-pref="light"]) .i-light,
-  :global(:root[data-theme-pref="dark"]) .i-dark {
+  :global(:root[data-theme="dark"]) .i-dark {
     display: inline;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .i-light {
+      display: none;
+    }
+
+    :global(:root:not([data-theme="light"])) .i-dark {
+      display: inline;
+    }
   }
 
   @media (hover: hover) {
     .theme-button:hover {
       background: var(--color-highlight);
     }
-  }
-
-  /* 選択肢：画面の右上、ヘッダーのすぐ下に出す */
-  .theme-menu {
-    position: fixed;
-    inset: calc(var(--u) * 8) var(--gutter) auto auto;
-    margin: 0;
-    padding: var(--space-3);
-    border: var(--border-strong);
-    background: var(--color-bg);
-    color: var(--color-fg);
-    font-size: var(--text-sm);
-  }
-
-  .theme-title {
-    margin: 0 0 var(--space-2);
-    font-size: var(--text-xs);
-    color: var(--color-muted);
-  }
-
-  ul {
-    display: grid;
-    gap: var(--space-1);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  [data-theme-choice] {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-    min-height: 2.5rem;
-    padding: 0 var(--space-3) 0 var(--space-2);
-    border: var(--line) solid transparent;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  @media (hover: hover) {
-    [data-theme-choice]:hover {
-      background: var(--color-highlight);
-    }
-  }
-
-  /* 選んでいるものは四角の印と枠で示す（色だけに頼らない） */
-  .check {
-    flex: none;
-    width: 0.5rem;
-    height: 0.5rem;
-    border: var(--line) solid currentColor;
-  }
-
-  [aria-pressed="true"] {
-    border-color: var(--color-line-strong);
-    font-weight: var(--weight-bold);
-  }
-
-  [aria-pressed="true"] .check {
-    background: currentColor;
-  }
-
-  .note {
-    margin-left: auto;
-    padding-left: var(--space-3);
-    font-size: var(--text-xs);
-    font-weight: normal;
-    color: var(--color-muted);
   }
 </style>
 
