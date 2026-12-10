@@ -1,6 +1,6 @@
 /**
  * 全ページ共通の小さな振る舞い。情報の表示には関係せず、なくても全ページが読める。
- * - 画面に入った要素の出現（data-reveal）
+ * - 画面に入った見出しの線（data-reveal）
  * - スクロール後のヘッダーの下線
  * ページ間遷移の方向と共有要素は、描画前に動く必要があるため BaseLayout のインラインスクリプトで扱う。
  */
@@ -13,14 +13,6 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 function initReveal() {
   const targets = document.querySelectorAll<HTMLElement>("[data-reveal]:not(.is-in)");
   if (targets.length === 0) return;
-  // 同じ親の中では順番に少しずつ遅らせる
-  const counters = new WeakMap<Element, number>();
-  for (const el of targets) {
-    const parent = el.parentElement ?? document.body;
-    const i = counters.get(parent) ?? 0;
-    counters.set(parent, i + 1);
-    el.style.setProperty("--reveal-i", String(Math.min(i, 8)));
-  }
   if (reduce.matches || !("IntersectionObserver" in window)) {
     targets.forEach((el) => el.classList.add("is-in"));
     return;

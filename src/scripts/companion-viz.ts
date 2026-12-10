@@ -78,9 +78,9 @@ export function mountViz(probe: VizProbe, close: () => void) {
   let raf = 0;
   let hudAt = 0;
   let dpr = 1;
-  let font = "monospace";
+  let font = "sans-serif";
   try {
-    font = getComputedStyle(document.documentElement).getPropertyValue("--font-mono") || font;
+    font = getComputedStyle(document.documentElement).getPropertyValue("--font-sans") || font;
   } catch {}
 
   const resize = () => {

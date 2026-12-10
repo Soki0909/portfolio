@@ -29,9 +29,8 @@ const spot = Astro.props.spot === false ? undefined : (Astro.props.spot ?? id);
     <p class="links">
       {links.map((l) => (
         <a href={l.href}>
-          {l.label}
+          {l.label}{" "}
           <span class="arrow" aria-hidden="true">
-            {" "}
             →
           </span>
         </a>

@@ -49,7 +49,7 @@ src/
   components/         共通部品（PageHeader / SectionHeading / ItemCard / ItemDetail など）
   layouts/            BaseLayout（head・ヘッダー・フッター）
   pages/              ルーティング（index=入口、home、works、activities、about、articles、history、404）
-  scripts/            クライアント JS：site.ts（出現・ロゴと眼鏡の組み上がり・見出し）、entrance.ts（入口）、
+  scripts/            クライアント JS：site.ts（見出しの線・ロゴと眼鏡の組み上がり）、entrance.ts（入口）、
                       transitions.inline.js（ページ間遷移。head に直接埋め込む）、history.ts（History）、
                       companion.ts（相棒）、companion-viz.ts（相棒の経路探索の可視化）
   styles/             tokens.css（デザイントークン）、global.css

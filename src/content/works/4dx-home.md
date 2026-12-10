@@ -7,7 +7,7 @@ order: 3
 period: { label: 2025年10月〜, start: "2025-10", end: null, maintenanceFrom: "2026-03" }
 status: 保守・運用中（Android版を展示で使用。新しい機能の開発は休止中）
 highlight: JPHACKS 2025 審査委員特別賞・企業賞3社
-achievements: JPHACKS 2025 Hack Day（金沢会場）HackDay Audience Award・Award Day Finalist／JPHACKS 2025 Award Day 審査委員特別賞・JPHACKS Innovator認定／企業賞：株式会社PLAY賞・株式会社東海理化賞・ULSコンサルティング株式会社賞／技育博2025 Vol.6 展示（Android版）／インタラクション2026 インタラクティブ発表（共著・第3著者）
+achievements: JPHACKS 2025 Hack Day（金沢会場）HackDay Audience Award・Award Day Finalist／JPHACKS 2025 Award Day 審査委員特別賞・JPHACKS Innovator認定／企業賞（株式会社PLAY賞、株式会社東海理化賞、ULSコンサルティング株式会社賞）／技育博2025 Vol.6 展示（Android版）／インタラクション2026 インタラクティブ発表（共著・第3著者）
 role: Web版：要件定義、全体設計、APIサーバー、Raspberry Pi側の通信・制御、仕様書／Android版：BLE接続管理、ESP32ファームウェア
 tech: [Python, FastAPI, React, TypeScript, WebSocket, MQTT, Raspberry Pi, Kotlin, Jetpack Compose, Media3 ExoPlayer, ESP32, Arduino, PlatformIO, BLE GATT]
 links:
