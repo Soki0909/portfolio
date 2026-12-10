@@ -4,7 +4,9 @@
 // 3. サイト内リンク（href="/..."）とページ内アンカーの参照先が存在するか
 // 4. 相棒の台詞（src/data/companion.ts）で場所のキーを書いたのに、その場所（data-spot）が
 //    どのページにもない（id の変更などで、台詞と持ち物が黙って消える）
+// 5. _headers の CSP が、各ページのインラインスクリプトをすべて許している（#228）
 // 問題があれば一覧を出力して終了コード 1 で終わる。
+import { createHash } from "node:crypto";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -91,6 +93,12 @@ for (const f of files) {
     if (!og) problems.push(`${file}: og:image がない`);
     else if (!fileSet.has(new URL(og).pathname.slice(1)))
       problems.push(`${file}: og:image の画像がない ${og}`);
+    // canonical と og:url は配信の URL（拡張子なし）。/home.html は転送を挟む（#229）
+    for (const m of text.matchAll(
+      /<(?:link rel="canonical" href|meta property="og:url" content)="([^"]+)"/g,
+    ))
+      if (/\.html$/.test(m[1]))
+        problems.push(`${file}: canonical・og:url に .html が付いている ${m[1]}`);
     if (INDEXABLE === false && !/<meta name="robots" content="noindex/.test(text))
       problems.push(`${file}: noindex がない`);
   }
@@ -144,6 +152,43 @@ for (const [file, html] of htmlById) {
   entry.files.push(file);
   spotsByPage.set(key, entry);
 }
+// 5. CSP：integrations/security-headers.ts とは別に数え直し、ずれ（ビルド後の書き換え等）を見つける
+const headers = fileSet.has("_headers") ? await readFile(join(DIST, "_headers"), "utf8") : "";
+const csp = headers.match(/^\s*Content-Security-Policy:\s*(.+)$/m)?.[1] ?? "";
+if (!csp) problems.push("_headers に Content-Security-Policy がない");
+else {
+  for (const need of [
+    "default-src 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+  ])
+    if (!csp.includes(need)) problems.push(`CSP に ${need} がない`);
+  if (/script-src[^;]*'unsafe-(inline|eval)'/.test(csp))
+    problems.push("CSP の script-src が unsafe を許している");
+  for (const [file, html] of htmlById) {
+    for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+      if (/\bsrc\s*=/.test(m[1])) continue;
+      const type = m[1].match(/\btype\s*=\s*"([^"]*)"/)?.[1]?.toLowerCase();
+      if (type && !/^(module|speculationrules|importmap)$|javascript|ecmascript/.test(type))
+        continue;
+      const h = `'sha256-${createHash("sha256").update(m[2], "utf8").digest("base64")}'`;
+      if (!csp.includes(h))
+        problems.push(`${file}: インラインスクリプトが CSP で許されていない ${h}`);
+    }
+    if (/\son[a-z]+\s*=\s*"/.test(html.replace(/<script[\s\S]*?<\/script>/g, "")))
+      problems.push(`${file}: on〜 属性のイベントハンドラーは CSP で止まる`);
+  }
+}
+
+// sitemap.xml と robots.txt（#229）。sitemap には 404 以外の全ページ
+for (const f of ["sitemap.xml", "robots.txt"]) if (!fileSet.has(f)) problems.push(`${f} がない`);
+if (fileSet.has("sitemap.xml")) {
+  const locs = (await readFile(join(DIST, "sitemap.xml"), "utf8")).match(/<loc>/g)?.length ?? 0;
+  if (locs !== htmlById.size - 1)
+    problems.push(`sitemap.xml のページ数 ${locs} が HTML ${htmlById.size} − 404 と合わない`);
+}
+
 const unconfigured = [];
 for (const { configured, found, files: pages, kinds } of spotsByPage.values()) {
   const kind = [...kinds].join("・");
