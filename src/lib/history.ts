@@ -53,7 +53,6 @@ export function groupOfLane(lane: LaneKey): Group {
 /** 棒の上の印（その年にあった、その作品・活動の出来事） */
 export interface BarMark {
   id: string;
-  title: string;
   /** 年の中の位置（0〜12、月単位） */
   at: number;
   award: boolean;
@@ -165,7 +164,6 @@ export function buildHistory(
             .filter((ev) => ev.ref === p.ref && yearOf(ev.start) === year && !ev.planned)
             .map((ev) => ({
               id: ev.id,
-              title: ev.title,
               // 月までの日付は月の中央、日付まであればその日
               at: clamp(midOf(ev.start)),
               award: ev.lane === "award" && !ev.showcase,
