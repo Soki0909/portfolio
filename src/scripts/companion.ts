@@ -2709,7 +2709,9 @@ export function initCompanion() {
   }
 
   /* ---------- ページを移るとき：画面上の位置を残す ---------- */
-  addEventListener("pageswap", () => {
+  // 移る直前（pageswap）だけで残すと、負荷が高いときに新しいページが先に読みに来て、位置が渡らない
+  // （別のプロセスなので順番が保証されない。#231）。移り始めた時点（navigate）でも残しておく
+  const handOff = () => {
     if (mode === "hidden") return;
     const vx = x - scrollX;
     const vy = y - scrollY;
@@ -2731,7 +2733,21 @@ export function initCompanion() {
         JSON.stringify({ vx, vy, face, item: el.dataset.holding, talk, t: Date.now() }),
       );
     } catch {}
-    el.style.viewTransitionName = "buddy";
+  };
+  addEventListener("pageswap", () => {
+    handOff();
+    if (mode !== "hidden") el.style.viewTransitionName = "buddy";
+  });
+  // Navigation API（Chromium）。同じサイトの別のページへ移るときだけ
+  const nav = (window as { navigation?: EventTarget }).navigation;
+  nav?.addEventListener("navigate", (e) => {
+    const n = e as Event & {
+      destination: { url: string; sameDocument: boolean };
+      hashChange: boolean;
+    };
+    if (n.hashChange || n.destination.sameDocument) return;
+    if (new URL(n.destination.url).origin !== location.origin) return;
+    handOff();
   });
   // 戻る・進むでページがそのまま戻ってきたとき
   addEventListener("pageshow", (e) => {
