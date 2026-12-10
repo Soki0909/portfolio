@@ -17,7 +17,7 @@
 
 - **見出しのフォントはビルド時に作る**（`integrations/heading-font.ts`）。ビルド後の HTML から `--font-display` で描く要素（h1〜h4、画像のない作品の組版）の文字を集め、元のフォント（`@expo-google-fonts/noto-sans-jp` の 700）を harfbuzz（`subset-font`）で絞って 1 ファイルにする。字詰め（palt）などの組版機能は残す。各ページの head に `@font-face` を埋め込み、和文の見出しが見えるページだけ先読みする。内容が変われば次のビルドで作り直されるので、運用の手間はない。開発サーバーでは分割版をそのまま読む。
 - **ハッシュ付きのファイルは 1 年キャッシュ**（`public/_headers`、`immutable`）。HTML は今までどおり毎回確認する。
-- **本文の欧文フォント（Space Grotesk latin）を先読みする**（`BaseLayout`）。
+- **本文の欧文フォント（latin。今は IBM Plex Sans、ADR 0021）を先読みする**（`BaseLayout`）。
 - **History の絞り込みの帯は、JS が動く環境では最初から場所を取っておく**（見えないまま。JS が動かない環境では今までどおり出さない）。
 
 ## 結果

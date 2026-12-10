@@ -1,4 +1,4 @@
-@import "@fontsource-variable/space-grotesk/wght.css";
+@import "@fontsource-variable/ibm-plex-sans/wght.css";
 @import "@fontsource-variable/jetbrains-mono/wght.css";
 @import "./tokens.css";
 
@@ -465,7 +465,7 @@ button {
   }
 }
 
-/* 矢印は Space Grotesk に字形がないため、等幅書体の字形を使う */
+/* 矢印は IBM Plex Sans に字形がないため、等幅書体の字形を使う */
 .arrow {
   font-family: var(--font-mono);
   font-weight: 400;
