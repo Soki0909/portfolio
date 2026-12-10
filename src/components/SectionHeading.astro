@@ -65,8 +65,9 @@ const spot = Astro.props.spot === false ? undefined : (Astro.props.spot ?? id);
 
   h2 {
     font-size: var(--text-xl);
-    /* 目次から跳んだとき、見出しが固定のヘッダーに接しないよう余白をとる（出現の動きで上へ少しずれる分も見込む） */
-    scroll-margin-top: calc(var(--u) * 13);
+    /* 目次から跳んだとき、見出しが固定のヘッダーに接しないよう余白をとる（出現の動きで上へ少しずれる分も見込む）。
+       ヘッダーの分は html の scroll-padding-top（9u）がとるので、ここは残りの 4u */
+    scroll-margin-top: calc(var(--u) * 4);
   }
 
   .links {
