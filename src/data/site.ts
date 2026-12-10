@@ -15,12 +15,12 @@ export const site = {
 } as const;
 
 /**
- * ナビの順番：本編の入口（Home）→ 作ったもの（Works）→ 取り組んだこと（Activities）→
+ * ナビの順番：作ったもの（Works）→ 取り組んだこと（Activities）→
  * それらを時系列で横断する History → 書いたもの（Articles）→ 本人について（About）。
- * ロゴは入口（/）へ戻る。ja はスマホのメニューで添える日本語（各ページの見出しの副題と同じ）。
+ * Home へはヘッダーのロゴで戻る（ナビには置かない。#224）。入口（/）へは、メニューの「最初のページへ」と
+ * フッターの大きなロゴから戻る。ja はスマホのメニューで添える日本語（各ページの見出しの副題と同じ）。
  */
 export const nav = [
-  { key: "home", label: "Home", ja: "トップ", href: "/home" },
   { key: "works", label: "Works", ja: "作品", href: "/works" },
   { key: "activities", label: "Activities", ja: "活動", href: "/activities" },
   { key: "history", label: "History", ja: "これまでの歩み", href: "/history" },
@@ -29,3 +29,6 @@ export const nav = [
 ] as const;
 
 export type NavKey = (typeof nav)[number]["key"];
+
+/** フッターのページの一覧（サイトの地図として Home も並べる） */
+export const footerNav = [{ label: "Home", href: "/home" }, ...nav] as const;
