@@ -268,8 +268,17 @@ const { current } = Astro.props;
       top: calc(100% - var(--line-bold));
     }
 
+    /* Menu と Close を同じ升に重ね、長い方の幅で固定する（切り替えで × や配色のボタンが動かないように） */
+    .word {
+      display: inline-grid;
+    }
+
+    .word > span {
+      grid-area: 1 / 1;
+    }
+
     .close-word {
-      display: none;
+      visibility: hidden;
     }
 
     /* popover に対応しないブラウザ：メニューの中身をヘッダーの下に並べる（ボタンは出さない） */
@@ -308,11 +317,11 @@ const { current } = Astro.props;
       }
 
       .site-header:has(.menu:popover-open) .open-word {
-        display: none;
+        visibility: hidden;
       }
 
       .site-header:has(.menu:popover-open) .close-word {
-        display: inline;
+        visibility: visible;
       }
 
       /* ヘッダーの下を覆う一枚。ヘッダー（ロゴと閉じるボタン）は見えたまま */

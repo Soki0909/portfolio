@@ -87,21 +87,15 @@ test("保存が使えなくても、切り替えた配色がそのページに�
   await expect.poll(() => bg(page)).toBe(DARK);
 });
 
-test("入口で画面を押して暗くすると、Open で進んだ本編もダークのまま", async ({ page }) => {
+test("入口のボタンで暗くすると、Open で進んだ本編もダークのまま", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  const vp = page.viewportSize()!;
-  await page.mouse.click(vp.width * 0.15, vp.height * 0.85);
+  await button(page).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect.poll(() => bg(page)).toBe(DARK);
-  await expect(page).toHaveURL(/\/$/);
   await page.getByRole("link", { name: /Open/ }).click();
   await expect(page).toHaveURL(/\/home$/);
   await expect.poll(() => bg(page)).toBe(DARK);
-  // 入口のボタンでも切り替えられ、もう一度押すと戻る
-  await page.goto("/");
-  await button(page).click();
-  await expect.poll(() => bg(page)).toBe(LIGHT);
 });
 
 for (const path of ["/home", "/history", "/works/4dx-home", "/"]) {

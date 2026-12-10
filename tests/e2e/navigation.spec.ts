@@ -14,22 +14,18 @@ test("入口：Open のボタンを押すと Home へ", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: /Open/ }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("kume");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("kume");
 });
 
-test("入口：ボタン以外を押しても遷移せず、配色が切り替わり、部品が飛び出す", async ({ page }) => {
+test("入口：ボタン以外を押しても遷移せず、配色も変えず、部品が飛び出す", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   const vp = page.viewportSize()!;
-  const html = page.locator("html");
   await page.mouse.click(vp.width * 0.15, vp.height * 0.85);
   await expect(page.locator("[data-fx] svg").first()).toBeAttached();
-  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme");
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator("[data-fx] svg")).toHaveCount(0, { timeout: 4000 });
-  // もう一度押すと戻る
-  await page.mouse.click(vp.width * 0.85, vp.height * 0.15);
-  await expect(html).not.toHaveAttribute("data-theme");
 });
 
 test.describe("相棒", () => {
@@ -195,14 +191,13 @@ test.describe("相棒", () => {
     });
   }
 
-  test("入口にもいて、押して配色を切り替えても見える", async ({ page }) => {
+  test("入口にもいて、画面を押しても見える", async ({ page }) => {
     await page.goto("/");
     const c = page.locator("[data-companion]");
     await expect(c).toHaveClass(/is-on/, { timeout: 4000 });
     await expect(c).toBeInViewport();
     const vp = page.viewportSize()!;
     await page.mouse.click(vp.width * 0.15, vp.height * 0.85);
-    await expect(page.locator("html")).toHaveAttribute("data-theme", /dark|light/);
     await expect(c).toBeInViewport();
   });
 
@@ -432,7 +427,7 @@ test("Manim の動画は詳細ページ内で再生できる（自動では読�
 
 test("外部リンクは新しいタブで開く", async ({ page }) => {
   await page.goto("/works/recooplay");
-  const link = page.getByRole("link", { name: /GitHub: jphacks\/kz_2613/ });
+  const link = page.locator("[data-spot=actions]").getByRole("link", { name: /^GitHub/ });
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", /noopener/);
 });
@@ -472,10 +467,11 @@ test("詳細の画像を押すと、ページの上で大きく見られ、前�
   const viewer = page.getByRole("dialog", { name: "画像を大きく表示" });
   await expect(viewer).toBeVisible();
   await expect(page).toHaveURL(/\/works\/4dx-home$/);
-  await expect(viewer.locator("figcaption")).toContainText("EffectStation");
+  await expect(viewer.locator("img")).toHaveAttribute("alt", /EffectStation/);
+  await expect(viewer.locator("figcaption")).toHaveText("2 / 4");
   await expect(viewer.locator("img")).toHaveJSProperty("complete", true);
   await page.keyboard.press("ArrowRight");
-  await expect(viewer.locator("figcaption")).toContainText("ActionDrive");
+  await expect(viewer.locator("img")).toHaveAttribute("alt", /ActionDrive/);
   await viewer.getByRole("button", { name: "閉じる" }).click();
   await expect(viewer).toBeHidden();
   await expect(links.nth(1)).toBeFocused();
@@ -519,4 +515,15 @@ test("印刷では、画面に入っていない見出しや一覧も見える�
       ).length,
   );
   expect(hidden).toBe(0);
+});
+
+test("スマホ幅のメニューを開いても、配色とメニューのボタンが動かない（#212）", async ({ page }) => {
+  await page.goto("/home");
+  const menu = page.locator(".menu-button");
+  test.skip(!(await menu.isVisible()), "メニューボタンはスマホ幅だけ");
+  const theme = page.locator("[data-theme-button]:visible").first();
+  const before = [(await theme.boundingBox())!.x, (await menu.boundingBox())!.x];
+  await menu.click();
+  await expect(page.locator("#site-menu")).toBeVisible();
+  expect([(await theme.boundingBox())!.x, (await menu.boundingBox())!.x]).toEqual(before);
 });

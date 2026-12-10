@@ -14,10 +14,9 @@
  * - 場所ごとに、見方・使い方を一言で補う（src/data/companion.ts）
  * - ページを移るとき：相棒だけがその場に残り（View Transitions の buddy）、新しいページの目指す点へ跳び降りる
  * - 表情（目の形・口・気持ちの印）と、落ち着いているときの小さな動き。しばらく何もしないと眠る
- * - 入口（/）：ロゴの上に跳び込み、部品を跳び移る。配色の切り替えに反応する
+ * - 入口（/）：ロゴの上に跳び込み、部品を跳び移る。押されると反応する
  * 動きを減らす設定では動かさない（相棒は出さず、見出しの静止版が見える）。
  */
-import { isDark } from "./theme";
 
 const STORE = "kume-buddy";
 /** 経路探索の可視化を表示している（閲覧者ごと） */
@@ -2475,7 +2474,7 @@ export function initCompanion() {
       expr("wide", 700);
       emote("!", 800);
       window.setTimeout(() => {
-        sayEvent(isDark() ? "invert" : "revert", true);
+        sayEvent("tap", true);
       }, 900);
     });
   }

@@ -2,13 +2,14 @@
 /**
  * Home。冒頭で「誰か・何を達成したか」を同時に見せ、代表作品・主な活動・最近の出来事・記事へつなぐ。
  * 代表作品のカードは「何ができるか・担当・直接リンク」、受賞は冒頭の「主な実績」に役割を分ける。
- * 本人の紹介文は About に任せ、Home は短く保つ（#177）。主な実績は 1 件 1 行の一覧にする。
+ * 本人の紹介文は About に任せ、Home は短く保つ（#177）。名前（kume）はロゴの字形で大きく置く（#212）。主な実績は 1 件 1 行の一覧にする。
  */
 import Phrase from "../components/Phrase.astro";
 import EventList from "../components/EventList.astro";
 import ExternalLink from "../components/ExternalLink.astro";
 import ItemCard from "../components/ItemCard.astro";
 import Glasses from "../components/Glasses.astro";
+import Logo from "../components/Logo.astro";
 import SectionHeading from "../components/SectionHeading.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { profile, socialLinks } from "../data/profile";
@@ -40,9 +41,9 @@ const targets = await getTargetMap();
   <div class="container">
     <section class="hero" aria-labelledby="name">
       <div class="who">
-        {/* 名前はヘッダーのロゴ（kume）が示すので、見出しは読み上げ用にだけ置く（#186） */}
-        <h1 id="name" class="visually-hidden">
-          kume
+        {/* 名前（kume）をロゴの字形で大きく置き、画面に入ったら部品から組み上げる（#212） */}
+        <h1 id="name" class="name">
+          <Logo label="kume" data-assemble="7" />
         </h1>
         <p class="affiliation" data-reveal data-spot="name">
           {profile.affiliation}
@@ -184,6 +185,18 @@ const targets = await getTargetMap();
     gap: var(--space-4);
   }
 
+  .name {
+    margin: 0;
+    width: min(100%, 26rem);
+    line-height: 0;
+  }
+
+  .name :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
   .affiliation {
     font-size: var(--text-xl);
     font-weight: var(--weight-bold);
@@ -270,7 +283,11 @@ const targets = await getTargetMap();
     .icon {
       grid-column: 1 / span 7;
       grid-row: 1;
-      max-width: 15rem;
+      max-width: 10rem;
+    }
+
+    .name {
+      width: min(100%, 18rem);
     }
 
     .elsewhere {
