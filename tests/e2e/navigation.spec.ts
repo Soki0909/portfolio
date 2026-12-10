@@ -459,6 +459,30 @@ test("Manim の動画は詳細ページ内で再生できる（自動では読�
   expect(res.status()).toBe(200);
 });
 
+test("YouTube の紹介動画は、押すまで読み込まず、押すとページ内で再生する", async ({ page }) => {
+  const youtube: string[] = [];
+  page.on("request", (r) => /youtube/.test(r.url()) && youtube.push(r.url()));
+  // 外へは出さない（押したあとの読み込みは止めて、iframe ができたことだけを見る）
+  await page.route(/youtube/, (route) => route.abort());
+  await page.goto("/works/recooplay");
+  const video = page.locator("figure.yt");
+  await expect(video).toHaveCount(1);
+  expect(youtube).toEqual([]);
+  await video.getByRole("link", { name: /再生/ }).click();
+  await expect(video.locator("iframe")).toHaveAttribute(
+    "src",
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\/FlAFLxX7QEQ/,
+  );
+});
+
+test("詳細ページはスマホ幅で、画像を題名より先に出す", async ({ page }) => {
+  test.skip(test.info().project.name !== "mobile", "スマホ幅だけの確認");
+  await page.goto("/works/screact");
+  const cover = await page.locator(".visual-col").boundingBox();
+  const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+  expect(cover!.y).toBeLessThan(title!.y);
+});
+
 test("外部リンクは新しいタブで開く", async ({ page }) => {
   await page.goto("/works/recooplay");
   const link = page.locator("[data-spot=actions]").getByRole("link", { name: /^GitHub/ });

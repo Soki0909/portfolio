@@ -85,7 +85,7 @@
     ]
   },
   "works/recooplay": {
-    "source": "jphacks/kz_2613、紹介動画",
+    "source": "jphacks/kz_2613（紹介画像・実プレイ動画）、紹介動画",
     "images": [
       {
         "file": "works-recooplay/01.webp",
@@ -93,7 +93,7 @@
       },
       {
         "file": "works-recooplay/02.webp",
-        "alt": "QRコードでスマートフォンから参加する流れ"
+        "alt": "3人がそれぞれのスマートフォンから、1台のPCのMinecraftを共同で操作している様子"
       },
       {
         "file": "works-recooplay/03.webp",
@@ -196,7 +196,7 @@
     ]
   },
   "works/screact": {
-    "source": "Screactチームの資料（紹介画像、アプリの画面、チラシ）",
+    "source": "Screactチームの資料（紹介画像）、デモ動画（2026年8月）",
     "images": [
       {
         "file": "works-screact/01.webp",
@@ -204,15 +204,15 @@
       },
       {
         "file": "works-screact/02.webp",
-        "alt": "スマートフォンのアプリで手の骨格を検出している画面"
+        "alt": "スマートフォンで起動したScreactのアプリ"
       },
       {
         "file": "works-screact/03.webp",
-        "alt": "Screactの操作フロー（指の状態と位置から操作を決める）"
+        "alt": "Screactを使う機材。スタンドに立てたスマートフォン、ノートPC、普通のモニター"
       },
       {
         "file": "works-screact/04.webp",
-        "alt": "Screactのチラシ（スマホとPCだけで、今ある画面に描く・クリック・ドラッグ・スクロールの操作を後付けする）"
+        "alt": "普通のモニターに、指を動かして線を描いている様子"
       }
     ]
   },
