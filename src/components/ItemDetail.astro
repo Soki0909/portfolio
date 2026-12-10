@@ -46,6 +46,13 @@ const events = await getEventsFor(item);
 /** 出来事が1件だけなら「成果」と同じ内容になるため、2件以上のときだけ歩みを出す */
 const showTimeline = events.length >= 2;
 const videos = "videos" in data ? data.videos : [];
+/** YouTube の紹介動画。ページの中で再生できるように「動画」の節に置く（押すまでは YouTube を読まない） */
+const youtubeId = (url: string) => {
+  const u = new URL(url);
+  if (u.hostname === "youtu.be") return u.pathname.slice(1);
+  if (u.hostname.endsWith("youtube.com")) return u.searchParams.get("v") ?? undefined;
+  return undefined;
+};
 /** 「継続開発中」は、続いている時期の札（→ NOW）と同じことを言うので出さない（#159） */
 const statusNote =
   data.status === "継続開発中" && data.period.end === null ? undefined : data.status;
@@ -56,6 +63,11 @@ const links = sortLinks(data.links);
 const actions = links.filter((l) => l.kind !== "info");
 const infos = links.filter((l) => l.kind === "info");
 const media = mediaOf(refOf(item));
+const youtube = data.links.flatMap((l) => {
+  const id = l.kind === "video" ? youtubeId(l.url) : undefined;
+  return id ? [{ id, url: l.url, label: l.label }] : [];
+});
+const poster = media?.images[0];
 /** 詳細では実画像があるときだけ画像を出す（組版のカバーは見出しと同じ内容になるため） */
 const visual = media !== undefined;
 const gallery = media?.images.slice(1) ?? [];
@@ -162,16 +174,38 @@ const slug = refOf(item).replace("/", "-");
   </div>
 
   <div class="main">
-    {hasBody && (
-      <div class="prose" data-spot="body">
-        <Content />
-      </div>
-    )}
-
-    {videos.length > 0 && (
+    {(youtube.length > 0 || videos.length > 0) && (
       <section aria-labelledby="videos">
         <SectionHeading id="videos" title="動画" />
         <ul class="videos">
+          {youtube.map((y) => (
+            <li>
+              <figure class="yt" data-yt={y.id}>
+                <a
+                  class="yt-start"
+                  href={y.url}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label={`${data.title}の${y.label}を再生する`}
+                >
+                  {poster && (
+                    <Picture
+                      src={poster.src}
+                      alt=""
+                      widths={[480, 800, 1200].filter((w) => w <= poster.src.width)}
+                      sizes="(min-width: 56rem) 52rem, 100vw"
+                      formats={["avif"]}
+                      fallbackFormat="webp"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
+                  <span class="yt-play" aria-hidden="true" />
+                </a>
+                <figcaption>{y.label}（YouTube）</figcaption>
+              </figure>
+            </li>
+          ))}
           {videos.map((v) => (
             <li>
               <figure>
@@ -193,6 +227,12 @@ const slug = refOf(item).replace("/", "-");
           ))}
         </ul>
       </section>
+    )}
+
+    {hasBody && (
+      <div class="prose" data-spot="body">
+        <Content />
+      </div>
     )}
 
     {media && gallery.length > 0 && (
@@ -296,6 +336,26 @@ const slug = refOf(item).replace("/", "-");
   {visual && <ImageViewer />}
 </article>
 
+<script>
+  // YouTube の紹介動画：押したときに初めて埋め込みを読む（それまでは YouTube に接続しない）。
+  // Ctrl・⌘・中ボタンと JS なしでは、YouTube を新しいタブで開く
+  for (const fig of document.querySelectorAll<HTMLElement>("[data-yt]")) {
+    const start = fig.querySelector<HTMLAnchorElement>(".yt-start");
+    start?.addEventListener("click", (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      const frame = document.createElement("iframe");
+      frame.src = `https://www.youtube-nocookie.com/embed/${fig.dataset.yt}?autoplay=1&rel=0`;
+      frame.title = start.getAttribute("aria-label")?.replace(/を再生する$/, "") ?? "動画";
+      frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      frame.allowFullscreen = true;
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      start.replaceWith(frame);
+      frame.focus();
+    });
+  }
+</script>
+
 <style>
   .gallery {
     display: grid;
@@ -351,9 +411,10 @@ const slug = refOf(item).replace("/", "-");
     padding-top: var(--space-6);
   }
 
-  /* 1列のときは画像が本文を押し下げすぎないよう、幅を抑える */
+  /* 1列のとき（スマホ・タブレット）は、画像を題名より先に大きく出す。幅は抑える */
   @media (max-width: 55.99rem) {
     .visual-col {
+      order: -1;
       max-width: 32rem;
     }
   }
@@ -401,10 +462,21 @@ const slug = refOf(item).replace("/", "-");
     font-size: var(--text-sm);
   }
 
+  /* 下線は文字（Works）にだけ引く。矢印は別の書体で高さが違い、下線が二つに割れて段違いになるため */
   .back a {
     display: inline-flex;
     gap: 0.5em;
     padding-block: var(--space-1);
+  }
+
+  .back a:has(.arrow) {
+    text-decoration-line: none;
+  }
+
+  .back a:has(.arrow) > [lang] {
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--line);
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
   }
 
   /* 成果：トロフィーの印と太字で、ほかの項目より先に目に入るようにする */
@@ -528,6 +600,60 @@ const slug = refOf(item).replace("/", "-");
     gap: var(--space-5);
     padding: 0;
     list-style: none;
+  }
+
+  /* YouTube の紹介動画は 1 本を大きく見せる */
+  .videos:has(.yt) {
+    grid-template-columns: minmax(0, 52rem);
+  }
+
+  .yt-start,
+  .yt iframe {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    background: var(--color-surface);
+    text-decoration: none;
+  }
+
+  .yt-start :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* 再生の印：中央の円と三角 */
+  .yt-play {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: calc(var(--u) * 16);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--color-fg);
+    transition: scale var(--dur-hover) var(--ease-out);
+  }
+
+  .yt-play::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 54%;
+    translate: -50% -50%;
+    border-style: solid;
+    border-width: calc(var(--u) * 3) 0 calc(var(--u) * 3) calc(var(--u) * 5);
+    border-color: transparent transparent transparent var(--color-bg);
+  }
+
+  @media (hover: hover) {
+    .yt-start:hover .yt-play {
+      scale: 1.08;
+    }
+  }
+
+  .yt-start:focus-visible .yt-play {
+    scale: 1.08;
   }
 
   video {
