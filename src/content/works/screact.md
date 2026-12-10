@@ -2,7 +2,7 @@
 title: Screact
 summary: スマートフォンとPCだけで、普通のモニターやプロジェクターを指で操作できるようにするシステム。
 group: featured
-form: チーム開発
+form: ハッカソンでのチーム開発
 order: 1
 period: { label: 2026年7月〜, start: "2026-07", end: null }
 status: 継続開発中

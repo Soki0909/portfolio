@@ -2,7 +2,7 @@
 title: Sleep Buster
 summary: アラームで起きられない人を、離れた友人がロボットを操作して起こすシステム。
 group: team
-form: チーム開発
+form: ハッカソンでのチーム開発
 order: 4
 period: { label: 2025年8月, start: "2025-08", end: "2025-08" }
 highlight: Hackit 2025 最優秀賞（8チーム）

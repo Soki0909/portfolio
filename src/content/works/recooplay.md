@@ -2,7 +2,7 @@
 title: Re:Cooplay
 summary: 一人用のPCゲームを改造せず、2〜4人で一つのキャラクターを分担操作できるシステム。
 group: featured
-form: チーム開発
+form: ハッカソンでのチーム開発
 order: 2
 period: { label: 2026年10月〜, start: "2026-10", end: null }
 status: 継続開発中
