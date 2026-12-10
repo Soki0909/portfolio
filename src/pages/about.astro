@@ -3,7 +3,6 @@ import Phrase from "../components/Phrase.astro";
 import Glasses from "../components/Glasses.astro";
 import PageHeader from "../components/PageHeader.astro";
 import SectionHeading from "../components/SectionHeading.astro";
-import TagList from "../components/TagList.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { academics, education, likes, profile, qualifications, skills } from "../data/profile";
 import { getAwards, getWorks, hrefOf } from "../lib/content";
@@ -26,15 +25,22 @@ const skillRows = skills.map((s) => ({
   works: ["言語", "開発・運営"].includes(s.category) ? [] : worksUsing(s.items, workTech),
 }));
 
-const toc = [
-  { id: "profile", label: "自己紹介" },
-  { id: "approach", label: "開発で大切にしていること" },
-  { id: "awards", label: "受賞・発表" },
-  { id: "skills", label: "使ってきた技術" },
-  { id: "education", label: "学歴" },
-  { id: "academics", label: "学修・資格" },
-  { id: "likes", label: "好きなもの" },
-];
+/**
+ * 技術の分類の印（装飾。aria-hidden）。24×24 の線で描き、文字の色に合わせる。
+ * 個々の技術のロゴは、収録のないものが多く混在して散らかるため使わない（#219）
+ */
+const glyphs: Record<string, string> = {
+  言語: '<path d="M8 6 2 12l6 6M16 6l6 6-6 6M14 4l-4 16"/>',
+  "アプリ・Web": '<rect x="3" y="4" width="18" height="16"/><path d="M3 9h18"/>',
+  "サーバー・通信":
+    '<rect x="4" y="3" width="16" height="7"/><rect x="4" y="14" width="16" height="7"/><path d="M8 6.5h3M8 17.5h3"/>',
+  "AI・画像": '<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="3.5"/>',
+  ハードウェア:
+    '<rect x="6" y="6" width="12" height="12"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+  "数学・音響・3D": '<path d="M2 12c3-9 7-9 10 0s7 9 10 0"/>',
+  "開発・運営":
+    '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10M18 9c0 5-6 4-11 8.5"/>',
+};
 ---
 
 <BaseLayout
@@ -45,17 +51,7 @@ const toc = [
   page="about"
 >
   <div class="container">
-    <PageHeader buddy="glasses" title="About" subtitle="プロフィール">
-      <nav aria-label="このページの目次" class="toc" data-spot="toc">
-        <ul>
-          {toc.map((t) => (
-            <li>
-              <a href={`#${t.id}`}>{t.label}</a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </PageHeader>
+    <PageHeader buddy="glasses" title="About" subtitle="プロフィール" />
 
     <section class="section" aria-labelledby="profile">
       <SectionHeading id="profile" title="自己紹介" />
@@ -134,29 +130,42 @@ const toc = [
           { label: "活動を見る", href: "/activities" },
         ]}
       />
-      <dl class="rows">
+      <div class="skills">
         {skillRows.map((s) => (
-          <div>
-            <dt>{s.category}</dt>
-            <dd>
-              <TagList items={s.items} />
-              {s.works.length > 0 && (
-                <p class="used-in">
-                  <span class="label">使った作品</span>
-                  {s.works.map((w, i) => (
-                    <>
-                      {i > 0 && "、"}
-                      <a href={w.href}>
-                        <Phrase text={w.title} />
-                      </a>
-                    </>
-                  ))}
-                </p>
+          <section class="skill" aria-labelledby={`skill-${s.category}`}>
+            <h3 id={`skill-${s.category}`}>
+              {glyphs[s.category] && (
+                <svg
+                  class="glyph"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                  set:html={glyphs[s.category]}
+                />
               )}
-            </dd>
-          </div>
+              {s.category}
+            </h3>
+            <ul class="items">
+              {s.items.map((t) => (
+                <li>{t}</li>
+              ))}
+            </ul>
+            {s.works.length > 0 && (
+              <p class="used-in">
+                <span class="label">使った作品</span>
+                {s.works.map((w, i) => (
+                  <>
+                    {i > 0 && "、"}
+                    <a href={w.href}>
+                      <Phrase text={w.title} />
+                    </a>
+                  </>
+                ))}
+              </p>
+            )}
+          </section>
         ))}
-      </dl>
+      </div>
     </section>
 
     <section class="section" aria-labelledby="education">
@@ -177,21 +186,31 @@ const toc = [
 
     <section class="section" aria-labelledby="academics">
       <SectionHeading id="academics" title="学修・資格" />
-      <div class="prose">
-        <ul>
-          {academics.map((a) => (
-            <li>
-              <Phrase text={a} />
-            </li>
-          ))}
-          <li>
-            <Phrase text={`資格・検定：${qualifications.join("、")}。`} />
-          </li>
-        </ul>
-        <p>
-          <a href="/activities/teacher-education">教職課程・教育活動</a>
-        </p>
-      </div>
+      <dl class="rows">
+        {academics.map((a) => (
+          <div>
+            <dt>{a.label}</dt>
+            <dd>
+              <Phrase text={a.text} />
+              {a.label === "教職課程" && (
+                <p class="more">
+                  <a href="/activities/teacher-education">教職課程・教育活動</a>
+                </p>
+              )}
+            </dd>
+          </div>
+        ))}
+        <div>
+          <dt>資格・検定</dt>
+          <dd>
+            <ul class="quals">
+              {qualifications.map((q) => (
+                <li>{q}</li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+      </dl>
     </section>
 
     <section class="section" aria-labelledby="likes">
@@ -225,15 +244,6 @@ const toc = [
     }
   }
 
-  .toc ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
-    padding: 0;
-    list-style: none;
-    font-size: var(--text-sm);
-  }
-
   .section {
     margin-top: var(--space-8);
   }
@@ -260,18 +270,76 @@ const toc = [
     margin: 0;
   }
 
-  .used-in {
-    margin-top: var(--space-2);
+  /* 使ってきた技術：分類ごとのまとまりを並べる（枠で囲まず、上の線と印で区切る） */
+  .skills {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-6) var(--space-6);
+  }
+
+  .skill {
+    padding-top: var(--space-3);
+    border-top: var(--border);
+  }
+
+  .skill h3 {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: var(--weight-bold);
+  }
+
+  .glyph {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: square;
+  }
+
+  .items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin-top: var(--space-3);
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono);
     font-size: var(--text-sm);
+  }
+
+  .used-in {
+    margin-top: var(--space-3);
+    font-size: var(--text-xs);
+    color: var(--color-muted);
     word-break: auto-phrase;
   }
 
   .used-in .label {
-    margin-right: var(--space-2);
-    padding: 0 var(--space-1);
-    border: var(--border);
-    font-size: var(--text-xs);
-    color: var(--color-muted);
+    display: block;
+    margin-bottom: var(--space-1);
+    letter-spacing: var(--tracking-label);
+  }
+
+  .used-in a {
+    color: var(--color-fg);
+  }
+
+  .quals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .more {
+    margin-top: var(--space-1);
+    font-size: var(--text-sm);
   }
 
   .awards {

@@ -98,9 +98,7 @@ test.describe("詳細", () => {
 
 test("About：技術の分類から実際に使った作品へ進める", async ({ page }) => {
   await page.goto("/about#skills");
-  const row = page.locator("#skills").locator("xpath=ancestor::section").locator("dl > div", {
-    hasText: "サーバー・通信",
-  });
+  const row = page.getByRole("region", { name: "サーバー・通信" });
   await expect(row.getByText("使った作品")).toBeVisible();
   await row.getByRole("link", { name: "4DX@HOME" }).click();
   await expect(page).toHaveURL(/\/works\/4dx-home$/);

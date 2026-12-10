@@ -153,7 +153,6 @@ export const pageLines = {
     arrive: ["この人のこと、紹介するね"],
     about: ["プロフィールのページだよ"],
     spots: {
-      toc: { say: ["目次から見たい所へ飛べるよ"] },
       profile: { about: ["まずは自己紹介から"] },
       approach: {
         item: "question",

@@ -267,13 +267,12 @@ async function run() {
         await page.goForward();
         await settled(page, `${w} 進む ${i + 1}`);
       }
-      // ページ内リンク（About の目次）
+      // ページ内の場所へ一気に移る（About の区切りへのリンク）
       await page.goto(`${BASE}/about`);
       await settled(page, `${w} About`);
-      const toc = page.locator('main a[href^="#"]');
-      for (let i = 0; i < (await toc.count()); i++) {
-        await toc.nth(i).click();
-        await settled(page, `${w} 目次 ${i + 1}`);
+      for (const id of ["awards", "skills", "education", "academics", "likes"]) {
+        await page.evaluate((id) => (location.hash = id), id);
+        await settled(page, `${w} About #${id}`);
         await page.keyboard.press("Home");
       }
       // History の絞り込み（足もとの内容が入れ替わる）
