@@ -37,10 +37,11 @@ const { events, targets } = Astro.props;
               <Phrase text={e.data.title} />
               {target && (
                 <>
-                  {" — "}
+                  （
                   <a href={target.href}>
                     <Phrase text={target.title} />
                   </a>
+                  ）
                 </>
               )}
             </>

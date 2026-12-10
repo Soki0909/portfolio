@@ -224,12 +224,27 @@ test.describe("相棒", () => {
     await expect(c).toBeInViewport();
   });
 
-  test("喋っている途中でページを移っても、一言が途切れない", async ({ page }) => {
+  test("場所の説明を喋っている途中でページを移っても、前のページの説明を持ち越さない（#240）", async ({
+    page,
+  }) => {
+    // スマホ幅では、着いた直後によける反応（「ごめん、どくね」）が先に出て、着いたときの説明を言わない
+    test.skip(test.info().project.name === "mobile", "着いたときの説明はデスクトップで確かめる");
     await page.goto("/works");
     const say = page.locator("[data-companion] [data-say]");
-    await expect(say).toHaveClass(/is-on/, { timeout: 5000 });
+    // ページに着いたときの説明（反応の一言は持ち越すので、説明を喋っているときに移る）
+    const arrive = await page.evaluate(
+      () =>
+        (
+          JSON.parse(document.getElementById("companion-lines")!.textContent!) as {
+            arrive: string[];
+          }
+        ).arrive,
+    );
+    await expect
+      .poll(() => say.getAttribute("data-text"), { timeout: 6000 })
+      .toMatch(new RegExp(`^(${arrive.join("|")})$`));
     const text = await say.getAttribute("data-text");
-    // 新しいページで吹き出しに出た文字を記録する（言い終えたあと、次の一言に替わることがあるため）
+    // 新しいページで吹き出しに出た文字を記録する
     await page.addInitScript(() => {
       const seen: string[] = [];
       Object.assign(window, { __said: seen });
@@ -240,12 +255,11 @@ test.describe("相棒", () => {
     });
     await navTo(page, "History");
     await expect(page).toHaveURL(/\/history$/);
-    // 新しいページでも同じ一言の続きが出て、最後まで出し切る
-    await expect
-      .poll(() => page.evaluate(() => (window as unknown as { __said: string[] }).__said), {
-        timeout: 6000,
-      })
-      .toContain(text!);
+    // 新しいページの一言は出る。前のページの説明は出ない
+    await expect(say).toHaveClass(/is-on/, { timeout: 6000 });
+    const said = await page.evaluate(() => (window as unknown as { __said: string[] }).__said);
+    expect(said).not.toContain(text);
+    expect(await say.getAttribute("data-text")).not.toBe(text);
   });
 
   test("ページの下の切り替えで経路探索を表示でき、次のページでも続く", async ({ page }) => {

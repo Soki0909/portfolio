@@ -46,10 +46,10 @@ const targets = await getTargetMap();
         <h1 id="name" class="name">
           <Logo label="kume" data-assemble="7" />
         </h1>
-        <p class="affiliation" data-reveal data-spot="name">
+        <p class="affiliation" data-spot="name">
           {profile.affiliation}
         </p>
-        <p class="links" data-reveal>
+        <p class="links">
           <a href="/about">
             プロフィール{" "}
             <span class="arrow" aria-hidden="true">
@@ -60,14 +60,10 @@ const targets = await getTargetMap();
       </div>
       <figure class="icon">
         <div class="frame">
-          <span class="tick tl" aria-hidden="true"></span>
-          <span class="tick tr" aria-hidden="true"></span>
-          <span class="tick bl" aria-hidden="true"></span>
-          <span class="tick br" aria-hidden="true"></span>
           <Glasses label="kume のアイコン（眼鏡）" />
         </div>
       </figure>
-      <div class="elsewhere" data-reveal data-spot="elsewhere">
+      <div class="elsewhere" data-spot="elsewhere">
         <SocialLinks links={socialLinks} layout="rail" />
       </div>
     </section>
@@ -85,7 +81,7 @@ const targets = await getTargetMap();
       </div>
       <ol>
         {highlights.map((h, i) => (
-          <li class="award" data-reveal>
+          <li class="award">
             <Trophy class="cup" seed={i * 3 + 2} />
             <p class="what">
               <span class="contest">
@@ -108,7 +104,7 @@ const targets = await getTargetMap();
             </p>
             {h.item && (
               <a href={hrefOf(h.item)} class="h-work">
-                <Phrase text={h.item.data.title} />
+                <Phrase text={h.item.data.title} />{" "}
                 <span class="arrow" aria-hidden="true">
                   →
                 </span>
@@ -164,7 +160,7 @@ const targets = await getTargetMap();
         />
         <ul class="articles">
           {articles.map((a) => (
-            <li data-reveal>
+            <li>
               <span class="kind">{a.data.kind === "article" ? "記事" : "発表"}</span>
               <ExternalLink href={a.data.url} text={a.data.title} />
               <span class="meta">
@@ -232,50 +228,11 @@ const targets = await getTargetMap();
     justify-self: end;
   }
 
-  /* アイコンの枠：四隅にだけ印を置く（グリッドの交点） */
   .frame {
-    position: relative;
     display: grid;
     place-items: center;
     aspect-ratio: 1;
     padding: 12%;
-  }
-
-  .tick {
-    position: absolute;
-    width: var(--space-4);
-    height: var(--space-4);
-    border-color: var(--color-fg);
-    border-style: solid;
-    border-width: 0;
-  }
-
-  .tick.tl {
-    top: 0;
-    left: 0;
-    border-top-width: var(--line);
-    border-left-width: var(--line);
-  }
-
-  .tick.tr {
-    top: 0;
-    right: 0;
-    border-top-width: var(--line);
-    border-right-width: var(--line);
-  }
-
-  .tick.bl {
-    bottom: 0;
-    left: 0;
-    border-bottom-width: var(--line);
-    border-left-width: var(--line);
-  }
-
-  .tick.br {
-    bottom: 0;
-    right: 0;
-    border-bottom-width: var(--line);
-    border-right-width: var(--line);
   }
 
   .frame :global(.glasses) {
@@ -387,9 +344,7 @@ const targets = await getTargetMap();
   /* 狭い画面では大会名を 1 行目に置き、賞の名前は「・」の区切りでだけ折り返す（#184） */
   .contest {
     display: block;
-    font-family: var(--font-mono);
     font-size: var(--text-xs);
-    letter-spacing: 0.04em;
     color: var(--color-muted);
   }
 
