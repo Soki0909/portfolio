@@ -270,26 +270,6 @@ const item = page.item;
     stroke: var(--color-fg);
   }
 
-  /*
-   * 入口（白黒が反転する画面）：相棒と部品を「差」で重ね、背景が黒になっても見えるようにする。
-   * 色を入れ替えて描き、白い背景の上では元の色に戻る
-   */
-  body.is-bare {
-    /* 差の合成で反転させるため、配色にかかわらず純白と黒で描く（#172） */
-    --buddy-ink: var(--color-invert);
-    --buddy-paper: var(--color-invert-paper);
-  }
-
-  .is-bare .companion:not(.is-plain),
-  .is-bare .buddy-dust,
-  .is-bare .buddy-bar,
-  .is-bare .buddy-spring,
-  .is-bare .buddy-loot {
-    --color-fg: var(--buddy-ink);
-    --color-bg: var(--buddy-paper);
-    mix-blend-mode: difference;
-  }
-
   html:not(.js) .companion {
     display: none;
   }

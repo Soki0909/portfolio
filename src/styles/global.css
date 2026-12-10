@@ -353,6 +353,26 @@ button {
   html:active-view-transition-type(filter)::view-transition-new(root) {
     animation: vt-fade-in var(--dur-hover) var(--ease-out) both;
   }
+
+  /*
+   * 配色の切り替え（#210）：押した位置から新しい配色の円が広がる（円は scripts/theme.ts が動かす）。
+   * ヘッダーやロゴなど名前の付いた部分も円の中で一緒に替わるよう、切り替えのあいだは名前を外す。
+   * 広がる途中でも画面を押せるようにする（入口で続けて押したとき）
+   */
+  html:active-view-transition-type(theme) * {
+    view-transition-name: none !important;
+  }
+
+  html:active-view-transition-type(theme)::view-transition {
+    background: none;
+    pointer-events: none;
+  }
+
+  html:active-view-transition-type(theme)::view-transition-old(root),
+  html:active-view-transition-type(theme)::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

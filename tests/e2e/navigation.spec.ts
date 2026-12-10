@@ -17,32 +17,19 @@ test("入口：Open のボタンを押すと Home へ", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("kume");
 });
 
-test("入口：ボタン以外を押しても遷移せず、円が広がって白黒が反転し、部品が飛び出す", async ({
-  page,
-}) => {
+test("入口：ボタン以外を押しても遷移せず、配色が切り替わり、部品が飛び出す", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   const vp = page.viewportSize()!;
-  const ink = page.locator("[data-ink]");
+  const html = page.locator("html");
   await page.mouse.click(vp.width * 0.15, vp.height * 0.85);
   await expect(page.locator("[data-fx] svg").first()).toBeAttached();
-  await expect(page.locator(".wave")).toHaveCount(1);
-  // 円が広がり切ると反転した状態になり、円の層は消える
-  await expect(ink).toHaveClass(/is-on/, { timeout: 3000 });
-  await expect(page.locator(".wave")).toHaveCount(0);
+  await expect(html).toHaveAttribute("data-theme", "dark");
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator("[data-fx] svg")).toHaveCount(0, { timeout: 4000 });
-  // もう一度押すと白に戻る
+  // もう一度押すと戻る
   await page.mouse.click(vp.width * 0.85, vp.height * 0.15);
-  await expect(ink).not.toHaveClass(/is-on/, { timeout: 3000 });
-});
-
-test("入口：反転した状態で開くと、白に戻してから Home へ", async ({ page }) => {
-  await page.goto("/");
-  const vp = page.viewportSize()!;
-  await page.mouse.click(vp.width * 0.15, vp.height * 0.85);
-  await expect(page.locator("[data-ink]")).toHaveClass(/is-on/, { timeout: 3000 });
-  await page.getByRole("link", { name: /Open/ }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(html).not.toHaveAttribute("data-theme");
 });
 
 test.describe("相棒", () => {
@@ -208,16 +195,15 @@ test.describe("相棒", () => {
     });
   }
 
-  test("入口にもいて、押して反転しても見える", async ({ page }) => {
+  test("入口にもいて、押して配色を切り替えても見える", async ({ page }) => {
     await page.goto("/");
     const c = page.locator("[data-companion]");
     await expect(c).toHaveClass(/is-on/, { timeout: 4000 });
     await expect(c).toBeInViewport();
     const vp = page.viewportSize()!;
     await page.mouse.click(vp.width * 0.15, vp.height * 0.85);
-    await expect(page.locator("[data-ink]")).toHaveClass(/is-on/, { timeout: 3000 });
-    // 反転した画面でも見えるよう、差の合成で描く
-    await expect(c).toHaveCSS("mix-blend-mode", "difference");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", /dark|light/);
+    await expect(c).toBeInViewport();
   });
 
   test("喋っている途中でページを移っても、一言が途切れない", async ({ page }) => {
