@@ -5,15 +5,19 @@
 import { expect, test, type Page } from "@playwright/test";
 import { samplePages } from "./helpers";
 
-const widths = [320, 375, 768, 1024, 1440, 1920];
+// 280px（折りたたみスマホの外画面）から。すべての幅・ページは scripts/responsive-scan.mjs（#221）
+const widths = [280, 320, 375, 768, 1024, 1440, 1920];
 // 代表のページ（一覧と、詳細ページの部品をひととおり通るもの。scripts/pages.mjs）
 const pages = samplePages;
 
 async function overflowOf(page: Page) {
   return page.evaluate(() => {
     const doc = document.documentElement;
+    // html の overflow-x: clip（相棒が画面の端からのぞくため）で横のスクロールは出ないので、
+    // 画面の外へ出る要素そのものを数える（相棒とその足場・置いてある物は除く）
     const wide = [...document.querySelectorAll<HTMLElement>("body *")]
       .filter((el) => {
+        if (el.closest("[data-companion], .buddy-bar, [data-loot], .buddy-spring")) return false;
         const r = el.getBoundingClientRect();
         return r.width > 0 && (r.right > doc.clientWidth + 1 || r.left < -1);
       })
@@ -36,6 +40,7 @@ for (const width of widths) {
         await expect(page.locator("h1")).toBeVisible();
         const { overflow, wide } = await overflowOf(page);
         expect(overflow, `横方向のはみ出し(px)：${wide.join(", ")}`).toBeLessThanOrEqual(0);
+        expect(wide, "画面の外へ出る要素").toEqual([]);
       });
     }
 

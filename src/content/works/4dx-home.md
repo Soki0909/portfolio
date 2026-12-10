@@ -2,7 +2,7 @@
 title: 4DX@HOME
 summary: AIで映像を解析し、振動・光・風・水などの効果を映像に合わせて再生する家庭用4Dシステム。
 group: featured
-form: チーム開発
+form: ハッカソンでのチーム開発
 order: 3
 period: { label: 2025年10月〜, start: "2025-10", end: null, maintenanceFrom: "2026-03" }
 status: 保守・運用中（Android版を展示で使用。新しい機能の開発は休止中）

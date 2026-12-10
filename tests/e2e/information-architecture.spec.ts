@@ -21,7 +21,7 @@ test.describe("Home", () => {
     await page.goto("/home");
     const featured = page.getByRole("region", { name: "代表作品" });
     const card = featured.locator('article[data-ref="works/recooplay"]');
-    await expect(card).toContainText("2026年10月〜・チーム開発");
+    await expect(card).toContainText("2026年10月〜・ハッカソンでのチーム開発");
     await expect(card.getByText("担当")).toHaveCount(0);
     await expect(card.locator("a[target=_blank]")).toHaveCount(0);
     // カードの本文を押すと詳細へ（本文の上はカード全体を覆うリンクなので、座標でクリックする）

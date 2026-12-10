@@ -14,6 +14,8 @@ html {
   background: var(--color-bg);
   scrollbar-gutter: stable;
   -webkit-tap-highlight-color: transparent;
+  /* 相棒が画面の端からのぞくとき、はみ出した分で横にスクロールしないように（#221） */
+  overflow-x: clip;
 }
 
 body {
@@ -154,6 +156,13 @@ button {
 
 .prose > * + * {
   margin-top: var(--space-4);
+}
+
+/* 本文の段落は、文節ではなく文字の単位で折り返す（禁則は守る）。何行も続く段落を文節で折ると、
+   右端が行ごと・段落ごとに不ぞろいになるため（#221）。見出し・短い文（Phrase で区切った文）は文節のまま */
+.prose p:not(:has(wbr)),
+.prose li:not(:has(wbr)) {
+  word-break: normal;
 }
 
 .prose h2 {

@@ -806,6 +806,17 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
     color: var(--color-muted);
   }
 
+  /* ごく狭い画面（〜360px）：日付を 1 行目に出し、出来事の名前に幅を回す（語の途中で切れないように。#221） */
+  @media (max-width: 22.49rem) {
+    .ev {
+      grid-template-columns: 1.25rem minmax(0, 1fr);
+    }
+
+    .ev-date {
+      grid-column: 1 / -1;
+    }
+  }
+
   @media (min-width: 48rem) {
     .ev {
       grid-template-columns: 6rem 1.25rem minmax(0, 1fr);
