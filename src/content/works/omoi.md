@@ -10,7 +10,7 @@ achievements: Tornado 2026 NTTレゾナントテクノロジー賞
 role: PM、AI処理の実装、API設計、最終発表
 tech: [Gemini API, EfficientSAM-Ti, ONNX Runtime, Pillow, NumPy, Pydantic]
 links:
-  - { label: "GitHub: Ruaku1352/omoi", url: "https://github.com/Ruaku1352/omoi", kind: repo }
+  - { label: GitHub, url: "https://github.com/Ruaku1352/omoi", kind: repo }
   - { label: AI処理のコード, url: "https://github.com/Ruaku1352/omoi/tree/main/backend/ai", kind: repo }
 ---
 

@@ -10,7 +10,7 @@ achievements: スマプロハッカソン2026 最優秀賞
 role: アーキテクチャ設計、BLE通信、Firebase連携、マッチング、技術仕様書
 tech: [BLE, Firebase Auth, Firestore, MVVM, Clean Architecture]
 links:
-  - { label: "GitHub: razy6174/EnCounter", url: "https://github.com/razy6174/EnCounter", kind: repo }
+  - { label: GitHub, url: "https://github.com/razy6174/EnCounter", kind: repo }
 ---
 
 ## 作品について

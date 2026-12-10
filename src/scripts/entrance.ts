@@ -3,13 +3,10 @@
  * - ロゴ：部品から組み上がる（同じタブで 2 回目以降は短く）
  * - 開くボタン（または Enter キー）で /home へ進む。移るときの動き（ロゴがヘッダーの位置へ移り、
  *   本編が開く）はページ間の遷移で行う（global.css の entrance）
- * - ボタン以外の場所を押すと、押した位置から円が広がって配色（ダーク⇔ライト）が切り替わる。
- *   切り替えた配色は保存し、本編にも引き継ぐ（scripts/theme.ts、#210）。
- *   同時に、押した位置からロゴと同じ部品（正方形・四分円・棒）が縦横に飛び出し、
+ * - ボタン以外の場所を押すと、押した位置からロゴと同じ部品（正方形・四分円・棒）が縦横に飛び出し、
  *   いちばん近い文字が一度ほどけて組み直る。遷移はしない
  */
 import { assemblePieces } from "./site";
-import { toggleTheme } from "./theme";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const EASE = "cubic-bezier(0.7, 0, 0.18, 1)";
@@ -114,9 +111,8 @@ export function initEntrance() {
   if (!stage || !fx) return;
   stage.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary) return;
-    // リンク・ボタン（配色の切り替えなど）を押したときは切り替えない
+    // リンク・ボタン（配色の切り替えなど）を押したときは反応しない
     if (event.target instanceof Element && event.target.closest("a, button")) return;
-    toggleTheme(event.clientX, event.clientY);
     if (reduce.matches) return;
     const box = stage.getBoundingClientRect();
     const x = event.clientX - box.left;

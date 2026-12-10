@@ -10,12 +10,12 @@ achievements: KITナビ向けの2種類を知人5人が導入
 role: 個人開発
 tech: [Chrome拡張, JavaScript, Manifest V3]
 links:
-  - { label: "GitHub: Soki0909/subject_semester_sorter", url: "https://github.com/Soki0909/subject_semester_sorter", kind: repo }
-  - { label: "GitHub: Soki0909/kit_navi_autofocus", url: "https://github.com/Soki0909/kit_navi_autofocus", kind: repo }
-  - { label: "GitHub: Soki0909/think_before_ai", url: "https://github.com/Soki0909/think_before_ai", kind: repo }
-  - { label: "GitHub: Soki0909/quick-tab-mover", url: "https://github.com/Soki0909/quick-tab-mover", kind: repo }
-  - { label: "GitHub: Soki0909/shortcut-newtab", url: "https://github.com/Soki0909/shortcut-newtab", kind: repo }
-  - { label: "GitHub: Soki0909/focus-escape", url: "https://github.com/Soki0909/focus-escape", kind: repo }
+  - { label: GitHub（subject_semester_sorter）, url: "https://github.com/Soki0909/subject_semester_sorter", kind: repo }
+  - { label: GitHub（kit_navi_autofocus）, url: "https://github.com/Soki0909/kit_navi_autofocus", kind: repo }
+  - { label: GitHub（think_before_ai）, url: "https://github.com/Soki0909/think_before_ai", kind: repo }
+  - { label: GitHub（Quick Tab Mover）, url: "https://github.com/Soki0909/quick-tab-mover", kind: repo }
+  - { label: GitHub（Shortcut New Tab）, url: "https://github.com/Soki0909/shortcut-newtab", kind: repo }
+  - { label: GitHub（Focus Escape）, url: "https://github.com/Soki0909/focus-escape", kind: repo }
 ---
 
 ## 作品について

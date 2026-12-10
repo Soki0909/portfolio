@@ -11,7 +11,6 @@ export function initViewer(): void {
   const links = [...document.querySelectorAll<HTMLAnchorElement>("a[data-viewer-src]")];
   if (!dialog || links.length === 0) return;
   const img = dialog.querySelector<HTMLImageElement>("[data-viewer-img]")!;
-  const caption = dialog.querySelector<HTMLElement>("[data-viewer-caption]")!;
   const count = dialog.querySelector<HTMLElement>("[data-viewer-count]")!;
   dialog.classList.toggle("is-single", links.length === 1);
   let index = 0;
@@ -26,7 +25,6 @@ export function initViewer(): void {
     img.height = Number(a.dataset.viewerHeight);
     const text = a.dataset.viewerAlt ?? a.querySelector("img")?.alt ?? "";
     img.alt = text;
-    caption.textContent = text;
     count.textContent = `${index + 1} / ${links.length}`;
   };
 

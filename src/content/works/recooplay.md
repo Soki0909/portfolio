@@ -11,7 +11,7 @@ achievements: JPHACKS 2026 Hack Day（金沢会場）HackDay Audience Award・Aw
 role: 発案、全体設計、スマホ向け画面の実装、レビュー、README・仕様書
 tech: [Rust, Tauri, React, TypeScript, WebSocket, WebRTC, Windows API, SVG, CSS]
 links:
-  - { label: "GitHub: jphacks/kz_2613", url: "https://github.com/jphacks/kz_2613", kind: repo }
+  - { label: GitHub, url: "https://github.com/jphacks/kz_2613", kind: repo }
   - { label: 紹介動画, url: "https://youtu.be/FlAFLxX7QEQ", kind: video }
   - { label: 大会情報, url: "https://jphacks.com/2026/result/", kind: info }
 ---

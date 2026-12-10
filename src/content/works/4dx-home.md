@@ -11,8 +11,8 @@ achievements: JPHACKS 2025 Hack Day（金沢会場）HackDay Audience Award・Aw
 role: Web版：要件定義、全体設計、APIサーバー、Raspberry Pi側の通信・制御、仕様書／Android版：BLE接続管理、ESP32ファームウェア
 tech: [Python, FastAPI, React, TypeScript, WebSocket, MQTT, Raspberry Pi, Kotlin, Jetpack Compose, Media3 ExoPlayer, ESP32, Arduino, PlatformIO, BLE GATT]
 links:
-  - { label: "GitHub: jphacks/kz_2504（Web版）", url: "https://github.com/jphacks/kz_2504", kind: repo }
-  - { label: "GitHub: wildcard-project/4d-at-home-android（Android版）", url: "https://github.com/wildcard-project/4d-at-home-android", kind: repo }
+  - { label: GitHub（Web版）, url: "https://github.com/jphacks/kz_2504", kind: repo }
+  - { label: GitHub（Android版）, url: "https://github.com/wildcard-project/4d-at-home-android", kind: repo }
   - { label: 紹介動画, url: "https://www.youtube.com/watch?v=t1n5mQZU_nM", kind: video }
   - { label: 論文情報, url: "https://www.interaction-ipsj.org/proceedings/2026/data/bib/2D60.html", kind: doc }
   - { label: 大会情報, url: "https://jphacks.com/2025/result/innovator/", kind: info }

@@ -65,12 +65,12 @@ docs/decisions/       ADR
 
 - 色・文字・余白は `src/styles/tokens.css` を差し替える。
 - 見出しの遊び心は `PageHeader` / `SectionHeading` に集約して加える（全ページの h1/h2 がここを通る）。キャラクター等は装飾として `aria-hidden` のインライン SVG + CSS。
-- 入口の演出は `src/pages/index.astro` と `scripts/entrance.ts` に加える。中央の Open（JS なしでも押せるリンク）と Enter で `/home` へ進み、ほかの場所を押すと円が広がって配色（ダーク⇔ライト）が切り替わり、部品が飛び出す（遷移しない。切り替えた配色は本編にも引き継ぐ。ヘッダーの配色ボタンと同じ `scripts/theme.ts`、ADR 0019）。直接アクセスで入口を強制しないことは維持する。ロゴがヘッダーへ移る動きは View Transitions の `entrance` 型と共有名 `kume-logo`（`global.css`、`transitions.inline.js`）。
+- 入口の演出は `src/pages/index.astro` と `scripts/entrance.ts` に加える。中央の Open（JS なしでも押せるリンク）と Enter で `/home` へ進み、ほかの場所を押すと部品が飛び出す（遷移しない。配色は変えない。右上の配色ボタンで切り替えた配色は本編にも引き継ぐ。ADR 0019）。直接アクセスで入口を強制しないことは維持する。ロゴがヘッダーへ移る動きは View Transitions の `entrance` 型と共有名 `kume-logo`（`global.css`、`transitions.inline.js`）。
 - 作品カードの反応は `ItemCard`。ホバーの表現は `@media (hover: hover)` の中に書き、タッチでは押した跡を残さない。
 - History は年ごとの章（12 か月の目盛りに作品・活動の棒、棒の上の印、出来事の一覧）。組み立ては `src/lib/history.ts`、表示は `history.astro`、絞り込み（ポップアップ、`?show=&from=&to=`）は `scripts/history.ts`。
 - ヘッダーは `SiteHeader`。ロゴは入口（`/`）へ戻る。スマホ幅（〜40rem）ではナビをメニューボタンにまとめ、popover で開く（JS なし。#181）。メニューにはページ（日本語の副題つき）・外部アカウント・入口へのリンクを入れる。ナビの順番と副題は `src/data/site.ts` の `nav`。
 - 時期と開発形態の札は `PeriodStamp`、受賞のトロフィーは `Trophy`（部品で組む）、外部サービスのアイコンは `SocialLinks`（`data/brand-icons.ts`）。
-- 作品・活動の画像は `src/assets/items/<ref>/NN.webp` に置き、`src/data/media.json` に代替テキストと出典を書く（`ItemCover`・`ItemDetail` が読む）。画像のない作品は一覧で作品名の組版、詳細では画像を出さない。
+- 作品・活動の画像は `src/assets/items/<ref>/NN.webp` に置き、`src/data/media.json` に代替テキストと出典を書く（`ItemCover`・`ItemDetail` が読む。画像の下の説明と出典は出さない。出典は記録として残す）。画像のない作品は一覧で作品名の組版、詳細では画像を出さない。
 - 動きは transform / opacity 中心、`prefers-reduced-motion` を尊重し、情報の順序と配置は変えない。
 - 動きの時間とイージングは `tokens.css` の `--dur-*` / `--ease-*` だけを使う。弾み（オーバーシュート）は使わない。
 - ロゴは `Logo`（正方形グリッドの字形）、眼鏡は `Glasses`。意味のない幾何学装飾・飾りの通し番号・装飾的な英字ラベルは置かない。

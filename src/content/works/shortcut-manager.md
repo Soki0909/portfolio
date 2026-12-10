@@ -11,7 +11,7 @@ role: 個人開発
 tech: [C#, .NET, WPF, JavaScript, Chrome拡張]
 links:
   - { label: v1.0.0を入手, url: "https://github.com/Soki0909/windows-shortcut-manager/releases/tag/v1.0.0", kind: download }
-  - { label: "GitHub: Soki0909/windows-shortcut-manager", url: "https://github.com/Soki0909/windows-shortcut-manager", kind: repo }
+  - { label: GitHub, url: "https://github.com/Soki0909/windows-shortcut-manager", kind: repo }
 ---
 
 ## 作品について

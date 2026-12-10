@@ -7,7 +7,7 @@ order: 2
 period: { label: 2025年度前期, start: "2025-04", end: "2025-09", approximate: true }
 tech: [Java, Android]
 links:
-  - { label: "GitHub: Soki0909/KyoinAssist", url: "https://github.com/Soki0909/KyoinAssist", kind: repo }
+  - { label: GitHub, url: "https://github.com/Soki0909/KyoinAssist", kind: repo }
 ---
 
 ## 作品について

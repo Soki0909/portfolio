@@ -10,6 +10,6 @@ role: 数学的条件の整理、Pythonによる探索、記事執筆
 tech: [Python]
 links:
   - { label: 記事を読む, url: "https://mathlog.info/articles/0wrW5Y4ts11wQydRBkaU", kind: article }
-  - { label: "GitHub: Soki0909/sum-equals-concat", url: "https://github.com/Soki0909/sum-equals-concat", kind: repo }
+  - { label: GitHub, url: "https://github.com/Soki0909/sum-equals-concat", kind: repo }
 seeAlso: [{ label: 学修・資格, href: "/about#academics" }]
 ---
