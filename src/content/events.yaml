@@ -18,9 +18,9 @@
 
 - id: math16
   start: "2024"
-  dateLabel: 2024年夏まで
+  dateLabel: 2024年度まで
   lane: other
-  title: 数理リテラシー特別講座 全16講座を受講
+  title: 大学の数学に関する科目・講座をすべて受講
   href: /about#academics
 
 - id: rcj2025
@@ -69,7 +69,7 @@
   end: "2026-02-01"
   dateLabel: 2026.01末〜02.01
   lane: dev
-  title: 4DX@HOMEをAndroid版へ作り直す（BLEで装置を直接制御）
+  title: 4DX@HOMEをAndroid版へ作り直し（BLEで装置を直接制御）
   ref: works/4dx-home
 
 - id: geekhaku25
@@ -107,7 +107,7 @@
 - id: screact-kickoff
   start: "2026-07-05"
   lane: dev
-  title: THE HACK 2026 キックオフ（オンラインブロック）でScreactの開発を始める
+  title: THE HACK 2026 キックオフ（オンラインブロック）でScreactの開発開始
   ref: works/screact
   hackathon: true
 
@@ -130,7 +130,7 @@
   start: "2026-08-17"
   end: "2026-08-18"
   lane: dev
-  title: Tornado 2026（大阪会場）キックオフでomoiの開発を始める
+  title: Tornado 2026（大阪会場）キックオフでomoiの開発開始
   ref: works/omoi
   hackathon: true
 
@@ -212,7 +212,7 @@
   start: "2026-11-20"
   end: "2026-11-22"
   lane: dev
-  title: Re:CooplayのREADMEを、図と実画面の録画で伝わる構成に作り直す
+  title: Re:CooplayのREADMEを、図と実画面の録画で伝わる構成に作り直し
   ref: works/recooplay
 
 - id: shortcut-release
