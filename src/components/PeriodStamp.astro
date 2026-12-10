@@ -56,6 +56,8 @@ const parts = (s: string) => s.split(/(?<=\d)(?=[年月日])|(?<=[年月日])(?=
 
 /** 開発形態の印（人数の見立て：1 マス＝1 人、重ねは共同） */
 const FORMS: { match: RegExp; en: string; kind: "solo" | "team" | "co" | "class" }[] = [
+  // ハッカソンで作ったもの（#221）。チーム開発と同じ印で、英字で区別する
+  { match: /ハッカソン/, en: "Hackathon", kind: "team" },
   { match: /チーム/, en: "Team", kind: "team" },
   { match: /共同/, en: "Collab", kind: "co" },
   { match: /授業/, en: "Class", kind: "class" },

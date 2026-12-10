@@ -36,6 +36,7 @@
   title: Hackit 2025 最優秀賞
   award: Hackit 2025 最優秀賞
   ref: works/sleep-buster
+  hackathon: true
 
 - id: jp25-hack
   start: "2025-10-11"
@@ -44,6 +45,7 @@
   title: JPHACKS 2025 Hack Day（金沢会場）HackDay Audience Award
   award: JPHACKS 2025 Hack Day（金沢会場）HackDay Audience Award・Award Day Finalist
   ref: works/4dx-home
+  hackathon: true
 
 - id: jp25-award
   start: "2025-11-09"
@@ -54,6 +56,7 @@
   highlight: 3
   contest: JPHACKS 2025 Award Day
   prize: 審査委員特別賞・JPHACKS Innovator認定・企業賞3社
+  hackathon: true
 
 - id: mathlog
   start: "2026-01-06"
@@ -83,6 +86,7 @@
   title: スマプロハッカソン2026 最優秀賞
   award: スマプロハッカソン2026 最優秀賞
   ref: works/encounter
+  hackathon: true
 
 - id: interaction
   start: "2026-03-03"
@@ -105,6 +109,7 @@
   lane: dev
   title: THE HACK 2026 キックオフ（オンラインブロック）でScreactの開発を始める
   ref: works/screact
+  hackathon: true
 
 - id: hackit26
   start: "2026-08-01"
@@ -119,6 +124,7 @@
   title: THE HACK 2026 オンラインブロック予選1位
   award: THE HACK 2026 オンラインブロック予選1位
   ref: works/screact
+  hackathon: true
 
 - id: omoi-kickoff
   start: "2026-08-17"
@@ -136,6 +142,7 @@
   prize: 大賞
   ref: works/screact
   highlight: 1
+  hackathon: true
 
 - id: tornado
   start: "2026-09-05"
@@ -178,6 +185,7 @@
   title: JPHACKS 2026 Hack Day（金沢会場）HackDay Audience Award
   award: JPHACKS 2026 Hack Day（金沢会場）HackDay Audience Award・Award Day Finalist
   ref: works/recooplay
+  hackathon: true
 
 - id: geekten-selection
   start: "2026-10-31"
@@ -196,6 +204,7 @@
   prize: 審査委員特別賞・JPHACKS Innovator認定・合同会社DMM.com賞
   ref: works/recooplay
   highlight: 2
+  hackathon: true
 
 - id: recooplay-readme
   start: "2026-11-20"
