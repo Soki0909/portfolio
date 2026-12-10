@@ -28,8 +28,9 @@ const item = page.item;
   set:html={JSON.stringify({ page: key, ...page, events: eventLines, templates })}
 />
 <script is:inline>
-  // 前のページから来たとき：最初の描画の前に、前のページと同じ画面上の位置に置く
-  (() => {
+  // 前のページから来たとき：最初の描画の前に、前のページと同じ画面上の位置に置く。
+  // 先読みしたページ（入口からの /home）は、前のページが位置を残す前に読み込まれるので、表示に切り替わったときに置く
+  const place = () => {
     const el = document.querySelector("[data-companion]");
     if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let s = null;
@@ -57,7 +58,9 @@ const item = page.item;
       say.style.transition = "none";
       say.classList.add("is-on");
     }
-  })();
+  };
+  if (document.prerendering) document.addEventListener("prerenderingchange", place, { once: true });
+  else place();
 </script>
 
 <style is:global>
@@ -430,8 +433,12 @@ const item = page.item;
   }
 
   .buddy-viz-hud .k-arc {
-    background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px) center /
-      100% 2px no-repeat;
+    background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 8px) center /
+      100% 1.5px no-repeat;
+  }
+
+  .buddy-viz-hud .k-flight {
+    background: linear-gradient(currentColor, currentColor) center / 100% 2.5px no-repeat;
   }
 
   .buddy-viz-hud .k-band {
