@@ -15,14 +15,11 @@
   color-scheme: light;
 
   /*
-   * 明暗で変えない色（#172）。
-   * - scrim：拡大表示・ポップアップの後ろを暗くする幕と、その上の文字。どちらの配色でも暗い幕にする
-   * - invert：「差」の合成で白黒を反転させる層（入口の円、相棒）。純白でないと反転しきらない
+   * 明暗で変えない色（#172）。拡大表示・ポップアップの後ろを暗くする幕と、その上の文字。
+   * どちらの配色でも暗い幕にする
    */
   --color-scrim: #0c0c0c;
   --color-on-scrim: #f4f4f3;
-  --color-invert: #ffffff;
-  --color-invert-paper: #0c0c0c;
 
   /*
    * 文字。欧文は Space Grotesk、番号・日付・ラベルは JetBrains Mono。

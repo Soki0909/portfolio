@@ -3,12 +3,13 @@
  * - ロゴ：部品から組み上がる（同じタブで 2 回目以降は短く）
  * - 開くボタン（または Enter キー）で /home へ進む。移るときの動き（ロゴがヘッダーの位置へ移り、
  *   本編が開く）はページ間の遷移で行う（global.css の entrance）
- * - ボタン以外の場所を押すと、押した位置から円が広がって白黒が反転する（もう一度押すと戻る）。
+ * - ボタン以外の場所を押すと、押した位置から円が広がって配色（ダーク⇔ライト）が切り替わる。
+ *   切り替えた配色は保存し、本編にも引き継ぐ（scripts/theme.ts、#210）。
  *   同時に、押した位置からロゴと同じ部品（正方形・四分円・棒）が縦横に飛び出し、
  *   いちばん近い文字が一度ほどけて組み直る。遷移はしない
- * - 反転した状態で開くときは、ボタンの位置から円が広がって元の配色に戻ってから進む（ロゴの移動を元の地で見せるため。ダークモードでも同じ。#172）
  */
 import { assemblePieces } from "./site";
+import { toggleTheme } from "./theme";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const EASE = "cubic-bezier(0.7, 0, 0.18, 1)";
@@ -18,10 +19,6 @@ const LOGO_W = 49.1;
 const UNIT = 2.6;
 /** 同時に出ている部品の上限（連打しても重くならないように） */
 const MAX_LIVE = 48;
-/** 同時に広がる円の上限 */
-const MAX_WAVES = 6;
-const WAVE_MS = 820;
-const WAVE_EASE = "cubic-bezier(0.33, 0, 0.12, 1)";
 
 /** 1 マスを 10 とした部品の形 */
 const SHAPES = [
@@ -44,7 +41,6 @@ export function initEntrance() {
   const logo = document.querySelector<SVGSVGElement>("[data-logo-wrap] [data-kume]");
   const stage = document.querySelector<HTMLElement>("[data-stage]");
   const fx = document.querySelector<HTMLElement>("[data-fx]");
-  const ink = document.querySelector<HTMLElement>("[data-ink]");
   if (!link || !logo) return;
 
   const seen = (() => {
@@ -103,21 +99,7 @@ export function initEntrance() {
     // 組み上がりや反応の途中なら終わらせ、完成した形で移す
     for (const a of logo.getAnimations({ subtree: true })) a.finish();
   };
-  // 反転しているときは、ボタンの位置から元の配色に戻してから進む
-  const go = (event?: Event) => {
-    if (!stage || !ink || !waves.inverted()) {
-      leave();
-      return;
-    }
-    event?.preventDefault();
-    const r = link.getBoundingClientRect();
-    const box = stage.getBoundingClientRect();
-    waves.spread(r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top).then(() => {
-      leave();
-      location.assign(link.href);
-    });
-  };
-  link.addEventListener("click", (event) => go(event));
+  link.addEventListener("click", leave);
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || event.isComposing) return;
@@ -125,73 +107,24 @@ export function initEntrance() {
     // リンク等にフォーカスがあるときはブラウザ標準の動作（click）に任せる
     if (event.target instanceof Element && event.target.closest("a, button, input, textarea"))
       return;
-    if (waves.inverted()) {
-      go(event);
-      return;
-    }
     leave();
     location.assign(link.href);
   });
 
-  const waves = createWaves(stage, ink);
   if (!stage || !fx) return;
   stage.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary) return;
-    // リンク・ボタン（配色の切り替えなど）を押したときは反転させない
-    if (event.target instanceof Element && event.target.closest("a, button, [popover]")) return;
+    // リンク・ボタン（配色の切り替えなど）を押したときは切り替えない
+    if (event.target instanceof Element && event.target.closest("a, button")) return;
+    toggleTheme(event.clientX, event.clientY);
+    if (reduce.matches) return;
     const box = stage.getBoundingClientRect();
     const x = event.clientX - box.left;
     const y = event.clientY - box.top;
-    waves.spread(x, y);
-    if (reduce.matches) return;
     const unit = (logo.getBoundingClientRect().width / LOGO_W) * UNIT;
     burst(fx, x, y, unit);
     nudgeLetter(logo, event.clientX, event.clientY);
   });
-}
-
-/**
- * 押した位置から円を広げて白黒を反転する。円は差の合成で重なるので、
- * 広がり切ったら全面の層を切り替えて円を消す（見た目は変わらない）。連打しても順に重なる。
- * 動きを減らす設定では円を広げず、その場で切り替える。
- */
-function createWaves(stage: HTMLElement | null, ink: HTMLElement | null) {
-  let pending = 0;
-  const inverted = () => Boolean(ink?.classList.contains("is-on")) !== (pending % 2 === 1);
-  const spread = (x: number, y: number): Promise<void> => {
-    if (!stage || !ink) return Promise.resolve();
-    if (reduce.matches) {
-      ink.classList.toggle("is-on");
-      return Promise.resolve();
-    }
-    if (pending >= MAX_WAVES) return Promise.resolve();
-    const w = stage.clientWidth;
-    const h = stage.clientHeight;
-    const r = Math.ceil(Math.hypot(Math.max(x, w - x), Math.max(y, h - y))) + 2;
-    const wave = document.createElement("span");
-    wave.className = "wave";
-    stage.append(wave);
-    pending++;
-    const anim = wave.animate(
-      [
-        { clipPath: `circle(0px at ${x}px ${y}px)` },
-        { clipPath: `circle(${r}px at ${x}px ${y}px)` },
-      ],
-      { duration: WAVE_MS, easing: WAVE_EASE, fill: "forwards" },
-    );
-    return anim.finished.then(
-      () => {
-        ink.classList.toggle("is-on");
-        wave.remove();
-        pending--;
-      },
-      () => {
-        wave.remove();
-        pending--;
-      },
-    );
-  };
-  return { inverted, spread };
 }
 
 /** 押した位置から、部品を縦横（斜めなし）に飛ばし、90° 回して収めてから消す */
