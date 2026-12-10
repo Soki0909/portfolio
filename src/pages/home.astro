@@ -4,6 +4,7 @@
  * 代表作品のカードは「何ができるか・担当・直接リンク」、受賞は冒頭の「主な実績」に役割を分ける。
  * 本人の紹介文は About に任せ、Home は短く保つ（#177）。名前（kume）はロゴの字形で大きく置く（#212）。主な実績は 1 件 1 行の一覧にする。
  */
+import FormTag from "../components/FormTag.astro";
 import Phrase from "../components/Phrase.astro";
 import EventList from "../components/EventList.astro";
 import ExternalLink from "../components/ExternalLink.astro";
@@ -88,7 +89,12 @@ const targets = await getTargetMap();
             <Trophy class="cup" seed={i * 3 + 2} />
             <p class="what">
               <span class="contest">
-                {h.data.hackathon && <span class="h-kind">ハッカソン</span>}
+                {h.data.hackathon && (
+                  <>
+                    <FormTag form="ハッカソン" class="h-kind" />
+                    <span class="visually-hidden">ハッカソン </span>
+                  </>
+                )}
                 {h.data.contest ?? ""}
               </span>{" "}
               <strong class="prize">
@@ -387,13 +393,11 @@ const targets = await getTargetMap();
     color: var(--color-muted);
   }
 
-  /* 大会の種類（ハッカソン）。大会名の前に小さな枠で添える（#221） */
-  .h-kind {
+  /* 大会の種類（ハッカソン）。作品の札と同じもの（FormTag）を大会名の前に添える（#226） */
+  .contest :global(.h-kind) {
     margin-right: var(--space-2);
-    padding: 0 var(--space-1);
-    border: var(--border);
-    font-family: var(--font-sans);
-    letter-spacing: 0;
+    vertical-align: 0.1em;
+    color: var(--color-fg);
   }
 
   .prize {
@@ -403,6 +407,15 @@ const targets = await getTargetMap();
 
   .prize .part {
     display: inline-block;
+  }
+
+  /* 狭い画面では札を 1 行目に置き、大会名が途中で折れないようにする */
+  @media (max-width: 39.99rem) {
+    .contest :global(.h-kind) {
+      display: flex;
+      width: fit-content;
+      margin-bottom: var(--space-2);
+    }
   }
 
   /* 1 行に収まる幅でだけ、大会名と賞の名前を続けて組む */
