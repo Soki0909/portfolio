@@ -271,19 +271,11 @@
     ]
   },
   "activities/student-station": {
-    "source": "学生ステーションのWebサイト、学生ステーションのポスター",
+    "source": "学生ステーションのポスター",
     "images": [
       {
         "file": "activities-student-station/01.webp",
-        "alt": "学生ステーションの窓口"
-      },
-      {
-        "file": "activities-student-station/02.webp",
         "alt": "学内アルバイト（学内インターンシップ制度）合同説明会と、学ステBGM募集のポスター"
-      },
-      {
-        "file": "activities-student-station/03.webp",
-        "alt": "学生ステーションの窓口で、スタッフが学生に対応している様子"
       }
     ]
   },
