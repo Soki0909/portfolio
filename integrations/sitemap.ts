@@ -1,7 +1,7 @@
 /**
  * ビルド後に dist/sitemap.xml と dist/robots.txt を書く（#229）。
  * ページは dist の HTML から取り、404 は除く。URL は配信の形（拡張子なし、入口は /）。
- * 正式公開まではページ側の noindex で検索に載せない。robots.txt で止めると noindex が読まれないので、巡回は止めない。
+ * 検索に載せないときはページ側の noindex で止める（src/data/site.ts の indexable）。robots.txt で止めると noindex が読まれないので、巡回は止めない。
  */
 import type { AstroIntegration } from "astro";
 import { readdirSync, writeFileSync } from "node:fs";

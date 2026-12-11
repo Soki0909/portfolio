@@ -30,3 +30,9 @@ Cloudflare ダッシュボード → Workers & Pages → `portfolio` → Access 
 
 - リポジトリを public にした（本人の指示、#273）。過去のコミットと Issue・PR も公開される。今は外している画像が履歴に残ることを本人に伝えたうえでの判断。
 - public にしたため、main にルールセット「main を守る」を付けた。削除と強制 push を禁止し、PR（squash）と CI の 3 ジョブ（検査・ビルド、E2E 1/2・2/2）の成功を必須にした。
+
+## 追記（独自ドメインでの正式公開）
+
+- 独自ドメイン `9me.dev`（第一候補の kume.dev は登録済みだった）を本人が Cloudflare Registrar で取得し、Worker に Custom Domain として付けた（`wrangler.jsonc` の `routes`。デプロイのたびに付け直す）。
+- `site` を `https://9me.dev` に変え、`indexable: true` で noindex を外した。canonical・共有用の画像・sitemap.xml・robots.txt は `site` から作る。
+- 同じページが二つの URL で見えないよう、workers.dev での配信を止めた（`workers_dev: false`）。

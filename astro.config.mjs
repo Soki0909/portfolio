@@ -11,7 +11,7 @@ import sitemap from "./integrations/sitemap.ts";
 // URL は末尾スラッシュなしで統一し、/works → works.html の形で出力する。
 export default defineConfig({
   // 共有用の画像（OGP）の絶対 URL に使う。独自ドメインへ移すときはここを変える（#20）
-  site: "https://portfolio.9me.workers.dev",
+  site: "https://9me.dev",
   output: "static",
   trailingSlash: "never",
   build: {
