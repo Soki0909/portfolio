@@ -60,6 +60,8 @@
   --space-7: calc(var(--u) * 6);
   --space-8: calc(var(--u) * 8);
   --space-9: calc(var(--u) * 12);
+  /* 押せる場所の大きさ（44px。WCAG 2.5.5）。ヘッダーのアイコンのボタンなど */
+  --tap: calc(var(--u) * 5.5);
   /* 装飾モジュールの 1 マス */
   --cell: calc(var(--u) * 3);
 
