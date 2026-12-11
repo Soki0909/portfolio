@@ -3,7 +3,7 @@ title: 旧ポートフォリオサイト
 summary: 作品や活動、プロフィールをまとめた以前の個人サイト。ReactとGitHub Pagesで公開。
 group: solo
 form: 個人開発
-order: 6
+order: 7
 period: { label: 2025年9月〜2026年11月, start: "2025-09", end: "2026-11" }
 role: 個人開発
 tech: [React, TypeScript, React Router, Tailwind CSS, Vite, GitHub Actions, GitHub Pages]

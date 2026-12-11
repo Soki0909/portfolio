@@ -468,11 +468,19 @@ test("YouTube の紹介動画は、押すまで読み込まず、押すとペー
   const video = page.locator("figure.yt");
   await expect(video).toHaveCount(1);
   expect(youtube).toEqual([]);
+  const before = await video.boundingBox();
   await video.getByRole("link", { name: /再生/ }).click();
-  await expect(video.locator("iframe")).toHaveAttribute(
+  const frame = video.locator("iframe");
+  await expect(frame).toHaveAttribute(
     "src",
     /^https:\/\/www\.youtube-nocookie\.com\/embed\/FlAFLxX7QEQ/,
   );
+  // 押す前のサムネイルと同じ幅・16:9 のまま再生する（縮んでほかの要素が動かない）
+  const after = await video.boundingBox();
+  const box = await frame.boundingBox();
+  expect(after!.height).toBeCloseTo(before!.height, 0);
+  expect(box!.width).toBeCloseTo(before!.width, 0);
+  expect(box!.width / box!.height).toBeCloseTo(16 / 9, 1);
 });
 
 test("詳細ページはスマホ幅で、画像を題名より先に出す", async ({ page }) => {
@@ -481,6 +489,13 @@ test("詳細ページはスマホ幅で、画像を題名より先に出す", as
   const cover = await page.locator(".visual-col").boundingBox();
   const title = await page.getByRole("heading", { level: 1 }).boundingBox();
   expect(cover!.y).toBeLessThan(title!.y);
+});
+
+test("詳細ページの冒頭は、ヘッダーと一覧へ戻る導線のあいだを空けすぎない", async ({ page }) => {
+  await page.goto("/works/omoi");
+  const header = await page.locator(".site-header").boundingBox();
+  const back = await page.locator("nav.back a").boundingBox();
+  expect(back!.y - (header!.y + header!.height)).toBeLessThan(40);
 });
 
 test("外部リンクは新しいタブで開く", async ({ page }) => {
