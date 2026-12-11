@@ -1,7 +1,8 @@
 ---
 /**
  * キャラクターの表示・非表示の切り替え（#264）。配色の切り替え（ThemeSwitch）と同じ形のボタン。
- * アイコンはいまの状態（表示中はキャラクター、非表示は輪郭と斜線）。読み上げは「キャラクター」のオン・オフ。
+ * アイコンはいまの状態（表示中はキャラクター、非表示は輪郭と斜線）。絵は 24 の升の上下の中央に置く
+ * （配色の切り替えのアイコンと中心がそろうように）。読み上げは「キャラクター」のオン・オフ。
  * 操作は scripts/character.ts、描画の前の適用は character.inline.js。
  * JS がないときはキャラクターが動かない（見出しの静止版だけ）ため出さない。
  */
@@ -20,15 +21,15 @@ const { class: className } = Astro.props;
 >
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <g class="i-on">
-      <path class="fill" d="M5 19V9a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v10z"></path>
-      <rect class="fill" x="7" y="19" width="2.6" height="3"></rect>
-      <rect class="fill" x="14.4" y="19" width="2.6" height="3"></rect>
-      <circle class="eye" cx="9.6" cy="11.5" r="1.5"></circle>
-      <circle class="eye" cx="14.4" cy="11.5" r="1.5"></circle>
+      <path class="fill" d="M5 17.5v-10a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v10z"></path>
+      <rect class="fill" x="7" y="17.5" width="2.6" height="3"></rect>
+      <rect class="fill" x="14.4" y="17.5" width="2.6" height="3"></rect>
+      <circle class="eye" cx="9.6" cy="10" r="1.5"></circle>
+      <circle class="eye" cx="14.4" cy="10" r="1.5"></circle>
     </g>
     <g class="i-off">
-      <path d="M5.8 19V9a3.2 3.2 0 0 1 3.2-3.2h6A3.2 3.2 0 0 1 18.2 9v10z"></path>
-      <path d="M8.3 19v3M15.7 19v3"></path>
+      <path d="M5.8 17.5v-10a3.2 3.2 0 0 1 3.2-3.2h6a3.2 3.2 0 0 1 3.2 3.2v10z"></path>
+      <path d="M8.3 17.5v3M15.7 17.5v3"></path>
       <path d="M3 3l18 18"></path>
     </g>
   </svg>
@@ -42,8 +43,8 @@ const { class: className } = Astro.props;
   .character-button {
     display: grid;
     place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: var(--tap);
+    height: var(--tap);
     padding: 0;
     border: 0;
     background: none;

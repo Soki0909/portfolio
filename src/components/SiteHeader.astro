@@ -2,7 +2,7 @@
 /**
  * サイトのヘッダー。左にロゴ（kume。Home へ戻る。#224）、右にナビ。名前はリンクの読み上げにだけ使う。
  * 現在地は項目の前の小さな正方形で示し、ページを移るとその正方形が次の項目へ滑る（View Transitions）。
- * スマホ幅（〜40rem）ではナビをメニューボタンにまとめる（#181）。メニューは popover で開き、JS は使わない。
+ * 狭い幅（〜48rem）ではナビをメニューボタンにまとめる（#181。640〜680px でナビと切り替えが 1 行に収まらず折り返したため、#266 で 40rem から上げた）。メニューは popover で開き、JS は使わない。
  * メニューには、ページ（日本語の副題つき）、外部アカウント、入口へのリンクを入れる。
  * popover に対応しないブラウザでは、メニューの中身をそのままヘッダーの下に並べる。
  */
@@ -206,9 +206,27 @@ const { current } = Astro.props;
     margin-left: auto;
   }
 
+  /*
+   * 右端の操作（キャラクター・配色、スマホ幅ではメニュー）。どれも高さ --tap の押せる場所で、
+   * 絵の左右に同じ余白（(--tap - 1.25rem) / 2 = 12px）を持つ。並べると絵と絵の間はどこも 24px になる。
+   * 右端は、最後の絵の右端が本文の端（gutter）にそろうよう、その余白だけ外へ出す
+   */
   .toggles {
     display: flex;
-    margin-right: calc(var(--space-2) * -1);
+    align-items: center;
+    margin-right: calc((var(--tap) - 1.25rem) / -2);
+  }
+
+  /*
+   * ナビ（ページへの移動）と切り替え（表示の設定）の間の短い縦線。ナビの最後の項目から線まで、
+   * 線から最初の絵までを、どちらも --space-5（24px）にする（絵の左には 12px の余白と 4px の空きがある）
+   */
+  .toggles::before {
+    content: "";
+    width: var(--line);
+    height: 1rem;
+    margin-right: var(--space-2);
+    background: var(--color-line);
   }
 
   /* ---------- スマホ幅：メニューボタン（#181） ---------- */
@@ -217,7 +235,7 @@ const { current } = Astro.props;
     display: none;
   }
 
-  @media (max-width: 39.99rem) {
+  @media (max-width: 47.99rem) {
     .inner {
       flex-wrap: nowrap;
     }
@@ -225,6 +243,21 @@ const { current } = Astro.props;
     .toggles {
       margin-left: auto;
       margin-right: 0;
+    }
+
+    /* 狭い幅では、ナビがないので区切りの線も出さない */
+    .toggles::before {
+      content: none;
+    }
+
+    /* ロゴと最初の絵が近づきすぎないように（280px） */
+    .brand {
+      margin-right: var(--space-3);
+    }
+
+    /* 配色のボタンとメニューのボタンを、キャラクターと配色の間と同じ間隔でつなげる */
+    .inner {
+      column-gap: 0;
     }
 
     .bar {
@@ -236,8 +269,9 @@ const { current } = Astro.props;
       flex: none;
       align-items: center;
       gap: var(--space-2);
-      margin-right: calc(var(--space-2) * -1);
-      padding: var(--space-2);
+      height: var(--tap);
+      margin-right: calc((var(--tap) - 1.25rem) / -2);
+      padding: 0 calc((var(--tap) - 1.25rem) / 2);
       border: 0;
       background: none;
       color: var(--color-fg);
@@ -434,7 +468,7 @@ const { current } = Astro.props;
     if (menu.matches(":popover-open")) menu.hidePopover();
   });
   // 開いたまま画面が広がり、メニューボタンがなくなる幅になったら閉じる（#207）
-  matchMedia("(min-width: 40rem)").addEventListener("change", (e) => {
+  matchMedia("(min-width: 48rem)").addEventListener("change", (e) => {
     if (e.matches && menu?.matches(":popover-open")) menu.hidePopover();
   });
 </script>

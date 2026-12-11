@@ -85,3 +85,41 @@ for (const vp of shapes) {
     }
   });
 }
+
+// ヘッダー（#266）：どの幅でも 1 行に収まり、右端の操作（キャラクター・配色・メニュー）の絵の中心がそろう
+const headerWidths = [
+  280, 320, 360, 375, 390, 414, 480, 600, 640, 680, 720, 767, 768, 800, 1024, 1280, 1440, 1920,
+];
+for (const width of headerWidths) {
+  test(`ヘッダー ${width}px：1 行に収まり、右端の操作の中心がそろう`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto("/works");
+    const m = await page.evaluate(() => {
+      const hdr = document.querySelector<HTMLElement>(".site-header .inner")!;
+      const shown = (e: Element | null | undefined) =>
+        e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden";
+      const glyph = (sel: string) =>
+        [...hdr.querySelectorAll(sel)].find((g) => getComputedStyle(g).display !== "none");
+      const parts = [
+        hdr.querySelector(".brand-logo"),
+        glyph("[data-character-button] svg > g"),
+        glyph("[data-theme-button] svg > g"),
+        hdr.querySelector(".menu-button .lines"),
+        hdr.querySelector(".menu-button .open-word"),
+        ...hdr.querySelectorAll(".bar a"),
+      ].filter(shown) as Element[];
+      const rects = parts.map((e) => e.getBoundingClientRect());
+      return {
+        height: hdr.getBoundingClientRect().height,
+        centers: rects.map((r) => (r.top + r.bottom) / 2),
+        right: Math.max(...rects.map((r) => r.right)),
+        left: Math.min(...rects.map((r) => r.left)),
+      };
+    });
+    expect(m.height, "ヘッダーの高さ（1 行）").toBeLessThanOrEqual(66);
+    const spread = Math.max(...m.centers) - Math.min(...m.centers);
+    expect(spread, "部品の上下の中心のずれ(px)").toBeLessThanOrEqual(1);
+    expect(m.left).toBeGreaterThanOrEqual(0);
+    expect(m.right).toBeLessThanOrEqual(width);
+  });
+}
