@@ -68,7 +68,7 @@ const parts = (s: string) => s.split(/(?<=\d)(?=[年月日])|(?<=[年月日])(?=
       {to && (
         <>
           <span class="to">→</span>
-          <span class:list={{ now: to === "NOW" }}>
+          <span>
             {parts(to).map((t) => (/^[年月日]$/.test(t) ? <span class="unit">{t}</span> : t))}
           </span>
         </>
@@ -119,22 +119,5 @@ const parts = (s: string) => s.split(/(?<=\d)(?=[年月日])|(?<=[年月日])(?=
   .to {
     font-weight: 400;
     color: var(--color-muted);
-  }
-
-  /* 継続中：今も動いていることを、点の明滅で示す */
-  .now {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35em;
-    font-size: 0.72em;
-    letter-spacing: 0.1em;
-  }
-
-  .now::before {
-    content: "";
-    width: 0.55em;
-    height: 0.55em;
-    background: currentColor;
-    border-radius: 50%;
   }
 </style>
