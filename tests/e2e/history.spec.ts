@@ -78,16 +78,19 @@ test("「2025年から」のように期間の始まりだけを選べる", asyn
 
 test("About からの導線（受賞・発表）と、以前の ?lane= の URL が開ける", async ({ page }) => {
   await page.goto("/about");
-  await page.getByRole("link", { name: "時系列で見る" }).click();
+  await page
+    .locator("section[aria-labelledby=awards]")
+    .getByRole("link", { name: "時系列で見る" })
+    .click();
   await expect(page).toHaveURL(/\/history\?show=award$/);
   await expect(page.locator("[data-history-state]")).toHaveText("すべての期間／受賞・発表");
   await page.goto("/history?lane=award");
   await expect(page.locator("[data-history-state]")).toHaveText("すべての期間／受賞・発表");
 });
 
-test("詳細ページの「History で前後を見る」で該当項目を強調し、戻れる", async ({ page }) => {
+test("詳細ページの「時系列で前後を見る」で該当項目を強調し、戻れる", async ({ page }) => {
   await page.goto("/works/screact");
-  await page.getByRole("link", { name: "History で前後を見る" }).first().click();
+  await page.getByRole("link", { name: "時系列で前後を見る" }).first().click();
   await expect(page).toHaveURL(/\/history\?focus=works%2Fscreact$/);
   await expect(page.locator("[data-history-focus]")).toContainText("Screact");
   // 棒 1 + 出来事 6（キックオフ、予選、本戦、技育博、決勝進出、決勝）

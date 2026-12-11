@@ -352,6 +352,7 @@ const GRAB = new Error("grab");
 interface Spot {
   item?: string;
   say?: string[];
+  sayWithKeyboard?: string[];
   about?: string[];
 }
 interface Lines {
@@ -878,8 +879,15 @@ export function initCompanion() {
     spotEl = hit;
     const key = hit?.dataset.spot;
     const spot = configOf(hit);
-    if (!key || !spot?.say || said.has(`spot:${key}`)) return;
-    if (say(pickOne(spot.say), false, true)) {
+    // キーボードの操作の台詞は、マウスなどで操作する画面（キーボードがあるとみなす）だけで言う
+    const lines = [
+      ...(spot?.say ?? []),
+      ...(matchMedia("(hover: hover) and (pointer: fine)").matches
+        ? (spot?.sayWithKeyboard ?? [])
+        : []),
+    ];
+    if (!key || !lines.length || said.has(`spot:${key}`)) return;
+    if (say(pickOne(lines), false, true)) {
       said.add(`spot:${key}`);
       look(0, LOOK * 0.8);
       void point(1900 + 600);
