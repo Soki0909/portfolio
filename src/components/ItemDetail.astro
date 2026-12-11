@@ -281,7 +281,7 @@ const slug = refOf(item).replace("/", "-");
         <SectionHeading
           id="timeline"
           title={isWork ? "開発の歩み" : "活動の歩み"}
-          links={[{ label: "History で前後を見る", href: historyHref }]}
+          links={[{ label: "時系列で前後を見る", href: historyHref }]}
         />
         <EventList events={events} />
       </section>
@@ -330,7 +330,7 @@ const slug = refOf(item).replace("/", "-");
       </span>
       <span lang="en">{listLabel}</span>
     </a>
-    {!showTimeline && <a href={historyHref}>History で前後を見る</a>}
+    {!showTimeline && <a href={historyHref}>時系列で前後を見る</a>}
   </p>
   {visual && <ImageViewer />}
 </article>
@@ -454,7 +454,7 @@ const slug = refOf(item).replace("/", "-");
     gap: var(--space-3);
   }
 
-  /* 一覧へ戻る導線。見出しの横のリンク（History で前後を見る）と同じ本文の書体で小さく。
+  /* 一覧へ戻る導線。見出しの横のリンク（時系列で前後を見る）と同じ本文の書体で小さく。
      英字だけ等幅にすると、和文の混ざるリンクで書体が混ざる（#159） */
   .back {
     padding-top: var(--space-5);
