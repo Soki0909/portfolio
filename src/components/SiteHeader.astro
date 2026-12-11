@@ -8,6 +8,7 @@
  */
 import Logo from "./Logo.astro";
 import ThemeSwitch from "./ThemeSwitch.astro";
+import CharacterSwitch from "./CharacterSwitch.astro";
 import SocialLinks from "./SocialLinks.astro";
 import { nav, site, type NavKey } from "../data/site";
 import { socialLinks } from "../data/profile";
@@ -37,7 +38,10 @@ const { current } = Astro.props;
         ))}
       </ul>
     </nav>
-    <ThemeSwitch class="theme" />
+    <div class="toggles">
+      <CharacterSwitch />
+      <ThemeSwitch />
+    </div>
     <button type="button" class="menu-button" popovertarget="site-menu">
       <span class="lines" aria-hidden="true">
         <span></span>
@@ -197,12 +201,13 @@ const { current } = Astro.props;
     view-transition-name: nav-mark;
   }
 
-  /* ナビと配色の切り替えを右に寄せる（#172） */
+  /* ナビと切り替え（キャラクター・配色）を右に寄せる（#172） */
   .bar {
     margin-left: auto;
   }
 
-  .inner > :global(.theme) {
+  .toggles {
+    display: flex;
     margin-right: calc(var(--space-2) * -1);
   }
 
@@ -217,7 +222,7 @@ const { current } = Astro.props;
       flex-wrap: nowrap;
     }
 
-    .inner > :global(.theme) {
+    .toggles {
       margin-left: auto;
       margin-right: 0;
     }

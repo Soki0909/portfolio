@@ -8,6 +8,7 @@ import { OG_SITE, OG_SIZE, publicPath } from "../lib/og";
 import type { PageKey } from "../data/companion";
 import transitions from "../scripts/transitions.inline.js?raw";
 import theme from "../scripts/theme.inline.js?raw";
+import character from "../scripts/character.inline.js?raw";
 // 本文の欧文（IBM Plex Sans）は最初の描画から使うので先に読む（後から差し替わって行の折り返しがずれるのを防ぐ）
 import bodyFont from "@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?url";
 
@@ -77,6 +78,7 @@ const fullTitle = title ? `${title} — ${site.name}` : site.title;
       document.documentElement.classList.add("js");
     </script>
     <script is:inline set:html={theme} />
+    <script is:inline set:html={character} />
     <script is:inline set:html={transitions} />
     {/* 遷移の最初の描画を本文の読み込みまで待たせ、共有要素を確実に見つける */}
     <link rel="expect" href="#page-end" blocking="render" />

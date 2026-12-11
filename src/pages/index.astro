@@ -10,6 +10,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Logo from "../components/Logo.astro";
 import ThemeSwitch from "../components/ThemeSwitch.astro";
+import CharacterSwitch from "../components/CharacterSwitch.astro";
 import { legacyHashRedirects } from "../data/legacy-redirects";
 ---
 
@@ -27,7 +28,10 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
   <div class="stage" data-stage>
     <div class="fx" aria-hidden="true" data-fx></div>
     {/* 配色の切り替え（#172・#210）。切り替えた配色は本編にも引き継ぐ */}
-    <ThemeSwitch class="entrance-theme" />
+    <div class="entrance-toggles">
+      <CharacterSwitch />
+      <ThemeSwitch />
+    </div>
     <div class="center">
       <h1 class="visually-hidden">kume のポートフォリオ</h1>
       <p class="kicker label-en" lang="en" aria-hidden="true">
@@ -88,7 +92,8 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
     fill: var(--color-fg);
   }
 
-  .stage :global(.entrance-theme) {
+  .entrance-toggles {
+    display: flex;
     position: absolute;
     top: var(--space-3);
     right: var(--gutter);
