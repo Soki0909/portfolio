@@ -1,6 +1,6 @@
 /**
  * ビルド後に、リンクを共有したときの画像（OGP、1200×630 の PNG）を dist/og/ に作る（#186）。
- * - サイト共通（og/site.png）：白地にロゴ「kume」と、「e」の上に立つ相棒（Buddy と同じ形・眼鏡をかけた姿）
+ * - サイト共通（og/site.png）：白地にロゴ「kume」と、「e」の上で旗を持って手を振る相棒（Buddy と同じ形）
  * - 画像のある作品・活動（og/works/<id>.png など）：1 枚目の画像を切り取らずに収め、下の帯にロゴと相棒を置く
  * 文字は使わない（ビルド環境のフォントに左右されないため）。ページ名はサービスがタイトルとして添える。
  */
@@ -22,19 +22,36 @@ const logoPng = (w: number, color = INK) =>
     .toBuffer();
 
 /**
- * 相棒（src/components/Buddy.astro と同じ形）。体・足・目と、持ち物の眼鏡だけを描く。
- * 体の範囲（x 4〜20、y 8〜28）を、足もとが画像の下端に来るように切り出す
+ * 相棒（src/components/Buddy.astro と同じ形）。左手を挙げて手を振り、右手に旗を持つ（#278）。
+ * 目は笑った形（Buddy の happy）。腕は Buddy の腕を、体の左のつけ根で 60 度回した位置に描く。
+ * 描く範囲は腕と旗を含む x -7〜32、y -11〜28。体（x 4〜20、y 8〜28）の高さを bodyHeight にし、
+ * 足もとが画像の下端に来るように切り出す。bodyLeft は画像の左端から体の左端までの距離
  */
-function buddyPng(height: number) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 8 16 20" width="${(height * 16) / 20}" height="${height}">
-<g fill="${INK}"><path d="M4 24V12a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v12z"/><rect x="6" y="24" width="3.2" height="4"/><rect x="14.8" y="24" width="3.2" height="4"/></g>
-<g fill="#ffffff"><rect x="8.2" y="13" width="2.6" height="4.2"/><rect x="13.2" y="13" width="2.6" height="4.2"/></g>
-<g fill="none" stroke="#ffffff" stroke-width="1.1"><circle cx="9.5" cy="15.1" r="3.1"/><circle cx="14.5" cy="15.1" r="3.1"/></g>
+const VB = { x: -7, y: -11, w: 39, h: 39 };
+async function buddyPng(bodyHeight: number) {
+  const unit = bodyHeight / 20;
+  const width = Math.round(VB.w * unit);
+  const height = Math.round(VB.h * unit);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VB.x} ${VB.y} ${VB.w} ${VB.h}" width="${width}" height="${height}">
+<g fill="${INK}">
+<rect x="20" y="15" width="2.6" height="2"/><rect x="22" y="-10" width="1.8" height="27"/><path d="M23.8 -10H31l-2.6 3.4L31 -3.2h-7.2z"/>
+<rect x="-3" y="13.4" width="7" height="2.6" transform="rotate(60 4 14.7)"/>
+<path d="M4 24V12a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v12z"/><rect x="6" y="24" width="3.2" height="4"/><rect x="14.8" y="24" width="3.2" height="4"/>
+</g>
+<path d="M8 16.4l1.5-2.4 1.5 2.4M13 16.4l1.5-2.4 1.5 2.4" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="square"/>
+<path d="M-1.6 3.4l-1.4-1.8M-3.6 6.2l-2.2-0.8" fill="none" stroke="${INK}" stroke-width="1.1" stroke-linecap="square"/>
 </svg>`;
-  return sharp(Buffer.from(svg), { density: 72 * Math.max(1, height / 20) })
-    .resize({ height })
+  const png = await sharp(Buffer.from(svg), { density: 72 * Math.max(1, unit) })
+    .resize({ width, height })
     .png()
     .toBuffer();
+  return {
+    png,
+    width,
+    height,
+    bodyLeft: Math.round((4 - VB.x) * unit),
+    bodyWidth: Math.round(16 * unit),
+  };
 }
 
 /** ロゴの右端の文字（e）の上端。相棒をその上に立たせる */
@@ -56,19 +73,21 @@ async function sitePng() {
   const lw = 640;
   const logo = await logoPng(lw);
   const lh = (await sharp(logo).metadata()).height!;
-  const bh = 120;
-  const buddy = await buddyPng(bh);
-  const bw = (await sharp(buddy).metadata()).width!;
+  const buddy = await buddyPng(120);
   const eTop = await topOfLastLetter(logo);
   // ロゴと相棒を合わせたまとまりを、上下の中央に置く
-  const rise = Math.max(0, bh - eTop);
+  const rise = Math.max(0, buddy.height - eTop);
   const lx = Math.round((W - lw) / 2);
   const ly = Math.round((H - lh - rise) / 2) + rise;
   return sharp({ create: { width: W, height: H, channels: 3, background: "#ffffff" } })
     .composite([
       { input: logo, left: lx, top: ly },
       // 「e」の上、右寄りに立つ
-      { input: buddy, left: lx + lw - bw - 24, top: ly + eTop - bh },
+      {
+        input: buddy.png,
+        left: lx + lw - buddy.bodyWidth - 24 - buddy.bodyLeft,
+        top: ly + eTop - buddy.height,
+      },
     ])
     .png()
     .toBuffer();
@@ -85,8 +104,8 @@ async function itemPng(file: string) {
   const lw = 132;
   const logo = await logoPng(lw);
   const lh = (await sharp(logo).metadata()).height!;
-  const bh = 46;
-  const buddy = await buddyPng(bh);
+  // 挙げた手と旗まで帯の中に収める（画像に重ねない）
+  const buddy = await buddyPng(34);
   const rule = Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="2"><rect width="${W}" height="2" fill="${INK}"/></svg>`,
   );
@@ -95,8 +114,8 @@ async function itemPng(file: string) {
       { input: img, left: 0, top: 0 },
       { input: rule, left: 0, top: area },
       { input: logo, left: 40, top: area + Math.round((band - lh) / 2) },
-      // 相棒はロゴの右に、ロゴと足もとをそろえて立つ
-      { input: buddy, left: 40 + lw + 18, top: area + Math.round((band - lh) / 2) + lh - bh },
+      // 相棒はロゴの右に立つ。足もとは帯の下端の少し上
+      { input: buddy.png, left: 40 + lw + 18, top: area + band - 6 - buddy.height },
     ])
     .png({ compressionLevel: 9 })
     .toBuffer();
