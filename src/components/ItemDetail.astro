@@ -543,6 +543,13 @@ const slug = refOf(item).replace("/", "-");
     font-size: var(--text-2xl);
   }
 
+  /* 320px 未満では、10 字ほどの語（「ポートフォリオサイト」）が 1 行に収まる大きさにする（#268） */
+  @media (max-width: 19.99rem) {
+    h1 {
+      font-size: var(--text-xl);
+    }
+  }
+
   .lead {
     font-size: var(--text-lg);
   }
