@@ -3,6 +3,8 @@
  *
  * 性格：好奇心が強くて、少しせっかちな、気さくな案内役。高い所から落ちても平気なふりをする。
  * 口調は友だちに話すような常体（「〜だよ」「〜してみて」）。案内する立場で、見方・使い方を補う。
+ * 画面の部品は、表示されている文言（リンク・ボタンの文字、ナビの名前）で呼ぶ。「右上」など位置では指さない
+ * （幅によって位置が変わる）。行き先は「〜を押すと、〜へ」「〜から〜へ行ける」の形にそろえる。
  * 台詞は装飾（aria-hidden）。掲載内容の事実（数値・役割・受賞など）は言わない（作らない）。
  */
 import type { BuddyItem } from "../components/Buddy.astro";
@@ -24,6 +26,8 @@ export interface Spot {
   item?: BuddyItem;
   /** そこに着いたときの一言（その場所を見ているあいだに一度だけ）。見方・使い方の補足 */
   say?: string[];
+  /** say に加える、キーボードの操作の一言（マウスなどで操作する画面のときだけ。スマホでは言わない） */
+  sayWithKeyboard?: string[];
   /** 押されたときの一言：ここが何の場所か（省略時は見出しから作る） */
   about?: string[];
 }
@@ -45,7 +49,7 @@ export interface PageLines {
 const detailSpots: Record<string, Spot> = {
   actions: {
     say: ["ここから実物を見に行けるよ"],
-    about: ["動画やリポジトリへの入り口だよ"],
+    about: ["動画やリポジトリへの入口だよ"],
   },
   body: { about: ["どんなものか、ここで分かるよ"] },
   videos: {
@@ -58,7 +62,7 @@ const detailSpots: Record<string, Spot> = {
   },
   timeline: {
     say: ["始まりから今までの流れだよ"],
-    about: ["右上から History に飛べるよ"],
+    about: ["「時系列で前後を見る」から History へ行けるよ"],
   },
   related: { say: ["つながっているものも見てみて"], about: ["関係のある作品や活動だよ"] },
   others: { say: ["ほかのも見ていく？"], about: ["ほかの作品・活動への近道だよ"] },
@@ -69,14 +73,14 @@ export const pageLines = {
     item: "question",
     itemAt: "logo",
     arrive: ["いらっしゃい"],
-    about: ["ここは入り口。Open から入ってね"],
-    spots: { open: { say: ["Open から入れるよ", "Enter キーでも入れるよ"] } },
+    about: ["ここが最初のページ。Open から入ってね"],
+    spots: { open: { say: ["Open から入れるよ"], sayWithKeyboard: ["Enter キーでも入れるよ"] } },
   },
   home: {
     item: "glasses",
     itemAt: "name",
     arrive: ["やあ、案内するよ", "いっしょに見ていこう"],
-    about: ["ここがホーム。全体の入り口だよ"],
+    about: ["ここが Home。全体の案内だよ"],
     spots: {
       name: {
         say: ["くわしいプロフィールは About だよ"],
@@ -85,12 +89,12 @@ export const pageLines = {
       elsewhere: { say: ["外のアカウントにも行けるよ"] },
       highlights: {
         item: "cup",
-        say: ["作品名を押すと、その作品へ", "全部見るなら右上の一覧から"],
+        say: ["作品名を押すと、その作品へ", "全部見るなら「受賞・発表の一覧」から"],
         about: ["主な受賞を選んであるよ"],
       },
       featured: {
         item: "box",
-        say: ["カードを押すと、くわしい話へ"],
+        say: ["カードを押すと、くわしいページへ"],
         about: ["まず見てほしい作品だよ"],
       },
       activities: {
@@ -184,7 +188,7 @@ export const pageLines = {
     about: ["書いたものと話したものの一覧"],
     spots: {
       articles: { say: ["タイトルを押すと外のサイトで開くよ"], about: ["書いた記事だよ"] },
-      presentations: { say: ["発表したものだよ"], about: ["タイトルから中身へ飛べるよ"] },
+      presentations: { say: ["発表したものだよ"], about: ["タイトルを押すと外のサイトで開くよ"] },
     },
   },
   history: {
@@ -194,7 +198,7 @@ export const pageLines = {
     spots: {
       toolbar: { say: ["分類や期間で絞り込めるよ"], about: ["見たいものだけに絞れるよ"] },
       chart: {
-        say: ["棒の長さが続いた期間だよ", "名前を押すと中身へ飛べるよ"],
+        say: ["棒の長さが続いた期間だよ", "名前を押すと、くわしいページへ"],
         about: ["一年を十二か月の目盛りで並べてるよ"],
       },
       events: { say: ["その年の出来事だよ"], about: ["受賞や公開の出来事を並べてるよ"] },
