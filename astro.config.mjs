@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from "astro/config";
+import budoux from "./integrations/budoux.ts";
 import headingFont from "./integrations/heading-font.ts";
 import redirects from "./integrations/redirects.ts";
 import ogImages from "./integrations/og-images.ts";
@@ -19,5 +20,6 @@ export default defineConfig({
   devToolbar: { enabled: false },
   // 原稿にコードブロックはない。Shiki は inline style を出すので使わない（#228）
   markdown: { syntaxHighlight: false },
-  integrations: [headingFont(), redirects(), ogImages(), sitemap(), securityHeaders()],
+  // budoux は HTML を書き換えるので、HTML を読む securityHeaders（インラインスクリプトのハッシュ）より前に置く
+  integrations: [budoux(), headingFont(), redirects(), ogImages(), sitemap(), securityHeaders()],
 });
