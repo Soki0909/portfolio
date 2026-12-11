@@ -3,7 +3,7 @@ title: ポートフォリオサイト
 summary: 作品・活動を一覧と時系列の両方からたどれる、いま見ているこのサイト。
 group: solo
 form: 個人開発
-order: 5
+order: 6
 period: { label: 2026年12月〜, start: "2026-12", end: null }
 role: 個人開発
 status: 継続開発中

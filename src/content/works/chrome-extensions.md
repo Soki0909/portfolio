@@ -3,7 +3,7 @@ title: Chrome拡張機能（6種類）
 summary: ブラウザ操作や大学の履修情報の閲覧を便利にする6種類のChrome拡張。
 group: solo
 form: 個人開発
-order: 2
+order: 3
 period: { label: 2025年10月〜, start: "2025-10", end: null }
 highlight: KITナビ向けの2種類を知人5人が導入
 achievements: KITナビ向けの2種類を知人5人が導入
