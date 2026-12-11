@@ -8,6 +8,8 @@ period: { label: 2026年12月〜, start: "2026-12", end: null }
 role: 個人開発
 status: 継続開発中
 tech: [Astro, TypeScript, CSS, Cloudflare Workers, Playwright, Vitest, GitHub Actions]
+links:
+  - { label: GitHub, url: "https://github.com/Soki0909/portfolio", kind: repo }
 related: [works/old-portfolio]
 ---
 

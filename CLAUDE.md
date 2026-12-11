@@ -102,7 +102,7 @@ pnpm format         # 整形
 ## 作業ルール
 
 - Issue → ブランチ → PR → CI の流れで進める。PR 本文に `Closes #n` を書く。
-- main への直接 push はしない。CI が通った PR は squash マージしてよい（2026-12-03 本人承認、本プロジェクトの開発作業に限る）。
+- main への直接 push はしない（ルールセットで禁止。PR と CI の成功が必須）。CI が通った PR は squash マージしてよい（2026-12-03 本人承認、本プロジェクトの開発作業に限る）。
 - Cloudflare・ドメイン・課金・外部公開の設定は本人が行う（Issue #20）。
 - 依存は完全一致でバージョン固定。公開から日が浅い版は避ける（pnpm の minimumReleaseAge）。
 - `@astrojs/check` は TypeScript 6 系までの対応のため、TypeScript 7 へは対応後に上げる。
