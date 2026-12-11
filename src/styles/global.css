@@ -470,3 +470,22 @@ button {
   font-family: var(--font-mono);
   font-weight: 400;
 }
+
+/*
+ * キャラクターを消したとき（#264。CharacterSwitch・character.inline.js）：動くキャラクターと、
+ * 見出しの静止版、足場・跳び板・持ち物などの部品、経路探索の可視化とその切り替えを出さない
+ */
+:root[data-character="off"]
+  :is(
+    [data-companion],
+    [data-buddy],
+    .buddy-viz,
+    .buddy-viz-hud,
+    .buddy-dust,
+    .buddy-bar,
+    .buddy-spring,
+    .buddy-loot,
+    [data-viz-toggle]
+  ) {
+  display: none !important;
+}

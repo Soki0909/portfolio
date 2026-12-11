@@ -451,6 +451,8 @@ export function initCompanion() {
   const el = document.querySelector<HTMLElement>("[data-companion]");
   if (!el) return;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  /** キャラクターを消している（CharacterSwitch、#264）。消しているあいだは動かさない */
+  const isOff = () => document.documentElement.dataset.character === "off";
 
   const hop = el.querySelector<SVGGElement>("[data-buddy-hop]")!;
   const pose = el.querySelector<SVGGElement>("[data-buddy-pose]")!;
@@ -2170,7 +2172,7 @@ export function initCompanion() {
   /** 落ち着けなかった回数（続くときは間をあけて、休まず動き続けないようにする） */
   let restless = 0;
   async function run() {
-    if (running || mode === "hidden" || grabbed) return;
+    if (running || mode === "hidden" || grabbed || isOff()) return;
     running = true;
     let settled = false;
     try {
@@ -2178,6 +2180,7 @@ export function initCompanion() {
       const seen: [number, number][] = [[x, y]];
       looped = false;
       for (let i = 0; i < 24; i++) {
+        if (isOff()) break;
         if (mode !== "air") mode = "stand";
         const bx = x;
         const by = y;
@@ -2238,7 +2241,7 @@ export function initCompanion() {
   let wakeFrame = 0;
   let wakeTimer: number | undefined;
   const wake = (delay = 0) => {
-    if (wakeFrame || wakeTimer !== undefined) return;
+    if (wakeFrame || wakeTimer !== undefined || isOff()) return;
     const go = () => {
       wakeFrame = 0;
       wakeTimer = undefined;
@@ -2727,7 +2730,7 @@ export function initCompanion() {
   // 移る直前（pageswap）だけで残すと、負荷が高いときに新しいページが先に読みに来て、位置が渡らない
   // （別のプロセスなので順番が保証されない。#231）。移り始めた時点（navigate）でも残しておく
   const handOff = () => {
-    if (mode === "hidden") return;
+    if (mode === "hidden" || isOff()) return;
     const vx = x - scrollX;
     const vy = y - scrollY;
     if (vy < 0 || vy - W > innerHeight || vx < 0 || vx > innerWidth) return;
@@ -3075,8 +3078,21 @@ export function initCompanion() {
     run();
   };
 
+  // 消しているときは始めず、表示に切り替えたときに始める（#264）。
+  // 動いている途中で消したら一言を引っ込めて止まり、表示に戻したらその場から動き出す
+  let begun = false;
+  const start = () => {
+    if (begun || isOff()) return;
+    begun = true;
+    void begin();
+  };
+  addEventListener("kume-character", () => {
+    if (isOff()) hush();
+    else if (begun) wake();
+    else start();
+  });
   // 先読みしたページでは、表示に切り替わってから始める（前のページから一緒に来たかは、そのとき分かる）
   if ((document as Document & { prerendering?: boolean }).prerendering)
-    document.addEventListener("prerenderingchange", () => void begin(), { once: true });
-  else void begin();
+    document.addEventListener("prerenderingchange", start, { once: true });
+  else start();
 }
