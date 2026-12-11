@@ -6,11 +6,8 @@ export const site = {
   title: "kume — Portfolio",
   description:
     "金沢工業大学 情報工学科の kume のポートフォリオ。作品と活動、受賞、これまでの歩みをまとめています。",
-  /**
-   * 公開前は false にして検索エンジンにインデックスさせない（noindex は認証ではない）。
-   * 本番公開時に true にする（#20）。
-   */
-  indexable: false,
+  /** 検索エンジンに載せる。false にすると全ページに noindex を付ける（noindex は認証ではない。#20） */
+  indexable: true,
   /** 画像の代わりに比率付きの枠を表示する（白黒ワイヤーフレーム段階） */
   showImagePlaceholders: true,
 } as const;

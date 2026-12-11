@@ -3,10 +3,11 @@
   // 静的アセットのみを配信する Worker。Worker スクリプトは持たない。
   "name": "portfolio",
   "compatibility_date": "2026-11-01",
-  // workers.dev（https://portfolio.9me.workers.dev）で配信する。Worker 単位の Cloudflare Access
-  // は解除済みで、正式公開までは noindex（docs/decisions/0008-public-preview.md）。
+  // 独自ドメイン https://9me.dev で配信する（#20）。wrangler deploy のたびに Custom Domain を付け、
+  // DNS と証明書は Cloudflare が用意する。同じページが二つの URL で見えないよう、workers.dev は止める。
   // wrangler deploy のたびにこの値がダッシュボードの設定を上書きする。Version URLs は使わない。
-  "workers_dev": true,
+  "routes": [{ "pattern": "9me.dev", "custom_domain": true }],
+  "workers_dev": false,
   "preview_urls": false,
   "assets": {
     "directory": "./dist",

@@ -1,6 +1,6 @@
 // 公開ビルド（dist/）の安全検査。
 // 1. 公開してはいけない情報（保留原稿の ID、内部用語、メールアドレス等）が含まれていないか
-// 2. 全ページに noindex（正式公開まで）
+// 2. indexable が false のときは全ページに noindex、true のときはどのページにもない
 // 3. サイト内リンク（href="/..."）とページ内アンカーの参照先が存在するか
 // 4. 相棒の台詞（src/data/companion.ts）で場所のキーを書いたのに、その場所（data-spot）が
 //    どのページにもない（id の変更などで、台詞と持ち物が黙って消える）
@@ -51,7 +51,7 @@ async function walk(dir) {
   return out;
 }
 
-/** src/data/site.ts の indexable と揃える（正式公開時に true にする） */
+/** src/data/site.ts の indexable と揃える */
 const INDEXABLE = /indexable:\s*true/.test(
   await readFile(new URL("../src/data/site.ts", import.meta.url), "utf8"),
 );
@@ -101,6 +101,8 @@ for (const f of files) {
         problems.push(`${file}: canonical・og:url に .html が付いている ${m[1]}`);
     if (INDEXABLE === false && !/<meta name="robots" content="noindex/.test(text))
       problems.push(`${file}: noindex がない`);
+    if (INDEXABLE && /<meta name="robots" content="noindex/.test(text))
+      problems.push(`${file}: 公開しているのに noindex がある`);
   }
 }
 

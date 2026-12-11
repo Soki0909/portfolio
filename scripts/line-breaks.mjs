@@ -4,7 +4,7 @@
  *   node scripts/line-breaks.mjs                                  # 全ページ × 既定の 18 幅（Chromium）
  *   node scripts/line-breaks.mjs --browser webkit                 # Safari と同じ描画エンジン
  *   node scripts/line-breaks.mjs --android                        # つないだ Android の Chrome（下記）
- *   node scripts/line-breaks.mjs --pages /home,/about --widths 375 --base https://portfolio.9me.workers.dev
+ *   node scripts/line-breaks.mjs --pages /home,/about --widths 375 --base https://9me.dev
  *
  * Android：USB デバッグでつなぎ、Chrome を開いたうえで
  *   adb reverse tcp:8787 tcp:8787 && adb forward tcp:9222 localabstract:chrome_devtools_remote
