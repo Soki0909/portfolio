@@ -865,6 +865,18 @@ export function initCompanion() {
       return lines.templates?.about?.map((t) => t.replace("{label}", label));
     return lines.about;
   };
+  /** 着いたときの一言。キーボードの操作の台詞は、マウスなどで操作する画面（キーボードがあるとみなす）だけで言う */
+  const spotLines = (spot: Spot | undefined) => [
+    ...(spot?.say ?? []),
+    ...(matchMedia("(hover: hover) and (pointer: fine)").matches
+      ? (spot?.sayWithKeyboard ?? [])
+      : []),
+  ];
+  /** 今いる場所に、まだ言っていない説明があるか */
+  const spotPending = () => {
+    const key = spotEl?.dataset.spot;
+    return !!key && spotLines(configOf(spotEl)).length > 0 && !said.has(`spot:${key}`);
+  };
   const updateSpot = () => {
     if (mode === "hidden") return;
     const fy = y - scrollY - 2;
@@ -881,19 +893,69 @@ export function initCompanion() {
     spotEl = hit;
     const key = hit?.dataset.spot;
     const spot = configOf(hit);
-    // キーボードの操作の台詞は、マウスなどで操作する画面（キーボードがあるとみなす）だけで言う
-    const lines = [
-      ...(spot?.say ?? []),
-      ...(matchMedia("(hover: hover) and (pointer: fine)").matches
-        ? (spot?.sayWithKeyboard ?? [])
-        : []),
-    ];
+    const lines = spotLines(spot);
     if (!key || !lines.length || said.has(`spot:${key}`)) return;
     if (say(pickOne(lines), false, true)) {
       said.add(`spot:${key}`);
       look(0, LOOK * 0.8);
       void point(1900 + 600);
     }
+  };
+
+  /* ---------- 話す順番（#280） ---------- */
+  /*
+   * サイトの説明（ページ・場所の一言）→ 掴んで運べること → たわいもないこと、の順に話す。
+   * 掴めることは場所の説明のあとに 1 ページ 1 回まで。自分から言うのは 1 回の訪問で HINTS_PER_VISIT 回まで。
+   * 一度掴まれたら言わない（localStorage に覚える）。たわいもないことは、しばらく黙っていたときだけ
+   */
+  const HINT_STORE = "kume-buddy-grab-hints";
+  const GRABBED_STORE = "kume-buddy-grabbed";
+  const HINTS_PER_VISIT = 3;
+  const CHATS_PER_PAGE = 2;
+  const pageStart = performance.now();
+  let chats = 0;
+  let everGrabbed = false;
+  try {
+    everGrabbed = localStorage.getItem(GRABBED_STORE) === "1";
+  } catch {}
+  const hintsThisVisit = () => {
+    try {
+      return Number(sessionStorage.getItem(HINT_STORE) ?? 0);
+    } catch {
+      return HINTS_PER_VISIT;
+    }
+  };
+  const sayGrabHint = (urgent: boolean) => {
+    if (everGrabbed || said.has("grabHint")) return false;
+    if (!sayEvent("grabHint", urgent)) return false;
+    said.add("grabHint");
+    try {
+      sessionStorage.setItem(HINT_STORE, String(hintsThisVisit() + 1));
+    } catch {}
+    return true;
+  };
+  const rememberGrabbed = () => {
+    everGrabbed = true;
+    try {
+      localStorage.setItem(GRABBED_STORE, "1");
+    } catch {}
+  };
+  /** 落ち着いているときの一言。言ったら true */
+  const chatter = () => {
+    const now = performance.now();
+    if (now < sayEnd || now < keepUntil) return false;
+    const before = lastSay;
+    updateSpot();
+    if (lastSay !== before) return true;
+    if (spotPending()) return false;
+    const quiet = now - lastSay;
+    if (now - pageStart > 9000 && quiet > 7000 && hintsThisVisit() < HINTS_PER_VISIT)
+      if (sayGrabHint(false)) return true;
+    if (chats < CHATS_PER_PAGE && quiet > 30000 && Math.random() < 0.5 && sayEvent("chat")) {
+      chats++;
+      return true;
+    }
+    return false;
   };
 
   /** 着地の砂ぼこり：ロゴと同じ部品（正方形・四分円）が足もとから左右へ散る */
@@ -2291,10 +2353,17 @@ export function initCompanion() {
     );
     expr(Math.random() < 0.5 ? "happy" : "wide", 600);
     itemReaction();
-    // 今いる場所の説明（なければページの説明）と、ふだんの反応を織り交ぜる
+    // 今いる場所の説明（なければページの説明）を先に。言い終えた場所では、掴めること、ふだんの反応の順
     updateSpot();
     const about = aboutHere();
-    if (about && Math.random() < 0.65) {
+    const key = `about:${spotEl?.dataset.spot ?? "page"}`;
+    if (about && !said.has(key)) {
+      if (say(pickOne(about), true)) {
+        said.add(key);
+        void point(1900 + 600);
+      }
+    } else if (sayGrabHint(true)) return;
+    else if (about && Math.random() < 0.5) {
       if (say(pickOne(about), true)) void point(1900 + 600);
     } else sayEvent("poke", true);
   };
@@ -2321,6 +2390,7 @@ export function initCompanion() {
     expr("squint");
     emote("!", 900);
     sayEvent("grab", true);
+    rememberGrabbed();
     look(0, -LOOK * 0.5);
     hop.style.transformBox = "view-box";
     hop.style.transformOrigin = "12px 6px";
@@ -2591,7 +2661,6 @@ export function initCompanion() {
           { duration: 1400, easing: EASE_IO },
         ),
       );
-      if (Math.random() < 0.4) sayEvent("idle");
     },
     // 持ち物で遊ぶ
     async () => {
@@ -2694,7 +2763,8 @@ export function initCompanion() {
                 await wait(1600);
               }
               if (el.dataset.expr === "closed") expr();
-            } else if (stage && Math.random() < 0.5) await hopAround();
+            } else if (chatter()) await wait(1200);
+            else if (stage && Math.random() < 0.5) await hopAround();
             else await pickOne(fidgets)!();
           } catch {
             // 掴まれた
