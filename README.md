@@ -41,7 +41,7 @@ GitHub Actions（`.github/workflows/ci.yml`）が PR と main への push で同
 
 main へのマージで Cloudflare Workers Builds が自動でビルド・デプロイする。GitHub Actions はデプロイしない（検証のみ）。
 
-- サイト：https://portfolio.9me.workers.dev （認証なしで閲覧可。正式公開まで noindex。[ADR 0008](./docs/decisions/0008-public-preview.md)）
+- サイト：https://9me.dev （[ADR 0008](./docs/decisions/0008-public-preview.md)）
 - 管理画面：Cloudflare ダッシュボード → Workers & Pages → `portfolio`
 
 | 項目              | 設定                                                                                   |
