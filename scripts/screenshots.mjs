@@ -3,7 +3,7 @@
  *
  *   pnpm screenshots                      # 既定のページ × 既定の幅（pnpm preview で起動済みのサーバー）
  *   pnpm screenshots --pages /home,/works --widths 375,1280
- *   pnpm screenshots --base https://portfolio.9me.workers.dev
+ *   pnpm screenshots --base https://9me.dev
  *   pnpm screenshots --scheme dark       # OS の配色をダークにして撮る（#172）
  *
  * screenshots/full/   ページ全体（幅ごと）

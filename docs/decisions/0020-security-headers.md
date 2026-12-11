@@ -22,7 +22,7 @@
 
 - `pnpm verify:dist` が、統合とは別に全ページのインラインスクリプトを数え直し、`_headers` の CSP で許されているか、`on〜` 属性がないか、必須の指令があるかを確かめる。
 - E2E（`pages.spec.ts`）は全ページでコンソールのエラーがないことを確かめる。CSP の違反はコンソールのエラーになるので、ここで落ちる。
-- 本番は `curl -sI https://portfolio.9me.workers.dev/home` でヘッダーを確かめる。
+- 本番は `curl -sI https://9me.dev/home` でヘッダーを確かめる。
 
 ## 変えるとき
 
