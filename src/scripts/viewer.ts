@@ -25,7 +25,8 @@ export function initViewer(): void {
     img.height = Number(a.dataset.viewerHeight);
     const text = a.dataset.viewerAlt ?? a.querySelector("img")?.alt ?? "";
     img.alt = text;
-    count.textContent = `${index + 1} / ${links.length}`;
+    const credit = a.dataset.viewerCredit;
+    count.textContent = `${index + 1} / ${links.length}${credit ? `　${credit}` : ""}`;
   };
 
   links.forEach((a, i) =>
