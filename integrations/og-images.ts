@@ -74,7 +74,7 @@ async function sitePng() {
     .toBuffer();
 }
 
-async function itemPng(file: string, credit?: string) {
+async function itemPng(file: string) {
   // 下の帯にロゴを置き、画像はその上の領域に切り取らずに収める（画像の中の文字を隠さない）
   const band = 76;
   const area = H - band;
@@ -97,18 +97,6 @@ async function itemPng(file: string, credit?: string) {
       { input: logo, left: 40, top: area + Math.round((band - lh) / 2) },
       // 相棒はロゴの右に、ロゴと足もとをそろえて立つ
       { input: buddy, left: 40 + lw + 18, top: area + Math.round((band - lh) / 2) + lh - bh },
-      // 撮影者のクレジット（英字。帯の右端）
-      ...(credit
-        ? [
-            {
-              input: Buffer.from(
-                `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${band}"><text x="${W - 40}" y="${band / 2}" text-anchor="end" dominant-baseline="central" font-family="sans-serif" font-size="22" fill="${INK}">${credit}</text></svg>`,
-              ),
-              left: 0,
-              top: area,
-            },
-          ]
-        : []),
     ])
     .png({ compressionLevel: 9 })
     .toBuffer();
@@ -126,9 +114,9 @@ export default function ogImages(): AstroIntegration {
         };
         await write(OG_SITE, sitePng());
         const items = ogSources();
-        for (const { ref, file, credit } of items) {
+        for (const { ref, file } of items) {
           const src = fileURLToPath(new URL(`../src/assets/items/${file}`, import.meta.url));
-          await write(`/og/${ref}.png`, itemPng(src, credit));
+          await write(`/og/${ref}.png`, itemPng(src));
         }
         logger.info(`共有用の画像を ${items.length + 1} 枚出力`);
       },

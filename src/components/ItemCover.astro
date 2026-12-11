@@ -59,7 +59,6 @@ const name = item.data.title.replace(/[（(].*$/, "").trim();
       data-viewer-src={image.src.src}
       data-viewer-width={image.src.width}
       data-viewer-height={image.src.height}
-      data-viewer-credit={image.credit}
       aria-label={`${image.alt}（拡大して表示）`}
     >
       <Picture
@@ -91,7 +90,6 @@ const name = item.data.title.replace(/[（(].*$/, "").trim();
       <span class="initial">{name}</span>
     </div>
   )}
-  {image?.credit && <span class="credit">{image.credit}</span>}
 </figure>
 
 <style>
@@ -115,19 +113,6 @@ const name = item.data.title.replace(/[（(].*$/, "").trim();
     object-fit: cover;
     object-position: var(--cover-position, 50% 50%);
     transition: scale var(--dur-turn) var(--ease-out);
-  }
-
-  /* 撮影者のクレジット。画像の右下に小さく重ねる */
-  .credit {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    padding: 0 var(--space-1);
-    font-size: var(--text-2xs);
-    line-height: var(--leading-tight);
-    color: var(--color-on-scrim);
-    background: color-mix(in srgb, var(--color-scrim) 60%, transparent);
-    pointer-events: none;
   }
 
   /* 16:9 から離れた画像（縦長の画面・図など）は切らずに収める */
