@@ -96,7 +96,8 @@ import { legacyHashRedirects } from "../data/legacy-redirects";
     display: flex;
     position: absolute;
     top: var(--space-3);
-    right: var(--gutter);
+    /* 最後の絵の右端を本文の端にそろえる（ボタンの余白の分だけ外へ。SiteHeader と同じ） */
+    right: calc(var(--gutter) - (var(--tap) - 1.25rem) / 2);
     z-index: 1;
   }
 
