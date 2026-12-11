@@ -187,7 +187,7 @@
     ]
   },
   "activities/hackit-2026": {
-    "source": "運営で撮影した写真、hackit-2026.vercel.app",
+    "source": "運営で撮影した写真、開催報告書、当日の進行スライド",
     "images": [
       {
         "file": "activities-hackit-2026/01.webp",
@@ -195,7 +195,15 @@
       },
       {
         "file": "activities-hackit-2026/02.webp",
-        "alt": "Hackit 2026のサイトの共有画像"
+        "alt": "最終発表で、チームがスクリーンの前で作品を発表している様子"
+      },
+      {
+        "file": "activities-hackit-2026/03.webp",
+        "alt": "会場で参加者が説明を聞いている様子"
+      },
+      {
+        "file": "activities-hackit-2026/04.webp",
+        "alt": "審査基準のスライド（課題発見と需要、ユーザー体験とデザイン、プロダクトの完成度、プレゼンテーションと熱意）"
       }
     ]
   },
@@ -221,20 +229,70 @@
     ]
   },
   "activities/robocup-home": {
-    "source": "プロジェクトの説明会資料",
+    "source": "プロジェクトで撮影した写真、RoboCup Japan Open 2025 Open Challengeの発表資料",
     "images": [
       {
         "file": "activities-robocup-home/01.webp",
-        "alt": "プロジェクトで開発したロボットの頭部"
+        "alt": "プロジェクトで開発した生活支援ロボットの頭部"
+      },
+      {
+        "file": "activities-robocup-home/02.webp",
+        "alt": "発表資料：スマートフォンアプリ「mimi Connect」の紹介"
+      },
+      {
+        "file": "activities-robocup-home/03.webp",
+        "alt": "発表資料：現在地を共有して、帰宅前にロボットが準備を始める機能"
+      },
+      {
+        "file": "activities-robocup-home/04.webp",
+        "alt": "発表資料：アプリとロボットをつなぐ技術構成（Flutter、Firebase、Cloud Run、ROS）"
       }
     ]
   },
   "activities/escape-from-building-7": {
-    "source": "公演のチラシ",
+    "source": "公演の記録写真（撮影：方野公寛）、運営で撮影した写真、公演のチラシ",
     "images": [
       {
         "file": "activities-escape-from-building-7/01.webp",
+        "alt": "7号館からの脱出の公演中の場面"
+      },
+      {
+        "file": "activities-escape-from-building-7/02.webp",
+        "alt": "横川AIを映したスクリーンの前で撮った、出演者と制作チームの集合写真"
+      },
+      {
+        "file": "activities-escape-from-building-7/03.webp",
+        "alt": "会場に並べた公演のチラシ"
+      },
+      {
+        "file": "activities-escape-from-building-7/04.webp",
         "alt": "7号館からの脱出の公演チラシ（表面）"
+      }
+    ]
+  },
+  "activities/student-station": {
+    "source": "学生ステーションのポスター",
+    "images": [
+      {
+        "file": "activities-student-station/01.webp",
+        "alt": "KIT秋の落とし物市2023のポスター"
+      },
+      {
+        "file": "activities-student-station/02.webp",
+        "alt": "学内アルバイト（学内インターンシップ制度）合同説明会のポスター"
+      },
+      {
+        "file": "activities-student-station/03.webp",
+        "alt": "学ステBGM募集のポスター"
+      }
+    ]
+  },
+  "activities/teacher-education": {
+    "source": "AI体験教室の告知画像",
+    "images": [
+      {
+        "file": "activities-teacher-education/01.webp",
+        "alt": "小学生向けAI体験教室の告知画像"
       }
     ]
   }
