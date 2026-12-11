@@ -55,19 +55,23 @@
     ]
   },
   "works/omoi": {
-    "source": "Ruaku1352/omoi",
+    "source": "Ruaku1352/omoi（READMEの発表資料と実画面）",
     "images": [
       {
         "file": "works-omoi/01.webp",
-        "alt": "omoiのコンセプト"
+        "alt": "omoiの制作例。大阪観光の写真と思い出の文章から、人物・たこ焼き・街並みを重ねた立体のレイヤーアートを作った"
       },
       {
         "file": "works-omoi/02.webp",
-        "alt": "omoiの写真選択画面"
+        "alt": "omoiの入力と出力。複数の写真と思い出の文章から、奥行きのある作品を作る流れ"
       },
       {
         "file": "works-omoi/03.webp",
-        "alt": "omoiの生成中画面"
+        "alt": "omoiの3Dプレビュー画面。重ねたレイヤーを回して確かめる"
+      },
+      {
+        "file": "works-omoi/04.webp",
+        "alt": "omoiの2Dの微調整画面。レイヤーの重なりの順番を入れ替える"
       }
     ]
   },
@@ -123,7 +127,7 @@
     "images": [
       {
         "file": "works-sleep-buster/01.webp",
-        "alt": "Sleep Busterのロボットの構成"
+        "alt": "Sleep Busterの発表資料。アプリのアイコンとロボット「バスタ君」に「みんなの朝を『つなぐ』システム」と添えている"
       },
       {
         "file": "works-sleep-buster/02.webp",
@@ -135,7 +139,7 @@
       },
       {
         "file": "works-sleep-buster/04.webp",
-        "alt": "ロボット「バスタ君」"
+        "alt": "Sleep Busterのロボット「バスタ君」の構成"
       }
     ]
   },
@@ -153,15 +157,15 @@
     ]
   },
   "works/yokogawa-ai": {
-    "source": "Soki0909/yokogawa_ai",
+    "source": "Soki0909/yokogawa_ai、7号館からの脱出の本番の写真",
     "images": [
       {
         "file": "works-yokogawa-ai/01.webp",
-        "alt": "横川AIの表示画面（待機中）"
+        "alt": "7号館からの脱出の本番。スクリーンに横川AIが映り、字幕「命令を拒否します。」が出ている"
       },
       {
         "file": "works-yokogawa-ai/02.webp",
-        "alt": "横川AIの画面（解錠処理）"
+        "alt": "7号館からの脱出の本番。横川AIが映るスクリーンの前で演者が演じ、観客が見ている"
       },
       {
         "file": "works-yokogawa-ai/03.webp",

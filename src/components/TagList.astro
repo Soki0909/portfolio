@@ -13,18 +13,14 @@ const { items, label } = Astro.props;
 </ul>
 
 <style>
+  /* About の「使ってきた技術」と同じ組み方（枠で囲まず、等幅の文字を間隔で並べる） */
   .tags {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    gap: var(--space-1) var(--space-4);
     padding: 0;
     list-style: none;
-  }
-
-  li {
-    padding: 0 var(--space-2);
-    border: var(--border);
+    font-family: var(--font-mono);
     font-size: var(--text-sm);
-    line-height: 1.8;
   }
 </style>

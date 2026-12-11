@@ -202,7 +202,6 @@ const slug = refOf(item).replace("/", "-");
                   )}
                   <span class="yt-play" aria-hidden="true" />
                 </a>
-                <figcaption>{y.label}（YouTube）</figcaption>
               </figure>
             </li>
           ))}
@@ -607,8 +606,10 @@ const slug = refOf(item).replace("/", "-");
     grid-template-columns: minmax(0, 52rem);
   }
 
+  /* iframe は押したあとにスクリプトで作るため、この部品の範囲指定（scoped）が付かない。
+     :global で当て、サムネイルと同じ幅・16:9 のまま再生する（縮んでほかの要素が動かないように） */
   .yt-start,
-  .yt iframe {
+  .yt :global(iframe) {
     position: relative;
     display: block;
     width: 100%;
@@ -675,7 +676,8 @@ const slug = refOf(item).replace("/", "-");
     margin-top: var(--space-4);
   }
 
-  .back {
+  /* ページ末尾の戻る導線だけ。冒頭の nav.back にも同じ名前が付くため p に限る（冒頭に 64px の余白ができていた） */
+  p.back {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-5);
