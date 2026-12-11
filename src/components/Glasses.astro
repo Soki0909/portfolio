@@ -3,6 +3,8 @@
  * 既存アイコン（眼鏡）。本人の原画をトレースした SVG を、形を変えずに部品ごとに分けて描く。
  * - 画面に入ると、ブリッジから外側へ部品が組み上がる
  * - ポインターの位置に合わせて、部品がわずかにずれる（奥行き）
+ * - 白い円の中に黒の眼鏡を置く形で固定する（ダークモードでも変えない）。眼鏡の幅は円の直径の 94%
+ *   （X・Zenn などで使っている本人のアイコンを円に切り抜いたときと同じ割合）
  */
 import raw from "../assets/icon/glasses.svg?raw";
 
@@ -25,13 +27,18 @@ const svg = raw
 
 <style>
   .glasses {
-    color: var(--color-fg);
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #111111;
     cursor: default;
     -webkit-tap-highlight-color: transparent;
   }
 
   .glasses :global(svg) {
-    width: 100%;
+    width: 94%;
     height: auto;
     overflow: visible;
   }
