@@ -244,6 +244,17 @@ const glyphs: Record<string, string> = {
     }
   }
 
+  /* さらに狭い画面では、横に並べると本文が 1 行 8 字ほどになるので、アイコンを上に置く（#268） */
+  @media (max-width: 22rem) {
+    .profile {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .profile :global(.profile-icon) {
+      width: 5rem;
+    }
+  }
+
   .section {
     margin-top: var(--space-8);
   }
@@ -316,7 +327,6 @@ const glyphs: Record<string, string> = {
     margin-top: var(--space-3);
     font-size: var(--text-xs);
     color: var(--color-muted);
-    word-break: auto-phrase;
   }
 
   .used-in .label {
@@ -365,7 +375,6 @@ const glyphs: Record<string, string> = {
   .awards .work {
     width: 30%;
     min-width: 11rem;
-    word-break: auto-phrase;
   }
 
   .awards .date {
