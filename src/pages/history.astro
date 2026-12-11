@@ -198,9 +198,9 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
                   data-ref={ev.ref}
                 >
                   <span class="ev-date num">
-                    {/* 「2024年夏まで」を「夏ま／で」と切らず、年のあとで折り返す（#155） */}
+                    {/* 「2024年度まで」を「年／度」「夏ま／で」と切らず、「まで」の前で折り返す（#155・#268） */}
                     {shortDate(ev.dateText, b.year)
-                      .split(/(?<=年)/)
+                      .split(/(?=まで)/)
                       .map((p, i) =>
                         i > 0 ? (
                           <>

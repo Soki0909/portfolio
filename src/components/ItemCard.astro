@@ -229,6 +229,17 @@ const hasMedia = mediaOf(ref) !== undefined;
     align-self: start;
   }
 
+  /* 320px 未満では画像を小さくして、文字の列を 1 行 12 字ほど確保する（#268） */
+  @media (max-width: 19.99rem) {
+    .row {
+      gap: var(--space-3);
+    }
+
+    .row :global(.row-thumb) {
+      width: 4rem;
+    }
+  }
+
   /* PC では画像の有無にかかわらず右の列を取り、行ごとに日付・成果の列の位置をそろえる */
   @media (min-width: 48rem) {
     .row {

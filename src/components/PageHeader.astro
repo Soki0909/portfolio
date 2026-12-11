@@ -73,6 +73,8 @@ const perch = ja
 
   h1 {
     display: grid;
+    /* 列の幅を文字の最小幅（行より長い文節）で広げない（#268） */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     min-width: 0;
   }
@@ -99,6 +101,8 @@ const perch = ja
   .char {
     position: relative;
     display: inline-block;
+    /* 和文の見出しは 1 つの塊。行より長い文節（「見つかりませんでした」）があっても、幅の中で折り返す（#268） */
+    max-width: 100%;
   }
 
   /* 最後の文字の上に立つ。高さは書体の x ハイト・t の高さ・大文字の高さに合わせる */

@@ -109,6 +109,7 @@ pnpm format         # 整形
 - 依存と Actions の更新は Dependabot が週次で PR を出す。CI が通れば取り込む。
 - 表示の検証は PC の実ブラウザ（Claude in Chrome 等）を使わず、Playwright のヘッドレスブラウザで行う。画面幅は E2E の desktop・mobile プロジェクトに加え、`tests/e2e/responsive.spec.ts` で 280〜1920px を確認する。全ページ × 280〜3840px の 30 幅のはみ出しは `node scripts/responsive-scan.mjs`（build・preview のあと。#221）。新しいページや幅に依存する部品を追加したら、ここに含める。本番の確認も新しいブラウザコンテキスト（Cookie なし）のスクリプトで行う。
 - 表示に関わる変更では、スクリーンショットでの目視確認を必ず行う。`pnpm build` → `pnpm preview` のあと `pnpm screenshots`（既定 375・768・1280px × 主要ページ。`--pages` `--widths` `--base` `--out` で指定可。再生成で消すのは、ツールが前回書いたファイルだけ）を実行し、`screenshots/sheets/` の一覧画像をすべて見て、はみ出し・重なり・不自然な折り返し・情報の重複がないかを確かめる。自動テストは目視の代わりにならない。
+- 和文の改行（#268）：ビルドの最後に `integrations/budoux.ts` が全ページの日本語へ文節の区切り（`<wbr>`、BudouX）を入れ、CSS は `word-break: keep-all` と `overflow-wrap: break-word`（`anywhere` は欄の最小幅を縮め、Safari で文節の途中で折れるので使わない）。長い文節の語の境目、欧文と和文・閉じ括弧と助詞・「／」の前のつなぎ（WORD JOINER）、1〜2 字だけの最後の行の防止もここで行う。開発サーバーには掛からないので、改行は `pnpm build` → `pnpm preview` で確かめる。文言や改行に関わる CSS を変えたら `pnpm line-breaks`（全ページ × 280〜1920px の 18 幅。`--browser webkit` で Safari 相当、`--android` でつないだ Android の Chrome。`--pages` `--widths` `--base`）で、文節の途中・欧文の途中・行頭の禁則・短い最後の行が 0 件であることを確かめる。
 - Git Bash では `pnpm screenshots` のパス引数（`/home` など）が Windows パスに変換される。`MSYS_NO_PATHCONV=1 node scripts/screenshots.mjs --pages /home,/works` のように直接実行する。
 - E2E は `wrangler dev`（ポート 8787）に対して実行する。手元で既に起動していれば再利用する。CI だけで落ちる場合は、ポインター位置やタイミングの差を疑う（History の強調で実例あり）。
 

@@ -28,11 +28,14 @@ body {
   font-size: var(--text-base);
   line-height: var(--leading-normal);
   font-feature-settings: "palt" 0;
-  /* 文節で折り返し（語の途中で切らない）。文節が行より長いときだけ、どこでも折り返す（#155）。
-     text-wrap: pretty は使わない。Safari では段落ごとに行の長さを均すため、段落ごとに右端が
-     そろわなくなる */
-  word-break: auto-phrase;
-  overflow-wrap: anywhere;
+  /* 和文は文節の区切りでだけ折り返す（#268）。区切り（<wbr>）はビルドで BudouX が入れる
+     （integrations/budoux.ts。どのブラウザでも同じ位置で折れる）。文節が行より長いときだけ、
+     どこでも折り返す。anywhere は使わない。表・格子の欄の最小幅が 1 字まで縮み、Safari では
+     欄が狭まって文節の途中で折れるため（break-word は、はみ出すときだけ折る）。
+     text-wrap: pretty は使わない。Safari では段落ごとに行の長さを均すため、
+     段落ごとに右端がそろわなくなる */
+  word-break: keep-all;
+  overflow-wrap: break-word;
   line-break: strict;
   -webkit-font-smoothing: antialiased;
 }
@@ -46,8 +49,7 @@ h4 {
   line-height: var(--leading-tight);
   font-weight: var(--weight-bold);
   font-feature-settings: "palt";
-  /* 見出しは文節で折り返し、行の長さを揃える（1文字だけ次の行に落ちるのを防ぐ） */
-  word-break: auto-phrase;
+  /* 見出しは行の長さを揃える（1文字だけ次の行に落ちるのを防ぐ）。折り返す位置は本文と同じ文節の区切り */
   text-wrap: balance;
 }
 
@@ -158,13 +160,6 @@ button {
 
 .prose > * + * {
   margin-top: var(--space-4);
-}
-
-/* 本文の段落は、文節ではなく文字の単位で折り返す（禁則は守る）。何行も続く段落を文節で折ると、
-   右端が行ごと・段落ごとに不ぞろいになるため（#221）。見出し・短い文（Phrase で区切った文）は文節のまま */
-.prose p:not(:has(wbr)),
-.prose li:not(:has(wbr)) {
-  word-break: normal;
 }
 
 .prose h2 {

@@ -23,11 +23,11 @@ describe("splitPhrase", () => {
 });
 
 describe("phraseTokens", () => {
-  it("欧文の数語の名前は空白で折り返さない", () => {
+  it("欧文の数語の名前は、数と短い語の前後で折り返さない", () => {
     const text = phraseTokens("JPHACKS 2025 Award Day 審査委員特別賞")
       .map((t) => t.text)
       .join("");
-    expect(text).toBe("JPHACKS 2025 Award Day 審査委員特別賞");
+    expect(text).toBe("JPHACKS 2025 Award Day 審査委員特別賞");
   });
   it("短い括弧書きはひとまとまりにする", () => {
     expect(phraseTokens("全9公演（10月16〜18日）")).toEqual([
@@ -48,7 +48,7 @@ describe("phraseTokens", () => {
 describe("keepLatinPhrases", () => {
   it("欧文の直後の「・」を語とつなぐ", () => {
     expect(keepLatinPhrases("Audience Award・Award Day Finalist")).toBe(
-      "Audience\u00a0Award\u2060・Award\u00a0Day\u00a0Finalist",
+      "Audience Award\u2060・Award\u00a0Day\u00a0Finalist",
     );
   });
 });
@@ -73,5 +73,15 @@ describe("数と単位、会社の種類（#207）", () => {
     expect(keepLatinPhrases("ウイングアーク１ｓｔ株式会社")).toBe(
       `ウイングアーク${J}１ｓｔ${J}株式会社`,
     );
+  });
+});
+
+describe("欧文の並びのつなぎ方（#268）", () => {
+  it("12 字を超える並びは、数と短い語の前後だけをつなぐ", () => {
+    expect(keepLatinPhrases("JPHACKS 2025 Award Day 審査委員特別賞")).toBe(
+      "JPHACKS 2025 Award Day 審査委員特別賞",
+    );
+    expect(keepLatinPhrases("Open Challenge 2位")).toBe("Open Challenge 2位");
+    expect(keepLatinPhrases("JPHACKS 2026")).toBe("JPHACKS 2026");
   });
 });
