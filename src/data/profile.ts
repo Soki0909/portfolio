@@ -93,6 +93,10 @@ export const skills: { category: string; items: string[] }[] = [
 export const academics: { label: string; text: string }[] = [
   { label: "成績", text: "GPA 3.70、学科2位、学長褒賞16個、修得単位189（2026年11月時点）" },
   {
+    label: "奨学生",
+    text: "入学時から、金沢工業大学の特別奨学生（リーダーシップアワード生）のスカラーシップフェロー。学費が国立大学と同じ水準になるよう給付を受ける制度で、毎年の継続審査を経て継続中",
+  },
+  {
     label: "卒業研究",
     text: "「アイデア創出型グループワークにおける成果物と個人活動の時系列データの関係」（山本知仁研究室）",
   },

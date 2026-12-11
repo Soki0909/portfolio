@@ -255,6 +255,7 @@ const slug = refOf(item).replace("/", "-");
                   data-viewer-src={g.src.src}
                   data-viewer-width={g.src.width}
                   data-viewer-height={g.src.height}
+                  data-viewer-credit={g.credit}
                 >
                   <Picture
                     src={g.src}
@@ -269,6 +270,7 @@ const slug = refOf(item).replace("/", "-");
                     decoding="async"
                   />
                 </a>
+                {g.credit && <figcaption class="credit">{g.credit}</figcaption>}
               </figure>
             </li>
           ))}
@@ -370,9 +372,23 @@ const slug = refOf(item).replace("/", "-");
   }
 
   .gallery figure {
+    position: relative;
     display: grid;
     gap: var(--space-2);
     margin: 0;
+  }
+
+  /* 撮影者のクレジット。画像の右下に小さく重ねる（ItemCover と同じ） */
+  .gallery .credit {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: 0 var(--space-1);
+    font-size: var(--text-2xs);
+    line-height: var(--leading-tight);
+    color: var(--color-on-scrim);
+    background: color-mix(in srgb, var(--color-scrim) 60%, transparent);
+    pointer-events: none;
   }
 
   .gallery-link {

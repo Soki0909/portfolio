@@ -20,6 +20,8 @@ export interface MediaImage {
   fit?: "cover" | "contain";
   /** cover で切り抜くときに残す位置（CSS の object-position。例 "50% 30%"） */
   position?: string;
+  /** 撮影者のクレジット（例「撮影：方野 公寛」）。画像に重ねて表示する */
+  credit?: string;
 }
 
 export interface Media {
@@ -30,7 +32,15 @@ export interface Media {
 
 type Entry = {
   source: string;
-  images: { file: string; alt: string; fit?: "cover" | "contain"; position?: string }[];
+  images: {
+    file: string;
+    alt: string;
+    fit?: "cover" | "contain";
+    position?: string;
+    credit?: string;
+    /** クレジットの英字表記。共有用の画像（OGP）の帯に使う（integrations/og-images.ts） */
+    creditLatin?: string;
+  }[];
 };
 const entries = data as Record<string, Entry>;
 
@@ -49,6 +59,7 @@ export function mediaOf(ref: string): Media | undefined {
         alt: i.alt,
         ...(i.fit && { fit: i.fit }),
         ...(i.position && { position: i.position }),
+        ...(i.credit && { credit: i.credit }),
       };
     }),
   };
