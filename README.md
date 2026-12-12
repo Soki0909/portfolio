@@ -39,6 +39,8 @@
 
 ## 技術構成
 
+![技術構成：Markdown と YAML の原稿を Astro・TypeScript・CSS で静的な HTML にし、Cloudflare Workers で配信する。プルリクエストごとに GitHub Actions で Vitest と Playwright のテストを走らせ、通ったら main へマージして自動でデプロイする](docs/images/stack.svg)
+
 | 項目           | 使っているもの                                                                                      |
 | -------------- | --------------------------------------------------------------------------------------------------- |
 | フレームワーク | Astro 7（静的出力）、TypeScript（strictest）、標準 CSS（デザイントークン）                          |
