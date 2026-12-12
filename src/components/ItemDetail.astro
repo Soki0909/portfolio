@@ -295,7 +295,7 @@ const slug = refOf(item).replace("/", "-");
     {(related.length > 0 || data.seeAlso.length > 0) && (
       <section aria-labelledby="related">
         <SectionHeading id="related" title="関連" />
-        <div class="cards">
+        <div class="card-list">
           {related.map((r) => (
             <ItemCard item={r} note={kindLabel(r)} showHighlight={false} />
           ))}
@@ -319,7 +319,7 @@ const slug = refOf(item).replace("/", "-");
           title={isWork ? "ほかの作品" : "ほかの活動"}
           links={[{ label: isWork ? "すべての作品" : "すべての活動", href: listHref }]}
         />
-        <div class="cards">
+        <div class="card-list">
           {others.map((r) => (
             <ItemCard item={r} showHighlight={false} />
           ))}
@@ -696,10 +696,6 @@ const slug = refOf(item).replace("/", "-");
   figcaption {
     margin-top: var(--space-2);
     font-size: var(--text-sm);
-  }
-
-  .cards {
-    margin-top: calc(var(--space-5) * -1);
   }
 
   .see-also {

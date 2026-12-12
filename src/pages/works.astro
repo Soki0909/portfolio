@@ -52,7 +52,7 @@ const [featured, ...rest] = groups;
     {rest.map((g) => (
       <section aria-labelledby={g.key} class="section">
         <SectionHeading id={g.key} title={g.label} />
-        <div class="rows">
+        <div class="card-list">
           {g.items.map((item) => (
             <ItemCard item={item} />
           ))}
@@ -98,9 +98,5 @@ const [featured, ...rest] = groups;
     .feature-grid > :global(:first-child) {
       grid-column: auto;
     }
-  }
-
-  .rows {
-    margin-top: calc(var(--space-5) * -1);
   }
 </style>

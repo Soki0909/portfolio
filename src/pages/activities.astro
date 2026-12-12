@@ -40,7 +40,7 @@ const groups = ACTIVITY_GROUPS.map((g) => ({
     {groups.map((g) => (
       <section aria-labelledby={g.key} class="section">
         <SectionHeading id={g.key} title={g.label} />
-        <div class="rows">
+        <div class="card-list">
           {g.items.map((item) => (
             <ItemCard item={item} />
           ))}
@@ -65,10 +65,6 @@ const groups = ACTIVITY_GROUPS.map((g) => ({
 
   .section {
     margin-top: var(--space-8);
-  }
-
-  .rows {
-    margin-top: calc(var(--space-5) * -1);
   }
 
   .note {
