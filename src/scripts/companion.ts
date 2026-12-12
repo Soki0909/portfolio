@@ -2730,22 +2730,34 @@ export function initCompanion() {
     },
   ];
   /** 入口：ロゴの部品を跳び移る */
+  /** 入口で前にいた所（行き来を避けて、毎回ちがう所へ移る） */
+  let lastSpot: { x: number; y: number } | null = null;
   const hopAround = async () => {
-    if (!world) return;
+    if (!world) return false;
     const v = view();
     const cands: { x: number; y: number }[] = [];
+    // 入口は画面の中を広く移り歩く（ほかのページは近くの足場だけ）
+    const far = stage ? W * 12 : W * 6;
+    const high = stage ? W * 4 : W * 3;
     for (const s of world.surfaces)
       if (s.y > v.top + D.head && s.y < v.bottom - 8)
         for (const px of anchorsOf(s, v.left, v.right))
-          if (Math.abs(px - x) > W && Math.abs(px - x) < W * 6 && Math.abs(s.y - y) < W * 3)
+          if (
+            Math.abs(px - x) > W &&
+            Math.abs(px - x) < far &&
+            Math.abs(s.y - y) < high &&
+            !(lastSpot && Math.abs(px - lastSpot.x) < W && Math.abs(s.y - lastSpot.y) < 2)
+          )
             cands.push({ x: px, y: s.y });
     const t = pickOne(cands);
-    if (!t) return;
+    if (!t) return false;
+    lastSpot = { x, y };
     mode = "busy";
     await leap(t.x, t.y);
     mode = "stand";
     rest = { x, y };
     anchored = true;
+    return true;
   };
   const idle = () => {
     setTimeout(
@@ -2754,7 +2766,11 @@ export function initCompanion() {
           busy = true;
           interrupt = false;
           try {
-            if (performance.now() - lastActive > 30000) {
+            // 入口では眠らず、数秒ごとに別の所へ移る（話したあとも移る）
+            if (stage) {
+              if (chatter()) await wait(1600);
+              if (!(await hopAround())) await pickOne(fidgets)!();
+            } else if (performance.now() - lastActive > 30000) {
               // 眠る（スクロールするか、動かすと起きる）
               expr("closed");
               sayEvent("sleep");
@@ -2764,7 +2780,6 @@ export function initCompanion() {
               }
               if (el.dataset.expr === "closed") expr();
             } else if (chatter()) await wait(1200);
-            else if (stage && Math.random() < 0.5) await hopAround();
             else await pickOne(fidgets)!();
           } catch {
             // 掴まれた
