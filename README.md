@@ -39,7 +39,7 @@
 
 ## 技術構成
 
-![技術構成。ビルド時：Markdown・YAML・TypeScript の原稿を Astro 7 で静的な HTML にし、BudouX・subset-font・sharp などで処理して Cloudflare Workers で配信する。ブラウザ：TypeScript で書いたキャラクター（足場の計測とダイクストラ法の経路探索）、経路探索の可視化、ページ遷移、History の絞り込みなどが動く。確かめて届ける：プルリクエストごとに GitHub Actions で検査・ビルドと E2E を並列に走らせ、通ったら main へマージし、Workers Builds が自動でデプロイする](docs/images/stack.svg)
+![技術構成。原稿を Astro でビルドして Cloudflare Workers で配信し、ブラウザでは TypeScript でキャラクターなどが動く。プルリクエストごとに GitHub Actions でテストし、Workers Builds がデプロイする](docs/images/stack.svg)
 
 | 項目           | 使っているもの                                                                                      |
 | -------------- | --------------------------------------------------------------------------------------------------- |
