@@ -228,6 +228,12 @@
   award: 技育展2026 決勝 ウイングアーク１ｓｔ株式会社 スポンサー賞・株式会社SHIFT スポンサー賞
   ref: works/screact
 
+- id: portfolio-release
+  start: "2026-12-12"
+  lane: dev
+  title: 新ポートフォリオを公開
+  ref: works/portfolio
+
 - id: graduate
   start: "2027-04"
   lane: career
