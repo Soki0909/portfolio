@@ -80,6 +80,8 @@ const SKIP =
 const REPLACED = new Set(["IMG", "VIDEO", "CANVAS", "IFRAME"]);
 const SHAPES = "path, rect, circle, ellipse, polygon, polyline, line";
 
+/** 1 字ずつ足場を測る文字の大きさ（px）。ページの題名などの大きな見出しだけ */
+const BIG_TEXT = 40;
 const ctx = document.createElement("canvas").getContext("2d");
 const fontOf = new WeakMap<Element, string>();
 const ratioCache = new Map<string, number>();
@@ -249,6 +251,7 @@ function measure(y1: number, y2: number, bars: Bar[], headroom: number, minFree:
   const range = document.createRange();
   let lastParent: Element | null = null;
   let parentOk = false;
+  let bigText = false;
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const text = n.nodeValue;
     if (!text || !text.trim()) continue;
@@ -259,8 +262,40 @@ function measure(y1: number, y2: number, bars: Bar[], headroom: number, minFree:
       const pr = p.getBoundingClientRect();
       // 読み上げ専用の文字（1px の箱）は足場にしない
       parentOk = pr.width > 1.5 && pr.height > 1.5 && inRange(pr.top, pr.bottom) && !hiddenEl(p);
+      bigText = parentOk && parseFloat(getComputedStyle(p).fontSize) >= BIG_TEXT;
     }
     if (!parentOk) continue;
+    // 大きな見出し（ページの題名など）は 1 字ずつ字形の上端を測る。行でいちばん高い字に
+    // そろえると、小文字（x の高さ）の上で浮いて見えるため（#298）
+    if (bigText) {
+      let seg: { l: number; r: number; t: number; b: number } | null = null;
+      const flushSeg = () => {
+        if (!seg) return;
+        surface(seg.l, seg.r, seg.t);
+        obstacle(seg.l, seg.r, seg.t, seg.b);
+        seg = null;
+      };
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i]!;
+        if (!ch.trim()) {
+          flushSeg();
+          continue;
+        }
+        range.setStart(n, i);
+        range.setEnd(n, i + 1);
+        const rr = range.getBoundingClientRect();
+        if (rr.width < 1 || rr.height < 4) continue;
+        const top = rr.top + glyphRatio(p, ch) * rr.height;
+        if (seg && Math.abs(top - seg.t) < 1.5 && rr.left - seg.r < 3) {
+          seg.r = Math.max(seg.r, rr.right);
+          continue;
+        }
+        flushSeg();
+        seg = { l: rr.left, r: rr.right, t: top, b: rr.bottom };
+      }
+      flushSeg();
+      continue;
+    }
     range.selectNodeContents(n);
     const ratio = glyphRatio(p, text);
     let line: { l: number; r: number; t: number; b: number } | null = null;

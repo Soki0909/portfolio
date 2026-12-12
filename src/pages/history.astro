@@ -154,7 +154,6 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
                               bar.fromBefore && "from-before",
                               bar.toAfter && "to-after",
                               bar.ongoing && "is-ongoing",
-                              bar.approximate && "is-approx",
                             ]}
                             style={`--from: ${pct(bar.from)}; --to: ${pct(bar.to)}; --i: ${i}`}
                             data-ref={bar.ref}
@@ -646,11 +645,6 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
       #000 calc(100% - 1.2rem),
       transparent
     );
-  }
-
-  /* 時期が目安の棒は、両端を薄くする */
-  .is-approx .fill {
-    mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
   }
 
   /* 継続中：右端の点が明滅する（今も続いている） */
