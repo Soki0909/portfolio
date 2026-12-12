@@ -45,13 +45,8 @@ const others = related.length === 0 ? await getSiblings(item) : [];
 const events = await getEventsFor(item);
 /** 原稿では複数の成果を「／」で区切っている */
 const achievements = (data.achievements ?? "").split("／").filter(Boolean);
-/**
- * 歩みには、冒頭の「成果」と重なる受賞・展示を出さない（#292）。成果がなければすべて出す。
- * 残った出来事が成果と同じ 1 件だけなら、歩みの節は出さない。
- */
-const timeline =
-  achievements.length > 0 ? events.filter((e) => !isPrize(e) && !e.data.showcase) : events;
-const showTimeline = timeline.length >= (achievements.length > 0 ? 1 : 2);
+/** 出来事が1件だけなら「成果」と同じ内容になるため、2件以上のときだけ歩みを出す（受賞も含めて時系列で見せる） */
+const showTimeline = events.length >= 2;
 const videos = "videos" in data ? data.videos : [];
 /** YouTube の紹介動画。ページの中で再生できるように「動画」の節に置く（押すまでは YouTube を読まない） */
 const youtubeId = (url: string) => {
@@ -288,7 +283,7 @@ const slug = refOf(item).replace("/", "-");
           title={isWork ? "開発の歩み" : "活動の歩み"}
           links={[{ label: "時系列で前後を見る", href: historyHref }]}
         />
-        <EventList events={timeline} />
+        <EventList events={events} />
       </section>
     )}
 
