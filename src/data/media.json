@@ -287,5 +287,43 @@
         "alt": "模擬授業で、黒板いっぱいに書いた板書の前で説明している様子"
       }
     ]
+  },
+  "works/portfolio": {
+    "source": "このサイトのスクリーンショット（https://9me.dev、2026年12月）",
+    "images": [
+      {
+        "file": "works-portfolio/01.webp",
+        "alt": "最初のページ。ロゴ「kume」の上にキャラクターが立ち、「いらっしゃい」と話している"
+      },
+      {
+        "file": "works-portfolio/02.webp",
+        "alt": "Home の冒頭。ロゴと所属、眼鏡のイラスト、主な実績の一覧"
+      },
+      {
+        "file": "works-portfolio/03.webp",
+        "alt": "History。年ごとの章に、作品と活動の期間を棒で並べた時系列"
+      },
+      {
+        "file": "works-portfolio/04.webp",
+        "alt": "暗い配色で表示した Home の冒頭"
+      }
+    ]
+  },
+  "works/old-portfolio": {
+    "source": "旧サイトのスクリーンショット（https://soki0909.github.io、2026年3月時点の内容）",
+    "images": [
+      {
+        "file": "works-old-portfolio/01.webp",
+        "alt": "旧サイトの Timeline。作品と活動のカードを時系列に並べ、種類で絞り込める"
+      },
+      {
+        "file": "works-old-portfolio/02.webp",
+        "alt": "旧サイトの詳細ページ（4DX@HOME）。概要、使用技術、リンクのボタン"
+      },
+      {
+        "file": "works-old-portfolio/03.webp",
+        "alt": "旧サイトの Gallery。数学の教材アニメーションの動画を分類ごとに並べたもの"
+      }
+    ]
   }
 }
