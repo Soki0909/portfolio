@@ -126,7 +126,7 @@ const targets = await getTargetMap();
         title="主な活動"
         links={[{ label: "すべての活動", href: "/activities" }]}
       />
-      <div class="rows">
+      <div class="card-list">
         {mainActivities.map((item) => (
           <ItemCard item={item} />
         ))}
@@ -394,10 +394,6 @@ const targets = await getTargetMap();
     .feature-grid > :global(:first-child) {
       grid-column: auto;
     }
-  }
-
-  .rows {
-    margin-top: calc(var(--space-5) * -1);
   }
 
   .split {

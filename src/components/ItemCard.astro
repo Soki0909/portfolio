@@ -155,8 +155,11 @@ const hasMedia = mediaOf(ref) !== undefined;
     outline-offset: 6px;
   }
 
+  /* 列の最小幅を 0 にし、切れない長い語（「登録120名・26チーム／全26チームが」）で列が広がって
+     画面の端へはみ出さないようにする（#292） */
   .body {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     align-content: start;
   }
@@ -180,7 +183,7 @@ const hasMedia = mediaOf(ref) !== undefined;
 
   .achievement.is-award {
     display: grid;
-    grid-template-columns: 1.1rem 1fr;
+    grid-template-columns: 1.1rem minmax(0, 1fr);
     gap: var(--space-2);
     padding-left: 0;
     border-left: 0;
@@ -192,17 +195,16 @@ const hasMedia = mediaOf(ref) !== undefined;
     margin-top: 0.1em;
   }
 
-  /* ---------- 行：左に画像、右に文字のまとまり。視線が横に長く動かないよう、幅を抑える ---------- */
+  /*
+   * ---------- 行：左に画像、右に文字のまとまり ----------
+   * 並べ方（1 列・2 列）と区切り線は、並べる側の .card-list（global.css）が受け持つ。
+   * 押せる範囲とポインターを乗せたときの背景は、カードの幅いっぱいに出す（区切り線と同じ幅）。
+   */
   .row {
-    max-width: 52rem;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     padding-block: var(--space-6);
     isolation: isolate;
-  }
-
-  .row + :global(.row) {
-    border-top: var(--border);
   }
 
   .row.has-thumb {
@@ -243,12 +245,16 @@ const hasMedia = mediaOf(ref) !== undefined;
     }
   }
 
-  /* PC では画像のない行も同じ位置から文字を始め、作品名の頭をそろえる */
+  /* PC では画像のない行も同じ位置から文字を始め、作品名の頭をそろえる。1 行の字数は抑える */
   @media (min-width: 48rem) {
     .row,
     .row.has-thumb {
-      grid-template-columns: 11rem minmax(0, 1fr);
-      gap: var(--space-6);
+      grid-template-columns: 10rem minmax(0, 1fr);
+      gap: var(--space-5);
+    }
+
+    .row .body {
+      max-width: 40rem;
     }
 
     .row:not(.has-thumb) .body {
