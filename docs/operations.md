@@ -24,13 +24,13 @@
 
 ### 何が増えたかごとに直す場所
 
-| 増えたもの                    | 直す場所                                                                                                                                                                                                                                                         |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 記事（Zenn・note など）・発表 | `src/content/articles.yaml` に 1 件（`kind`・`title` は記事の題名そのまま・`date`・`venue`・`url`・`related`）。関係する作品・活動の `links` に `kind: article` のリンク。公開を History に出すなら `events.yaml` に出来事（`lane: output`、`ref` は作品・活動） |
-| 作品                          | `src/content/works/<id>.md`（スキーマどおり。`form`・`role`・成果は根拠があるときだけ）。画像は `src/assets/items/works-<id>/` と `src/data/media.json`。始めた・公開した・賞を取ったなどは `events.yaml` に出来事                                               |
-| 活動                          | `src/content/activities/<id>.md`。あとは作品と同じ                                                                                                                                                                                                               |
-| 受賞・展示・発表              | `events.yaml` に出来事（`lane: award`、正式な賞の名前は `award`。賞でない展示・決勝進出は `showcase: true`）。作品の `achievements`・`highlight`。Home の主な実績に出すなら `highlight` に順番と、`contest`・`prize`                                             |
-| 技術                          | 作品の `tech`。About の「技術と使った作品」に出すなら `src/data/profile.ts` の技術名と同じ表記にする                                                                                                                                                             |
+| 増えたもの                    | 直す場所                                                                                                                                                                                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 記事（Zenn・note など）・発表 | `src/content/articles.yaml` に 1 件（`kind`・`title` は記事の題名そのまま・`date`・`venue`・`url`・`related`）。関係する作品・活動の `links` に `kind: article` のリンク。公開を History に出すなら `events.yaml` に出来事（`lane: output`、`ref` は作品・活動）               |
+| 作品                          | `src/content/works/<id>.md`（スキーマどおり。`form`・`role`・成果は根拠があるときだけ）。画像は `src/assets/items/works-<id>/` と `src/data/media.json`。始めた・公開した・賞を取ったなどは `events.yaml` に出来事                                                             |
+| 活動                          | `src/content/activities/<id>.md`。あとは作品と同じ                                                                                                                                                                                                                             |
+| 受賞・展示・発表              | `events.yaml` に出来事（`lane: award`、正式な賞の名前は `award`。賞でない展示・決勝進出は `showcase: true`）。作品の `achievements`・`highlight`。Home の主な実績に出すなら `highlight` に順番と、`contest`・`prize`                                                           |
+| 技術                          | 作品の `tech`。新しい技術は、About に載せるなら `src/data/profile.ts` の `skills`（分類を選び、作品と同じ表記）に、載せないなら（設計の考え方・小さなライブラリなど）同じファイルの `unlistedTech` に足す。どちらにもないと単体テスト（`tests/unit/skills.test.ts`）が失敗する |
 
 自動で入る所（直さなくてよい）：一覧・詳細・History の棒と出来事・Home の最近の出来事と記事・発表・Articles・About の受賞と発表・sitemap・共有用の画像（OGP）・E2E の全ページ検査。
 
