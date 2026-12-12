@@ -14,7 +14,8 @@ const norm = (s: string) => s.toLowerCase().trim();
 
 /**
  * 技術名が作品の技術と一致するか。
- * "TensorFlow/Keras" のような併記は分けて比べ、"Firebase" は "Firebase Auth" のような語単位の接頭一致も認める（"Java" と "JavaScript" は別）。
+ * "TensorFlow/Keras" のような併記は分けて比べ、"Firebase" は "Firebase Auth"、"EfficientSAM" は "EfficientSAM-Ti" のような
+ * 語単位の接頭一致も認める（"Java" と "JavaScript" は別）。
  */
 export function techMatches(skill: string, workTech: string): boolean {
   const w = norm(workTech);
@@ -22,7 +23,7 @@ export function techMatches(skill: string, workTech: string): boolean {
     .split("/")
     .map(norm)
     .filter(Boolean)
-    .some((s) => w === s || w.startsWith(`${s} `));
+    .some((s) => w === s || w.startsWith(`${s} `) || w.startsWith(`${s}-`));
 }
 
 /** 技術の一覧に対応する作品（重複なし、works の順） */

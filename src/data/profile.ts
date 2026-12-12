@@ -53,16 +53,35 @@ export const skills: { category: string; items: string[] }[] = [
   },
   {
     category: "アプリ・Web",
-    items: ["React", "Jetpack Compose", "Flutter", "Tauri", ".NET/WPF", "Chrome拡張"],
+    items: [
+      "React",
+      "Astro",
+      "HTML/CSS",
+      "Vite",
+      "Tailwind CSS",
+      "Android",
+      "Jetpack Compose",
+      "Flutter",
+      "Tauri",
+      ".NET/WPF",
+      "Windows API",
+      "Chrome拡張",
+      "PWA",
+      "Web Audio API",
+    ],
   },
   {
     category: "サーバー・通信",
     items: [
       "FastAPI",
+      "Django",
       "Node.js",
       "Express",
-      "Firebase",
+      "Firebase/Firestore",
       "Cloud Run",
+      "Cloudflare Workers",
+      "Render",
+      "SkyWay",
       "BLE",
       "WebSocket",
       "WebRTC",
@@ -73,17 +92,54 @@ export const skills: { category: string; items: string[] }[] = [
   },
   {
     category: "AI・画像",
-    items: ["MediaPipe", "OpenCV", "Gemini API", "EfficientSAM", "TensorFlow/Keras"],
+    items: [
+      "MediaPipe",
+      "OpenCV",
+      "Gemini API",
+      "EfficientSAM",
+      "ONNX Runtime",
+      "TensorFlow/Keras",
+    ],
   },
   {
     category: "ハードウェア",
-    items: ["Raspberry Pi", "ESP32", "ESP-12E", "Arduino", "LEGO EV3"],
+    items: ["Raspberry Pi", "ESP32", "ESP-12E", "Arduino", "PlatformIO", "LEGO EV3"],
   },
-  { category: "数学・音響・3D", items: ["Manim", "MATLAB", "OpenGL", "Blender"] },
+  { category: "数学・音響・3D", items: ["Manim", "MATLAB", "NumPy", "OpenGL", "Blender"] },
   {
     category: "開発・運営",
-    items: ["Git/GitHub", "Slack", "Notion", "Canva", "Claude Code", "Codex"],
+    items: [
+      "Git/GitHub",
+      "Playwright",
+      "Vitest",
+      "Slack",
+      "Notion",
+      "Canva",
+      "Claude Code",
+      "Codex",
+    ],
   },
+];
+
+/**
+ * 作品の tech にあるが、About の技術一覧には載せないもの（設計の考え方、小さなライブラリ、
+ * 上の技術の一部の機能など）。作品に新しい技術を書いたら、上の skills に足すか、ここに足す。
+ * どちらにもないと単体テスト（tests/unit/skills.test.ts）が失敗する。
+ */
+export const unlistedTech: string[] = [
+  "MVVM",
+  "Clean Architecture",
+  "Manifest V3",
+  "Media3 ExoPlayer",
+  "ArUco",
+  "One Euro Filter",
+  "Pillow",
+  "Pydantic",
+  "pdfplumber",
+  "GLUT",
+  "miniaudio",
+  "SVG",
+  "AivisSpeech",
 ];
 
 /**
