@@ -13,9 +13,11 @@ interface Props {
     approximate?: boolean | undefined;
   };
   form?: string | undefined;
+  /** 一覧のカード用。1 行の小さな補足として、本文と同じ書体・灰色で組む（#292） */
+  compact?: boolean;
   class?: string;
 }
-const { period, form, class: className } = Astro.props;
+const { period, form, compact = false, class: className } = Astro.props;
 
 const [sy, sm, sd] = period.start.split("-");
 const [ey, em, ed] = (period.end ?? "").split("-");
@@ -57,10 +59,15 @@ if (period.approximate && sm) {
 const parts = (s: string) => s.split(/(?<=\d)(?=[年月日])|(?<=[年月日])(?=\d)/);
 ---
 
-<p class:list={["stamp", className]}>
+<p class:list={["stamp", { compact }, className]}>
   <span class="visually-hidden">{[period.label, form].filter(Boolean).join("・")}</span>
   <span class="when" aria-hidden="true">
-    {year && <span class="year">{year}</span>}
+    {year && (
+      <span class="year">
+        {year}
+        {compact && (period.approximate ? "年度" : "年")}
+      </span>
+    )}
     <span class="range">
       <span>
         {parts(from).map((t) => (/^[年月日]$/.test(t) ? <span class="unit">{t}</span> : t))}
@@ -119,5 +126,45 @@ const parts = (s: string) => s.split(/(?<=\d)(?=[年月日])|(?<=[年月日])(?=
   .to {
     font-weight: 400;
     color: var(--color-muted);
+  }
+
+  /* 一覧用：年と月を 1 行に続け、形態の札は枠を外して小さく添える */
+  .compact {
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--color-muted);
+  }
+
+  .compact .when {
+    display: flex;
+    align-items: baseline;
+    gap: 0;
+  }
+
+  .compact .year {
+    font-size: inherit;
+    letter-spacing: 0;
+  }
+
+  .compact .range {
+    font-size: inherit;
+    font-weight: var(--weight-medium);
+    letter-spacing: 0;
+  }
+
+  .compact .unit {
+    font-size: inherit;
+    margin-inline: 0;
+  }
+
+  .compact :global(.form) {
+    padding: 0;
+    border: 0;
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    text-transform: none;
   }
 </style>
