@@ -314,18 +314,14 @@
     "images": [
       {
         "file": "works-old-portfolio/01.webp",
-        "alt": "旧サイトのトップ。「久米蒼輝のポートフォリオ」の見出しと目次、背景に数学記号"
-      },
-      {
-        "file": "works-old-portfolio/02.webp",
         "alt": "旧サイトの Timeline。作品と活動のカードを時系列に並べ、種類で絞り込める"
       },
       {
-        "file": "works-old-portfolio/03.webp",
+        "file": "works-old-portfolio/02.webp",
         "alt": "旧サイトの詳細ページ（4DX@HOME）。概要、使用技術、リンクのボタン"
       },
       {
-        "file": "works-old-portfolio/04.webp",
+        "file": "works-old-portfolio/03.webp",
         "alt": "旧サイトの Gallery。数学の教材アニメーションの動画を分類ごとに並べたもの"
       }
     ]
