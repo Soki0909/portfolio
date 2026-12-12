@@ -40,7 +40,7 @@ test.describe("Home", () => {
   test("記事と発表を並べる", async ({ page }) => {
     await page.goto("/home");
     const region = page.getByRole("region", { name: "記事・発表" });
-    await expect(region.getByRole("listitem")).toHaveCount(2);
+    await expect(region.getByRole("listitem")).toHaveCount(3);
   });
 });
 

@@ -234,6 +234,12 @@
   title: 新ポートフォリオを公開
   ref: works/portfolio
 
+- id: portfolio-article
+  start: "2026-12-12"
+  lane: output
+  title: 新ポートフォリオの紹介記事をZennで公開
+  ref: works/portfolio
+
 - id: graduate
   start: "2027-04"
   lane: career

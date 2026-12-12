@@ -11,6 +11,47 @@
 - **相棒の台詞は、場所の名前で引く。** ページの要素が `data-spot="キー"` で場所を名乗り、台詞は `src/data/companion.ts` にそのキーで書く。セクションの見出し（`SectionHeading`）は id がそのまま場所のキーになる。
 - **崩れたら検査で止まる。** 型（`pnpm check`）・参照の検査（`pnpm build`）・公開物の検査（`pnpm verify:dist`）・E2E が、取り違えや消し忘れを見つける。
 
+## 掲載内容を更新するときの確認表
+
+記事を書いた・作品や活動が増えた・賞を取ったなど、掲載内容が増えたときに、どこを直し、何を確かめるかの一覧。Claude Code ではスキル `content-update`（`.claude/skills/content-update/`）がこの表に沿って進める。
+
+### 共通の決まり
+
+- 事実は本人の原稿・本人の発言・公開されたページ（記事・大会の結果など）にあるものだけを使う。数値・役割・賞の名前を推測で補わない。足りないものは本人に聞く（まとめて Issue にする）。
+- 記事・大会のページからは、題名・日付・掲載先・URL などの確かめられる事実を取る。本文は写さない。
+- 文章（作品の説明、出来事の見出しなど）は短く書き、`yomiyasu` で推敲する。詳しい考え方は記事に任せ、詳細ページは端的にする。
+- 個人情報・v4 の保留と非公開の内容は入れない（`pnpm verify:dist` が検査する）。
+
+### 何が増えたかごとに直す場所
+
+| 増えたもの                    | 直す場所                                                                                                                                                                                                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 記事（Zenn・note など）・発表 | `src/content/articles.yaml` に 1 件（`kind`・`title` は記事の題名そのまま・`date`・`venue`・`url`・`related`）。関係する作品・活動の `links` に `kind: article` のリンク。公開を History に出すなら `events.yaml` に出来事（`lane: output`、`ref` は作品・活動） |
+| 作品                          | `src/content/works/<id>.md`（スキーマどおり。`form`・`role`・成果は根拠があるときだけ）。画像は `src/assets/items/works-<id>/` と `src/data/media.json`。始めた・公開した・賞を取ったなどは `events.yaml` に出来事                                               |
+| 活動                          | `src/content/activities/<id>.md`。あとは作品と同じ                                                                                                                                                                                                               |
+| 受賞・展示・発表              | `events.yaml` に出来事（`lane: award`、正式な賞の名前は `award`。賞でない展示・決勝進出は `showcase: true`）。作品の `achievements`・`highlight`。Home の主な実績に出すなら `highlight` に順番と、`contest`・`prize`                                             |
+| 技術                          | 作品の `tech`。About の「技術と使った作品」に出すなら `src/data/profile.ts` の技術名と同じ表記にする                                                                                                                                                             |
+
+自動で入る所（直さなくてよい）：一覧・詳細・History の棒と出来事・Home の最近の出来事と記事・発表・Articles・About の受賞と発表・sitemap・共有用の画像（OGP）・E2E の全ページ検査。
+
+### 件数を固定で書いているテスト
+
+掲載内容が増えると、次のテストの期待値を直す必要がある（取り違えや消し忘れを見つけるため、わざと固定している）。
+
+| 増えたもの | テスト                                                                                                               |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- |
+| 作品・活動 | `tests/unit/content.test.ts`（作品・活動の件数）                                                                     |
+| 出来事     | `tests/unit/content.test.ts`（出来事の件数）、`tests/e2e/history.spec.ts`（「全 N 件」と `toHaveCount(N)` の数か所） |
+| 記事・発表 | `tests/e2e/information-architecture.spec.ts`（Home の「記事・発表」の件数。Home は全件を並べる）                     |
+| 受賞       | `tests/e2e/history.spec.ts`（作品ごとの受賞の印の数）、`information-architecture.spec.ts`（主な実績の件数）          |
+
+### 確かめること
+
+1. `pnpm check`・`pnpm test`・`pnpm build`・`pnpm verify:dist` を通す。
+2. 関係する E2E を走らせる（`pnpm test:e2e tests/e2e/history.spec.ts tests/e2e/information-architecture.spec.ts` など）。落ちたら、件数のずれか表示の崩れかを見分けて直す。テストを弱めない。
+3. 増えたものが出るページ（Home・一覧・詳細・History・Articles・About のうち該当するもの）のスクリーンショットを 375・1280px で撮り、すべて見る。
+4. PR を出す前に `pnpm verify` を 1 回通す。CLAUDE.md の「現在の状態」に書くほどの変化なら、そこも直す。
+
 ## 変更ごとの手順
 
 ### 作品・活動を足す・直す
