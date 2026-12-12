@@ -229,23 +229,23 @@
     ]
   },
   "activities/robocup-home": {
-    "source": "プロジェクトで撮影した写真、RoboCup Japan Open 2025 Open Challengeの発表資料",
+    "source": "RoboCup@Home 2025 オンライン説明会の資料、RoboCup Japan Open 2025 Open Challengeの発表資料",
     "images": [
       {
         "file": "activities-robocup-home/01.webp",
-        "alt": "プロジェクトで開発した生活支援ロボットの頭部"
+        "alt": "大会会場に並ぶ、プロジェクトで開発した2台の生活支援ロボット"
       },
       {
         "file": "activities-robocup-home/02.webp",
-        "alt": "発表資料：スマートフォンアプリ「mimi Connect」の紹介"
+        "alt": "説明会の資料：「人々の生活を幸せにする生活支援ロボットを開発する」という目的と、ロボットを組み立て・開発する様子"
       },
       {
         "file": "activities-robocup-home/03.webp",
-        "alt": "発表資料：現在地を共有して、帰宅前にロボットが準備を始める機能"
+        "alt": "説明会の資料：「私たちは親しみやすさを大事にしている」という考えと、ロボットの写真"
       },
       {
         "file": "activities-robocup-home/04.webp",
-        "alt": "発表資料：アプリとロボットをつなぐ技術構成（Flutter、Firebase、Cloud Run、ROS）"
+        "alt": "発表資料：スマートフォンアプリ「mimi Connect」の紹介"
       }
     ]
   },
