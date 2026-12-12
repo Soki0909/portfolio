@@ -1,78 +1,87 @@
-# portfolio
+# 久米 蒼輝のポートフォリオ
 
-久米 蒼輝（KUME Soki）のエンジニア向けポートフォリオサイト。現在は白黒ワイヤーフレーム段階。全体計画は [#1](https://github.com/Soki0909/portfolio/issues/1)、方針は [CLAUDE.md](./CLAUDE.md)、技術判断は [docs/decisions/](./docs/decisions/)。
+**https://9me.dev**
 
-## 必要なもの
+久米 蒼輝（KUME Soki）のエンジニア向けポートフォリオサイトです。作品・技術・担当と成果を中心に、一覧と時系列の両方から見られるようにしています。
 
-- Node.js 24（`.node-version`）
-- pnpm 11（`package.json` の `packageManager`。`corepack enable` でも可）
+![最初のページ。ロゴ「kume」の上にキャラクターが立っている](src/assets/items/works-portfolio/01.webp)
 
-## 使い方
+## ページ
 
-```sh
-pnpm install
-pnpm dev                 # http://localhost:4321
+| ページ                 | 内容                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------- |
+| `/`                    | 入口。Open（または Enter）で本編へ進む。ほかの場所を押すと、白黒が反転して部品が飛び出す |
+| `/home`                | 代表作品、主な実績、最近の出来事                                                         |
+| `/works`・`/works/:id` | 作品の一覧と詳細（担当、成果、使用技術、開発の歩み）                                     |
+| `/activities`          | イベント運営などの活動                                                                   |
+| `/history`             | 作品と活動を年ごとの時系列で横断する。種類と期間で絞り込める                             |
+| `/articles`            | 記事と発表                                                                               |
+| `/about`               | プロフィール、技術と使った作品の対応、受賞                                               |
+
+詳細ページへ直接来たときは、入口を経由させません。
+
+## 設計の考え方
+
+- 情報は固定し、表現は変化させています。動きや遊びは文章・見出し・情報の順序・配置を変えない範囲で加えています。情報を得るために遊ぶ必要はありません。
+- 主要な情報は JavaScript なしで読めます。JavaScript は演出と表示の切り替え（History の絞り込み、画像の拡大、配色）に使っています。
+- History、Home の主な実績、About の「技術と作品の対応」は、作品・活動・出来事のデータから組み立てています。詳細ページの内容をコピーしていません。
+- 軽さのために、静的な HTML と標準の CSS で作り、UI フレームワークは使っていません。和文見出しのフォントはビルド時に見出しで使う文字だけに絞っています。
+
+## キャラクター
+
+ページを一緒に見て回る小さなキャラクターがいます。
+
+- ページの文字の行・画像・線・枠を測り、それを足場にします。内容を変えても、足場の設定は要りません。
+- スクロールやページの移動についてきます。経路は歩く・端から落ちる・跳ぶを組み合わせた最短時間の探索（ダイクストラ法）で決めます。フッターの切り替えで、探索の様子を表示できます。
+- 掴んで運んだり放り投げたりでき、場所ごとに置いてある持ち物を拾います。
+- 台詞はその場所の見方・使い方の案内に限っています。掲載内容の事実（数値・役割・受賞）は言いません。
+- 動きを減らす設定や JavaScript なしの環境では、見出しの横に静止した姿だけを出します。
+
+## 技術構成
+
+| 項目           | 使っているもの                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| フレームワーク | Astro 7（静的出力）、TypeScript（strictest）、標準 CSS（デザイントークン）                          |
+| コンテンツ     | Astro Content Collections（作品・活動は Markdown、出来事・記事は YAML）。参照の誤りはビルドで止める |
+| 表示           | ページ間の View Transitions、ダークモード、和文の改行位置の調整（BudouX）                           |
+| 生成           | 共有用の画像（OG）、見出し用のフォント、sitemap、旧 URL の転送、セキュリティヘッダー（CSP）         |
+| 配信           | Cloudflare Workers Static Assets。main へのマージで Workers Builds が自動でデプロイ                 |
+| テスト         | Vitest、Playwright、axe-core                                                                        |
+
+## 品質の確かめ方
+
+- 型検査（`astro check`）と単体テスト（日付、History の生成、原稿の件数と参照）。
+- E2E（全ページ、ページ間の遷移、404 と転送、History、axe によるアクセシビリティ）。PC 幅とスマホ幅に加え、320〜1920px の幅ごとの表示を確かめています。
+- 公開物の検査（`scripts/verify-dist.mjs`）。公開してはいけない語・メールアドレス・内部リンクの切れ・台詞の参照先を、ビルド結果に対して調べます。
+- キャラクターの負荷試験（`scripts/companion-stress.mjs`）。全ページでスクロール・画面の変化・ページ移動を与え、画面の中で落ち着けるかを確かめます。
+- GitHub Actions で、検査・ビルドと E2E（2 分割）を並列に実行しています。
+
+## ディレクトリ
+
+```
+src/
+  content/       作品・活動（Markdown）、出来事・記事（YAML）
+  data/          プロフィール、サイト設定、キャラクターの台詞と持ち物
+  lib/           読み込みと参照の検査、日付、History の生成
+  components/    ページの部品
+  pages/         ルーティング
+  scripts/       クライアントの JavaScript（入口、遷移、History、キャラクター）
+  styles/        デザイントークンと全体のスタイル
+integrations/    ビルド時の生成（OG 画像、フォント、転送、ヘッダーなど）
+scripts/         公開物の検査、スクリーンショット、キャラクターの負荷試験
+tests/           単体テストと E2E
+docs/            技術判断の記録、運用ガイド、デザインの作業記録
 ```
 
-本番と同じ配信（404・旧 URL の転送・末尾スラッシュの正規化）で確認する場合：
+## ドキュメント
 
-```sh
-pnpm build
-pnpm preview             # http://127.0.0.1:8787
-```
+- [docs/decisions/](./docs/decisions/)：技術判断の記録（ADR）。構成、URL、情報設計、デザインの版ごとの変更、キャラクター、性能、セキュリティなど
+- [docs/operations.md](./docs/operations.md)：内容を変える・足すときの手順、コマンド、配信の設定
+- [docs/design/worklog.md](./docs/design/worklog.md)：デザインとインタラクションの作業記録
+- [CLAUDE.md](./CLAUDE.md)：開発の方針と掲載ルール
 
-スマートフォンで確認する場合は、同じ LAN 内で `pnpm dev --host` を実行し、表示された LAN の URL を開く（外部には公開されない）。
+## 開発の進め方
 
-## 検証
+Issue ごとにブランチを作り、プルリクエストで CI が通ったものを main へマージしています。main は保護しており、マージすると本番へ自動でデプロイされます。
 
-```sh
-pnpm format:check        # 整形
-pnpm check               # 型検査
-pnpm test                # 単体テスト
-pnpm build
-pnpm verify:dist         # 公開物の安全検査（公開禁止語・内部リンク切れ）
-pnpm test:e2e            # E2E（初回は pnpm exec playwright install chromium）
-pnpm screenshots         # 目視確認用のスクリーンショット（pnpm preview の起動中に。screenshots/sheets/ に一覧）
-```
-
-GitHub Actions（`.github/workflows/ci.yml`）が PR と main への push で同じ検証を行う。
-
-## デプロイ（Cloudflare Workers Builds）
-
-main へのマージで Cloudflare Workers Builds が自動でビルド・デプロイする。GitHub Actions はデプロイしない（検証のみ）。
-
-- サイト：https://9me.dev （[ADR 0008](./docs/decisions/0008-public-preview.md)）
-- 管理画面：Cloudflare ダッシュボード → Workers & Pages → `portfolio`
-
-| 項目              | 設定                                                                                   |
-| ----------------- | -------------------------------------------------------------------------------------- |
-| Git リポジトリ    | `Soki0909/portfolio`（GitHub App「Cloudflare Workers and Pages」はこのリポジトリのみ） |
-| Production branch | `main`                                                                                 |
-| Root directory    | `/`                                                                                    |
-| Build command     | `pnpm run build`                                                                       |
-| Deploy command    | `pnpm exec wrangler deploy`                                                            |
-| Preview builds    | 無効（PR の検証は GitHub Actions）                                                     |
-| Build variables   | なし（Node は `.node-version`、pnpm は `packageManager` から自動で選ばれる）           |
-| Access            | なし（2026-12-03 に解除。ADR 0008）                                                    |
-
-- `wrangler.jsonc` の `workers_dev` / `preview_urls` はデプロイのたびにダッシュボードの設定を上書きする。公開 URL の有無は設定ファイルで管理する。
-- workers.dev への自動化クライアント（既定の User-Agent の curl など）は Cloudflare に遮断されることがある。
-- 経緯と理由は [ADR 0007](./docs/decisions/0007-cloudflare-deploy.md)。
-
-## コンテンツの更新
-
-| 内容                             | 場所                             |
-| -------------------------------- | -------------------------------- |
-| 作品                             | `src/content/works/{id}.md`      |
-| 活動                             | `src/content/activities/{id}.md` |
-| History の出来事・受賞           | `src/content/events.yaml`        |
-| 記事・発表                       | `src/content/articles.yaml`      |
-| プロフィール・技術・資格・リンク | `src/data/profile.ts`            |
-| 旧 URL の転送表                  | `src/data/legacy-redirects.ts`   |
-
-frontmatter の項目はスキーマ（`src/content.config.ts`）で検証され、関連 ID の誤りはビルドエラーになる。History の期間は作品・活動の `period` から自動生成される。
-
-- リンクは `{ label, url, kind }`。`kind` が site / download / video / repo のものが、代表作品のカードと詳細の冒頭に直接リンクとして出る（info は「外部の情報」）。
-- 作品の `form`（開発形態）は、原稿に根拠があるときだけ書く。
-- Home の「主な実績」に出す出来事には `events.yaml` で `highlight: 1` のように順番を付ける。
-- About の「使った作品」は、作品の `tech` と `src/data/profile.ts` の技術名から自動で対応づけられる。
+実装は AI エージェント（Claude Code）と協働しています。方針・掲載ルール・作業ルールは [CLAUDE.md](./CLAUDE.md) にまとめ、エージェントも同じルールに従います。
