@@ -59,14 +59,13 @@ const facts = Astro.props.facts.filter((f) =>
     border-bottom: var(--border);
   }
 
-  /* 項目名：本文と区別できるよう、小さな四角の印と太字で示す */
+  /* 項目名：本文と区別できるよう、小さな四角の印と灰色で示す（太字にはしない。#292） */
   dt {
     display: flex;
     align-items: baseline;
     gap: 0.5em;
-    font-size: var(--text-xs);
-    font-weight: var(--weight-bold);
-    letter-spacing: 0.08em;
+    font-size: var(--text-sm);
+    color: var(--color-muted);
     padding-top: 0.2em;
   }
 

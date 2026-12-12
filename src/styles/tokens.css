@@ -26,10 +26,11 @@
    * 和文の本文は OS の書体、和文の見出しだけ Noto Sans JP 700（ウェブフォント。太さ 700 だけを読み込む。
    * 本文の書体リストに入れると 400 の代わりに 700 が使われるため、見出し用の --font-display にだけ入れる）
    * Noto Sans JP は、ビルド時に見出しに出てくる文字だけへ絞った 1 ファイルを作る（integrations/heading-font.ts）。
+   * Windows では Yu Gothic UI の本文が細く読みにくいため、BIZ UDPゴシック（Windows 10 以降に標準）を先に置く（#292）。
    */
   --font-jp:
-    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo, system-ui,
-    sans-serif;
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", "Yu Gothic",
+    Meiryo, system-ui, sans-serif;
   --font-sans: "IBM Plex Sans Variable", var(--font-jp);
   --font-display: "IBM Plex Sans Variable", "Noto Sans JP", var(--font-jp);
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Consolas, monospace;

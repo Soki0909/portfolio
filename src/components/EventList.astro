@@ -62,17 +62,13 @@ const { events, targets } = Astro.props;
 
   li {
     display: grid;
-    grid-template-columns: 8.5rem 1fr;
+    grid-template-columns: 9rem 1fr;
     gap: var(--space-4);
     padding-block: var(--space-3);
     border-bottom: var(--border);
   }
 
-  /* 受賞は小さなトロフィーと太字で、ほかの出来事と区別する */
-  .title.is-award {
-    font-weight: var(--weight-bold);
-  }
-
+  /* 受賞は小さなトロフィーで、ほかの出来事と区別する（太字にはしない。#292） */
   .title :global(.mini) {
     display: inline-block;
     width: 1em;
@@ -82,7 +78,6 @@ const { events, targets } = Astro.props;
   }
 
   .date {
-    font-family: var(--font-mono);
     font-size: var(--text-sm);
     color: var(--color-muted);
     font-variant-numeric: tabular-nums;
