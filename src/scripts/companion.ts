@@ -1226,6 +1226,17 @@ export function initCompanion() {
       at: performance.now(),
     };
   };
+  /** 一度に跳んでよい横の距離。これを超える長い横跳び（画面を横切るような跳躍）はしない（#300） */
+  const leapCap = (dy: number) => leapSpan(dy).max * 1.25;
+  /** 行き先の足場の上で、横に跳べる距離に収まる所があれば、そこへ着地点を寄せる */
+  const nearer = (tx: number, ty: number) => {
+    const cap = leapCap(ty - y);
+    if (Math.abs(tx - x) <= cap) return tx;
+    const t = world && supportOf(world, tx, ty);
+    if (!t) return tx;
+    const near = clamp(x + Math.sign(tx - x) * cap, t.x1 + D.body / 2, t.x2 - D.body / 2);
+    return Math.abs(near - x) < Math.abs(tx - x) ? near : tx;
+  };
   const leap = async (
     tx: number,
     ty: number,
@@ -1239,6 +1250,24 @@ export function initCompanion() {
       const to = await approach(tx, ty);
       if (to === null) return;
       tx = to;
+    }
+    tx = nearer(tx, ty);
+    // まだ遠い（急いでいて走らなかったなど）：跳ばずに走って寄り、届かなければ足場の端から降りて、
+    // 着いた所から選び直す。足場を組んで戻るとき（approach: false）は、そのまま跳ぶ
+    const cap = leapCap(ty - y);
+    const from = world && supportOf(world);
+    if (opts.approach !== false && from && Math.abs(tx - x) > cap) {
+      const dir = Math.sign(tx - x);
+      phase = "approach";
+      await walkTo(clamp(tx - dir * cap, from.x1 + 2, from.x2 - 2), true);
+      if (grabbed) throw GRAB;
+      tx = nearer(tx, ty);
+      if (Math.abs(tx - x) > leapCap(ty - y)) {
+        await walkTo((dir > 0 ? from.x2 : from.x1) + dir * W * 0.35, true);
+        if (grabbed) throw GRAB;
+        await fall(dir * D.run * 0.5, -Infinity, true);
+        return;
+      }
     }
     phase = "leap";
     trace("leap", { x, y, tx, ty, by, on: !!(world && supportOf(world)) });
@@ -1317,7 +1346,7 @@ export function initCompanion() {
     following = true;
     let to: number | null;
     try {
-      to = velocity() < -150 ? tx : await approach(tx, ty);
+      to = velocity() < -150 ? nearer(tx, ty) : await approach(tx, ty);
     } finally {
       following = false;
     }
