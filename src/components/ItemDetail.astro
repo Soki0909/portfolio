@@ -2,7 +2,7 @@
 /**
  * 作品・活動の詳細ページ本体。
  * 冒頭（PC は画像と横並び）で「何か・何を達成したか・本人が何をしたか・どこで見られるか」を伝え、
- * 本文（作品について・担当したこと／活動内容）、動画、歩み、関連・ほかの作品へと深掘りできるようにする。
+ * 本文（作品について・担当したこと／活動内容）、画像、動画、歩み、関連・ほかの作品へと深掘りできるようにする。
  */
 import Phrase from "./Phrase.astro";
 import { render } from "astro:content";
@@ -179,6 +179,54 @@ const slug = refOf(item).replace("/", "-");
   </div>
 
   <div class="main">
+    {hasBody && (
+      <div class="prose" data-spot="body">
+        <Content />
+      </div>
+    )}
+
+    {media && gallery.length > 0 && (
+      <section aria-labelledby="gallery">
+        <SectionHeading id="gallery" title="画像" />
+        <ul class:list={["gallery", { "is-single": gallery.length === 1 }]} data-gallery>
+          {gallery.map((g) => (
+            <li
+              class:list={[
+                (g.fit ??
+                  (g.src.width / g.src.height >= 1.6 && g.src.width / g.src.height <= 2
+                    ? "cover"
+                    : "contain")) === "contain" && "is-contain",
+              ]}
+              style={g.position ? `--cover-position: ${g.position}` : undefined}
+            >
+              <figure>
+                <a
+                  href={g.src.src}
+                  class="gallery-link"
+                  data-viewer-src={g.src.src}
+                  data-viewer-width={g.src.width}
+                  data-viewer-height={g.src.height}
+                >
+                  <Picture
+                    src={g.src}
+                    alt={g.alt}
+                    widths={[480, 800, 1200]
+                      .filter((w) => w <= g.src.width)
+                      .concat(g.src.width < 480 ? [g.src.width] : [])}
+                    sizes="(min-width: 48rem) 22rem, 100vw"
+                    formats={["avif"]}
+                    fallbackFormat="webp"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </a>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
     {(youtube.length > 0 || videos.length > 0) && (
       <section aria-labelledby="videos">
         <SectionHeading id="videos" title="動画" />
@@ -226,54 +274,6 @@ const slug = refOf(item).replace("/", "-");
                   <a href={v.src}>{v.title}</a>
                 </video>
                 <figcaption>{v.title}</figcaption>
-              </figure>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )}
-
-    {hasBody && (
-      <div class="prose" data-spot="body">
-        <Content />
-      </div>
-    )}
-
-    {media && gallery.length > 0 && (
-      <section aria-labelledby="gallery">
-        <SectionHeading id="gallery" title="画像" />
-        <ul class:list={["gallery", { "is-single": gallery.length === 1 }]} data-gallery>
-          {gallery.map((g) => (
-            <li
-              class:list={[
-                (g.fit ??
-                  (g.src.width / g.src.height >= 1.6 && g.src.width / g.src.height <= 2
-                    ? "cover"
-                    : "contain")) === "contain" && "is-contain",
-              ]}
-              style={g.position ? `--cover-position: ${g.position}` : undefined}
-            >
-              <figure>
-                <a
-                  href={g.src.src}
-                  class="gallery-link"
-                  data-viewer-src={g.src.src}
-                  data-viewer-width={g.src.width}
-                  data-viewer-height={g.src.height}
-                >
-                  <Picture
-                    src={g.src}
-                    alt={g.alt}
-                    widths={[480, 800, 1200]
-                      .filter((w) => w <= g.src.width)
-                      .concat(g.src.width < 480 ? [g.src.width] : [])}
-                    sizes="(min-width: 48rem) 22rem, 100vw"
-                    formats={["avif"]}
-                    fallbackFormat="webp"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </a>
               </figure>
             </li>
           ))}
