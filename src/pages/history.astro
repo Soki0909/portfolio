@@ -574,7 +574,9 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
     position: relative;
     display: grid;
     gap: 3px;
-    transition: opacity var(--dur-hover) var(--ease-out);
+    transition:
+      background-color var(--dur-hover) var(--ease-out),
+      box-shadow var(--dur-hover) var(--ease-out);
   }
 
   .bar-title {
@@ -744,9 +746,7 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
     align-items: start;
     padding: var(--space-3) var(--space-2);
     border-bottom: var(--border);
-    transition:
-      opacity var(--dur-hover) var(--ease-out),
-      background-color var(--dur-hover) var(--ease-out);
+    transition: background-color var(--dur-hover) var(--ease-out);
   }
 
   .ev[hidden],
@@ -799,14 +799,16 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
     font-size: var(--text-xs);
   }
 
-  /* ---------- 強調（関連・?focus=） ---------- */
-  .chapters.is-highlighting .bar-row:not(.is-related),
-  .chapters.is-highlighting .ev:not(.is-related) {
-    opacity: 0.3;
-  }
-
+  /* ---------- 強調（関連・?focus=） ----------
+     関連する棒と出来事に地の色を敷く。まわりは薄くしない（本人の要望） */
   .ev.is-related {
     background: var(--color-highlight);
+  }
+
+  /* 棒の行は余白を持たないので、影で地の色を少し外へ広げる（配置は動かさない） */
+  .bar-row.is-related {
+    background: var(--color-highlight);
+    box-shadow: 0 0 0 var(--space-1) var(--color-highlight);
   }
 
   /* 絞り込みで隠した分類 */

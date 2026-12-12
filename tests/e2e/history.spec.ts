@@ -109,6 +109,24 @@ test("棒にフォーカスすると同じ作品の棒と出来事が強調さ�
   await expect(page.locator('.is-related[data-ref="works/recooplay"]')).toHaveCount(4);
 });
 
+test("棒にカーソルを合わせても、ほかの棒と出来事は薄くならない", async ({ page }) => {
+  test.skip(!!test.info().project.use.hasTouch, "ポインターのある端末だけの確認");
+  await page.goto("/history");
+  const target = page.locator("#y2026 .bar-row", { hasText: "Re:Cooplay" }).first();
+  await target.scrollIntoViewIfNeeded();
+  await target.locator(".bar-title").hover();
+  await expect(target).toHaveClass(/is-related/);
+  const others = page.locator("#y2026 .bar-row:not(.is-related), #y2026 .ev:not(.is-related)");
+  await expect(others.first()).toBeVisible();
+  const faded = await others.evaluateAll(
+    (els) => els.filter((el) => Number(getComputedStyle(el).opacity) < 1).length,
+  );
+  expect(faded).toBe(0);
+  // 強調した棒には地の色が付く
+  const bg = await target.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(bg).not.toBe("rgba(0, 0, 0, 0)");
+});
+
 test("出来事の行を押すと強調が固定され、もう一度押すと解除される", async ({ page }) => {
   await page.goto("/history");
   const ev = page.locator('#y2026 .ev[data-ref="works/omoi"]').first();

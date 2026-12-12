@@ -204,7 +204,6 @@ export function initHistory(): void {
     if (highlighted)
       for (const row of rowsByRef.get(highlighted) ?? []) row.classList.remove(RELATED);
     if (ref) for (const row of rowsByRef.get(ref) ?? []) row.classList.add(RELATED);
-    root.classList.toggle("is-highlighting", Boolean(ref));
     highlighted = ref;
   };
   const refAt = (t: EventTarget | null) =>
