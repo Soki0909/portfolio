@@ -491,6 +491,23 @@ test("詳細ページはスマホ幅で、画像を題名より先に出す", as
   expect(cover!.y).toBeLessThan(title!.y);
 });
 
+test("PC 幅の詳細ページで、画面に留まる画像は開いたときの位置から動かず、ヘッダーに隠れない", async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== "desktop", "PC 幅だけの確認");
+  await page.goto("/works/4dx-home");
+  const header = (await page.locator(".site-header").boundingBox())!;
+  const cover = page.locator(".visual-col");
+  const start = (await cover.boundingBox())!.y;
+  expect(start).toBeGreaterThanOrEqual(header.y + header.height);
+  for (const y of [40, 200, 600]) {
+    await page.evaluate((y) => window.scrollTo(0, y), y);
+    await expect
+      .poll(async () => Math.round((await cover.boundingBox())!.y))
+      .toBe(Math.round(start));
+  }
+});
+
 test("詳細ページの冒頭は、ヘッダーと一覧へ戻る導線のあいだを空けすぎない", async ({ page }) => {
   await page.goto("/works/omoi");
   const header = await page.locator(".site-header").boundingBox();

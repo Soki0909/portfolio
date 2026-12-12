@@ -353,6 +353,23 @@ const slug = refOf(item).replace("/", "-");
       frame.focus();
     });
   }
+
+  // PC 幅で画面に留める画像は、開いたときの位置のまま留める（途中で少し動いてから止まらない）。
+  // 画面が低くて収まらないときは、下が切れない高さまで上げる（ヘッダーより上には行かない）
+  const col = document.querySelector<HTMLElement>(".visual-col");
+  const hero = col?.closest<HTMLElement>(".hero");
+  if (col && hero) {
+    const pin = () => {
+      const header = document.querySelector(".site-header")?.getBoundingClientRect().height ?? 0;
+      const natural =
+        hero.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(hero).paddingTop);
+      const fit = innerHeight - col.offsetHeight - 16;
+      col.style.setProperty("--cover-top", `${Math.max(header + 16, Math.min(natural, fit))}px`);
+    };
+    pin();
+    addEventListener("resize", pin);
+    addEventListener("load", pin);
+  }
 </script>
 
 <style>
@@ -425,10 +442,12 @@ const slug = refOf(item).replace("/", "-");
       align-items: start;
     }
 
-    /* 左の列（成果・技術）が長いときは、画像を画面に留めて右の列の空白を目立たせない（#156） */
+    /* 左の列（成果・技術）が長いときは、画像を画面に留めて右の列の空白を目立たせない（#156）。
+       開いたときの位置のまま留める（--cover-top は下のスクリプトが測る）。
+       JS なしでは、固定のヘッダー（高さ約 8u。html の scroll-padding-top と同じ 9u で見込む）の下に留める */
     .visual-col {
       position: sticky;
-      top: var(--space-7);
+      top: var(--cover-top, calc(var(--u) * 9 + var(--space-5)));
     }
   }
 
