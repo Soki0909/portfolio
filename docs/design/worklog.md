@@ -10,7 +10,7 @@
   https://docs.google.com/document/d/1FgWCIdbfklK62sx7Lnqv66kYPr_xfXMovrtPa5UG2yw/edit
 - プロジェクトフォルダ：https://drive.google.com/drive/folders/1rhR-fFI1RV9oJowKynuWOvJNZ-IG3Sxw
 - 既存アイコン：Drive「眼鏡っぽいアイコン.png」（file id 1j4hVbxxnzT6Q9NARdZ-bLf3yiMypglGC、1024px、白地に黒線）
-- 参考：https://cp20.dev/ （情報設計）、https://github.com/jphacks/kz_2613/blob/main/README.md （見出しの遊び心）
+- 参考：参考にしたポートフォリオサイト（情報設計。名前は書かない）、https://github.com/jphacks/kz_2613/blob/main/README.md （見出しの遊び心）
 - リポジトリのルール：CLAUDE.md、docs/decisions/
 
 ## 状態
@@ -66,7 +66,7 @@
 
 ## 第4版（2026-12-05〜、#77）
 
-第3版への本人の指摘（遊び心が足りない、設計思想を尊重、入口の反転、riochin.dev のアイコン、絞り込みの最小化、余白・文字、画面比率）を受けた改善。決定は ADR 0014。
+第3版への本人の指摘（遊び心が足りない、設計思想を尊重、入口の反転、参考サイトのアイコン、絞り込みの最小化、余白・文字、画面比率）を受けた改善。決定は ADR 0014。
 
 - [x] 見出しのキャラクター（Buddy）：ページ見出し・主な実績・フッター。目がポインターとスクロールに反応、瞬き、押すと持ち物が動く
 - [x] 入口：押した位置から円が広がって白黒反転。反転中に開くと白に戻してから進む
