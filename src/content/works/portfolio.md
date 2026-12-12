@@ -10,6 +10,7 @@ status: 継続開発中
 tech: [Astro, TypeScript, CSS, Cloudflare Workers, Playwright, Vitest, GitHub Actions]
 links:
   - { label: GitHub, url: "https://github.com/Soki0909/portfolio", kind: repo }
+  - { label: 紹介記事を読む, url: "https://zenn.dev/9me/articles/f56d6e429bdf2b", kind: article }
 related: [works/old-portfolio]
 ---
 

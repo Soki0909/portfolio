@@ -1,4 +1,12 @@
 # 記事（外部サイトに掲載）と発表
+- id: portfolio-intro
+  kind: article
+  title: 新しくポートフォリオを作りました！
+  date: "2026-12-12"
+  venue: Zenn
+  url: https://zenn.dev/9me/articles/f56d6e429bdf2b
+  related: [works/portfolio]
+
 - id: sum-equals-concat
   kind: article
   title: 「33から88までの和が3388になる」現象の一般化
