@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 
 const events = (page: import("@playwright/test").Page) => page.locator(".ev:visible");
 
-test("年ごとの章に、作品・活動の棒と出来事（全 30 件）を表示する", async ({ page }) => {
+test("年ごとの章に、作品・活動の棒と出来事（全 31 件）を表示する", async ({ page }) => {
   await page.goto("/history");
-  await expect(page.locator(".ev")).toHaveCount(30);
+  await expect(page.locator(".ev")).toHaveCount(31);
   await expect(page.getByRole("heading", { level: 2, name: "2026" })).toBeVisible();
   // 2026 年の章：作品と活動の見出しの下に棒が並び、受賞は棒の上のトロフィー
   const y2026 = page.locator("#y2026");
@@ -21,7 +21,7 @@ test("JS なしでも全項目が見え、絞り込みのボタンは出ない",
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto(new URL("/history?show=award", test.info().project.use.baseURL).href);
-  await expect(events(page)).toHaveCount(30);
+  await expect(events(page)).toHaveCount(31);
   await expect(page.getByRole("button", { name: "絞り込む" })).toBeHidden();
   await context.close();
 });
@@ -59,7 +59,7 @@ test("「絞り込む」のポップアップで分類と期間を選び、URL �
   await page.getByRole("button", { name: "絞り込む" }).click();
   await dialog.getByRole("button", { name: "すべて表示" }).click();
   await dialog.getByRole("button", { name: "表示する" }).click();
-  await expect(events(page)).toHaveCount(30);
+  await expect(events(page)).toHaveCount(31);
   await expect(page).toHaveURL(/\/history$/);
   await expect(page.locator("[data-history-state]")).toHaveText("すべての期間／すべての分類");
 });
@@ -162,12 +162,12 @@ test("棒そのものを押しても詳細へ移動できる（押せる範囲�
 
 test("以前の ?range= を付けて開いても、全項目を表示する", async ({ page }) => {
   await page.goto("/history?range=2026");
-  await expect(events(page)).toHaveCount(30);
+  await expect(events(page)).toHaveCount(31);
 });
 
 test("範囲外や数でない期間の URL は無視して、すべての期間を表示する（#193）", async ({ page }) => {
   await page.goto("/history?show=xyz&from=abc&to=1999");
-  await expect(events(page)).toHaveCount(30);
+  await expect(events(page)).toHaveCount(31);
   await expect(page.locator("[data-history-state]")).toHaveText("すべての期間／すべての分類");
 });
 

@@ -153,6 +153,32 @@ button {
   letter-spacing: 0;
 }
 
+/*
+ * 作品・活動のカード（ItemCard の行）の並べ方（#292）。
+ * 狭い画面は 1 列、広い画面は 2 列にして横幅を使い切る。区切り線はカードの上に引き、
+ * 見出しの線のすぐ下に来る最初の段には引かない。
+ */
+.card-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: calc(var(--space-5) * -1);
+}
+
+.card-list > * + * {
+  border-top: var(--border);
+}
+
+@media (min-width: 64rem) {
+  .card-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-7);
+  }
+
+  .card-list > :nth-child(2) {
+    border-top: 0;
+  }
+}
+
 /* 本文（Markdown 由来）の体裁 */
 .prose {
   max-width: var(--width-prose);

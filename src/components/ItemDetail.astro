@@ -43,8 +43,15 @@ const related = await getItems(data.related);
 /** 関連が書かれていなければ、同じ分類のほかの作品・活動へつなぐ */
 const others = related.length === 0 ? await getSiblings(item) : [];
 const events = await getEventsFor(item);
-/** 出来事が1件だけなら「成果」と同じ内容になるため、2件以上のときだけ歩みを出す */
-const showTimeline = events.length >= 2;
+/** 原稿では複数の成果を「／」で区切っている */
+const achievements = (data.achievements ?? "").split("／").filter(Boolean);
+/**
+ * 歩みには、冒頭の「成果」と重なる受賞・展示を出さない（#292）。成果がなければすべて出す。
+ * 残った出来事が成果と同じ 1 件だけなら、歩みの節は出さない。
+ */
+const timeline =
+  achievements.length > 0 ? events.filter((e) => !isPrize(e) && !e.data.showcase) : events;
+const showTimeline = timeline.length >= (achievements.length > 0 ? 1 : 2);
 const videos = "videos" in data ? data.videos : [];
 /** YouTube の紹介動画。ページの中で再生できるように「動画」の節に置く（押すまでは YouTube を読まない） */
 const youtubeId = (url: string) => {
@@ -57,8 +64,6 @@ const youtubeId = (url: string) => {
 const statusNote =
   data.status === "継続開発中" && data.period.end === null ? undefined : data.status;
 const historyHref = `/history?focus=${encodeURIComponent(refOf(item))}`;
-/** 原稿では複数の成果を「／」で区切っている */
-const achievements = (data.achievements ?? "").split("／").filter(Boolean);
 const links = sortLinks(data.links);
 const actions = links.filter((l) => l.kind !== "info");
 const infos = links.filter((l) => l.kind === "info");
@@ -283,14 +288,14 @@ const slug = refOf(item).replace("/", "-");
           title={isWork ? "開発の歩み" : "活動の歩み"}
           links={[{ label: "時系列で前後を見る", href: historyHref }]}
         />
-        <EventList events={events} />
+        <EventList events={timeline} />
       </section>
     )}
 
     {(related.length > 0 || data.seeAlso.length > 0) && (
       <section aria-labelledby="related">
         <SectionHeading id="related" title="関連" />
-        <div class="cards">
+        <div class="card-list">
           {related.map((r) => (
             <ItemCard item={r} note={kindLabel(r)} showHighlight={false} />
           ))}
@@ -314,9 +319,9 @@ const slug = refOf(item).replace("/", "-");
           title={isWork ? "ほかの作品" : "ほかの活動"}
           links={[{ label: isWork ? "すべての作品" : "すべての活動", href: listHref }]}
         />
-        <div class="cards">
+        <div class="card-list">
           {others.map((r) => (
-            <ItemCard item={r} />
+            <ItemCard item={r} showHighlight={false} />
           ))}
         </div>
       </section>
@@ -497,7 +502,7 @@ const slug = refOf(item).replace("/", "-");
     text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
   }
 
-  /* 成果：トロフィーの印と太字で、ほかの項目より先に目に入るようにする */
+  /* 成果：トロフィーの印で、ほかの項目より先に目に入るようにする（太字にはしない。#292） */
   .results {
     display: grid;
     gap: var(--space-3);
@@ -509,9 +514,9 @@ const slug = refOf(item).replace("/", "-");
     align-items: baseline;
     gap: 0.5em;
     font-family: var(--font-sans);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-bold);
-    letter-spacing: 0.08em;
+    font-size: var(--text-sm);
+    font-weight: normal;
+    color: var(--color-muted);
   }
 
   .results-label::before {
@@ -528,7 +533,6 @@ const slug = refOf(item).replace("/", "-");
     margin: 0;
     padding: 0;
     list-style: none;
-    font-weight: var(--weight-bold);
     line-height: 1.6;
   }
 
@@ -692,10 +696,6 @@ const slug = refOf(item).replace("/", "-");
   figcaption {
     margin-top: var(--space-2);
     font-size: var(--text-sm);
-  }
-
-  .cards {
-    margin-top: calc(var(--space-5) * -1);
   }
 
   .see-also {

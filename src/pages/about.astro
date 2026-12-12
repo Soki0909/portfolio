@@ -10,6 +10,9 @@ import { worksUsing } from "../lib/skills";
 import { formatPartialDate } from "../lib/dates";
 
 const awards = await getAwards();
+/** 新しい順に数件だけを出し、残りは開いて見る（ページの文字量を抑える。情報の順序は変えない。#292） */
+const recentAwards = awards.slice(0, 6);
+const olderAwards = awards.slice(6);
 const workTech = (await getWorks()).map((w) => ({
   ref: `works/${w.id}`,
   title: w.data.title,
@@ -74,13 +77,13 @@ const glyphs: Record<string, string> = {
           <a href="/works/4dx-home">4DX@HOME</a>、普通の画面を指で操作する
           <a href="/works/screact">Screact</a>、一人用ゲームを協力プレイにする
           <a href="/works/recooplay">Re:Cooplay</a>
-          を作ってきました。機能をたくさん並べるより、作品の中心になる一つの体験を成り立たせることを重視しています。特定の映像や画面に限らず、どんな映像・画面・ゲームにも使える仕組みとして作ります。最近は、専用の機器を用意しなくても、手元にあるスマートフォンとPCだけで実現することにもこだわっています。
+          を作ってきました。機能を並べるより、中心になる一つの体験を成り立たせることを重視しています。最近は、手元にあるスマートフォンとPCだけで実現することにもこだわっています。
         </p>
         <p>
-          チーム開発では、まず何を実現したいのかを整理し、システム全体を設計して、実際に動く体験を作ることを大切にしています。仕様書やREADMEを書き、開発の意図や使い方が伝わるようにすることも好きです。
+          チーム開発では、何を実現したいのかを整理してから全体を設計し、実際に動く体験を作ることを大切にしています。仕様書やREADMEで、開発の意図や使い方を伝えることも好きです。
         </p>
         <p>
-          チームでは、先頭に立って引っ張るよりも、誰も置いていかないことを大切にしています。理解が追いついていない人がいるまま先へ進まず、説明と確認を重ねて全員が同じ理解を持てるようにし、認識のずれがあれば早めにすり合わせます。一部の人だけで決めず、チームとして合意してから進めます。
+          チームでは、先頭に立って引っ張るよりも、誰も置いていかないことを大切にしています。説明と確認を重ねて全員が同じ理解を持てるようにし、チームとして合意してから進めます。
         </p>
       </div>
     </section>
@@ -102,9 +105,9 @@ const glyphs: Record<string, string> = {
           </tr>
         </thead>
         <tbody>
-          {awards.map((a) => (
+          {recentAwards.map((a) => (
             <tr>
-              <td class="date">{formatPartialDate(a.data.start).slice(0, 7)}</td>
+              <td class="date">{formatPartialDate(a.data.start).slice(0, 7).replace("-", ".")}</td>
               <td>
                 <Phrase text={a.data.award ?? ""} />
               </td>
@@ -119,6 +122,41 @@ const glyphs: Record<string, string> = {
           ))}
         </tbody>
       </table>
+      {olderAwards.length > 0 && (
+        <details class="more-awards">
+          <summary>それより前の受賞・発表（{olderAwards.length}件）</summary>
+          <table class="awards" aria-label="それより前の受賞・発表">
+            <thead>
+              <tr>
+                <th scope="col">時期</th>
+                <th scope="col">実績</th>
+                <th scope="col" class="work">
+                  作品・活動
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {olderAwards.map((a) => (
+                <tr>
+                  <td class="date">
+                    {formatPartialDate(a.data.start).slice(0, 7).replace("-", ".")}
+                  </td>
+                  <td>
+                    <Phrase text={a.data.award ?? ""} />
+                  </td>
+                  <td class="work">
+                    {a.item && (
+                      <a href={hrefOf(a.item)}>
+                        <Phrase text={a.item.data.title} />
+                      </a>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
     </section>
 
     <section class="section" aria-labelledby="skills">
@@ -221,9 +259,19 @@ const glyphs: Record<string, string> = {
 </BaseLayout>
 
 <style>
-  /* 段落が長いので、ほかの本文より広い幅で組み、右の空きを減らす（#129） */
+  /* 1 列のまま、1 行の字数を抑えて読みやすくする（#129、#292） */
   .approach {
-    max-width: 56rem;
+    max-width: 42rem;
+  }
+
+  .more-awards summary {
+    padding-block: var(--space-3);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  .more-awards[open] summary {
+    border-bottom: var(--border);
   }
 
   .profile {
@@ -378,8 +426,8 @@ const glyphs: Record<string, string> = {
   }
 
   .awards .date {
-    font-family: var(--font-mono);
     font-size: var(--text-sm);
+    color: var(--color-muted);
     white-space: nowrap;
   }
 
