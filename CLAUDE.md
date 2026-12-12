@@ -19,7 +19,7 @@
 ## 掲載ルール（厳守）
 
 - 掲載内容の正本は Drive「07_エンジニア中心の掲載範囲_v4」の `pages/`、`works/`、`activities/`、`history-public.json`。実装後は本リポジトリの `src/content/` と `src/data/` が実行時の正本。
-- v4 の `pending/`（公開保留 5 件）、`internal/`、監査記録、非公開 Vault の内容は**リポジトリにもビルドにも含めない**。
+- v4 の `pending/`（公開保留 5 件）、`internal/`、監査記録、非公開 Vault の内容は**リポジトリにもビルドにも含めない**。本人の Obsidian Vault（`Soki0909/obsidian-vault`）は掲載候補を探す参照にしてよいが、載せるのは本人が公開してよいと確かめた事実だけ。サイトを更新したら Vault も更新する（`docs/operations.md`「Obsidian Vault との同期」）。
 - 事実を創作しない。数値・役割・受賞は原稿にあるものだけを使う。不足は推測で補わず報告する。
 - 個人情報（住所・電話・学籍番号・メールアドレス等）は掲載しない。
 - `pnpm verify:dist` が公開禁止語・保留 ID・メールアドレス・内部リンク切れを検査する。禁止語を増やすときは `scripts/verify-dist.mjs` に追加する。
