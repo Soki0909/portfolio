@@ -1,6 +1,6 @@
 /**
  * プロフィール。Home と About で使う構造化情報。
- * About の文章（開発で大切にしていること等）は src/pages/about.astro に書く。
+ * About の文章（考え方等）は src/pages/about.astro に書く。
  */
 
 export interface ExternalLink {

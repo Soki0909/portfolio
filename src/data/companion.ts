@@ -164,8 +164,8 @@ export const pageLines = {
       profile: { about: ["まずは自己紹介から"] },
       approach: {
         item: "question",
-        say: ["作るときに大事にしてることだよ"],
-        about: ["開発の考え方が書いてあるよ"],
+        say: ["どう考えて作るか、だよ"],
+        about: ["発想と作り方、チームでの進め方だよ"],
       },
       awards: {
         item: "cup",
