@@ -165,7 +165,7 @@ export const pageLines = {
       approach: {
         item: "question",
         say: ["どう考えて作るか、だよ"],
-        about: ["発想と作り方、チームでの進め方だよ"],
+        about: ["ものづくりとチーム開発の考え方だよ"],
       },
       awards: {
         item: "cup",
