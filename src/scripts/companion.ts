@@ -1737,7 +1737,13 @@ export function initCompanion() {
   /** 足もとの足場。重なる足場が 1〜2px ずれて並ぶときは、いちばん近い高さ（同じなら広いほう）を選ぶ */
   const supportOf = (w: World, px = x, py = y) => {
     let best: Surface | null = null;
-    const score = (s: Surface) => (s.made ? 10 : 0) + Math.abs(s.y - py) - (s.x2 - s.x1) * 1e-4;
+    // 端を 1px まで許すが、x を実際に含む足場を先に選ぶ。同じ高さで隣り合う足場の境目の少し先に
+    // 立つと、幅の広い隣の足場を選び続け、そこから乗り移る経路を何度も歩き直していた（#324）
+    const score = (s: Surface) =>
+      (s.made ? 10 : 0) +
+      (px < s.x1 || px > s.x2 ? 5 : 0) +
+      Math.abs(s.y - py) -
+      (s.x2 - s.x1) * 1e-4;
     for (const s of w.surfaces)
       if (px >= s.x1 - 1 && px <= s.x2 + 1 && Math.abs(s.y - py) < 3)
         if (!best || score(s) < score(best)) best = s;
@@ -2957,6 +2963,15 @@ export function initCompanion() {
           loots: loots.map((l) => ({ item: l.item, x: l.x, y: l.y })),
         }),
         trace: () => traces.join(String.fromCharCode(10)),
+        /** その点で立っていることになる足場 [x1, x2, y]（#324） */
+        supportAt: (px: number, py: number) => {
+          const s = supportOf(
+            refresh(scrollY - innerHeight * 0.2, scrollY + innerHeight * 1.2),
+            px,
+            py,
+          );
+          return s && [s.x1, s.x2, s.y];
+        },
         plan: () => {
           const v = view();
           const h = v.bottom - v.top;
