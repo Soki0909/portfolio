@@ -52,14 +52,23 @@ export function initEntrance() {
    * 動きが見えない（#183）。部品をばらした状態で止めておき、遷移が終わってから動かす
    */
   let run = 0;
+  // 組み上がり終えたら data-built を付ける。キャラクター（scripts/companion.ts）は、これを待ってから
+  // ロゴの上へ降りる（組み上がる前の部品に降りると、部品が動いて足場を失う。#322）
+  const built = (id: number) => {
+    if (id === run) logo.setAttribute("data-built", "");
+  };
   const assemble = async (reveal: Promise<ViewTransition | null | undefined>) => {
     const id = ++run;
+    logo.removeAttribute("data-built");
     for (const a of logo.getAnimations({ subtree: true })) a.cancel();
     const anims = assemblePieces(
       logo,
       seen ? { duration: 760, stagger: 24 } : { delay: 200, duration: 900, stagger: 36 },
     );
-    if (!anims.length) return;
+    if (!anims.length) {
+      built(id);
+      return;
+    }
     for (const a of anims) a.pause();
     try {
       // 遷移の合図が来ないブラウザでも、少し待てば動き出す
@@ -69,7 +78,10 @@ export function initEntrance() {
       /* 遷移が中断されても組み上げる */
     }
     // 待つあいだに組み直しが始まっていたら、古い動きは使わない
-    if (id === run) for (const a of anims) a.play();
+    if (id !== run) return;
+    for (const a of anims) a.play();
+    await Promise.allSettled(anims.map((a) => a.finished));
+    built(id);
   };
   void assemble(
     (window as unknown as { __pageReveal?: Promise<ViewTransition | null> }).__pageReveal ??

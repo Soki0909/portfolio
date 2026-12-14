@@ -121,6 +121,12 @@ async function run() {
       const L = (s) => `${w} ${path} ${s}`;
       await page.goto(BASE + path);
       await page.mouse.move(w / 2, (heights[w] ?? 800) / 2);
+      // 入口では、ロゴが組み上がってから降りる（#322）。落ち着くまでの時間は組み上がってから数える
+      if (path === "/")
+        await page
+          .locator("[data-logo-wrap] [data-kume][data-built]")
+          .waitFor({ state: "attached", timeout: 5000 })
+          .catch(() => {});
       await settled(page, L("表示"));
       // 1. ゆっくり読み進める（下へ）→ 戻る（上へ）
       await readAlong(page, L("読み進める↓"), 90, QUICK ? 10 : 24, 140);
