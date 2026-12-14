@@ -174,6 +174,110 @@ test.describe("相棒", () => {
     await expect(c).not.toHaveCSS("position", "fixed");
   });
 
+  /** ?buddy-debug の記録（「時刻 種類 {...}」の行）を種類と内容に分ける */
+  const traceOf = async (page: Page) =>
+    (
+      await page.evaluate(() =>
+        (window as unknown as { __buddy: { trace(): string } }).__buddy.trace(),
+      )
+    )
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => {
+        const [, kind = "", json = "{}"] = line.match(/^\d+ (\S+) ?(.*)$/) ?? [];
+        return { kind, data: JSON.parse(json || "{}") as Record<string, number> };
+      });
+
+  /** 入口から Open で Home へ進み、相棒が現れる（前のページから跳び降り始める）まで待つ */
+  const arriveHome = async (page: Page) => {
+    await page.addInitScript(() => sessionStorage.setItem("kume-buddy-debug", "1"));
+    await page.goto("/");
+    await expect(page.locator("[data-companion]")).toHaveClass(/is-on/);
+    await page.waitForTimeout(2500);
+    await page.getByRole("link", { name: /Open/ }).click();
+    await expect(page).toHaveURL(/\/home$/);
+    await expect(page.locator("[data-companion]")).toHaveClass(/is-on/, { timeout: 8000 });
+  };
+
+  test("着いて跳び降りている途中にスクロールしても、ほかの動きが割り込まない（#320）", async ({
+    page,
+  }) => {
+    await arriveHome(page);
+    for (let i = 0; i < 3; i++) {
+      await page.evaluate(() => scrollBy(0, 120));
+      await page.waitForTimeout(40);
+    }
+    await page.waitForTimeout(2500);
+    const t = await traceOf(page);
+    const from = t.findIndex((e) => e.kind === "arrive");
+    expect(from, "着いた記録がある").toBeGreaterThanOrEqual(0);
+    const to = t.findIndex((e, i) => i > from && e.kind === "land");
+    // 着いてから最初に着地するまでは、跳び降りる一つの動き（跳ぶ・跳び板で跳ぶ・落ちる）だけ
+    const kinds = t.slice(from + 1, to).map((e) => e.kind);
+    expect(["leap", "spring,leap", "fall"]).toContain(kinds.join(","));
+  });
+
+  test("着いて跳び降りている途中に掴むと、掴まれている状態になる（#321）", async ({ page }) => {
+    await arriveHome(page);
+    const c = page.locator("[data-companion]");
+    // 動いている体をポインターで追うのは難しいので、宙にいるあいだに体へ直接ポインターの操作を送る
+    await page.waitForFunction(
+      () =>
+        (window as unknown as { __buddy: { state(): { mode: string } } }).__buddy.state().mode ===
+        "air",
+      null,
+      { timeout: 5000, polling: 16 },
+    );
+    await page.evaluate(() => {
+      const hop = document.querySelector("[data-companion] [data-buddy-hop]")!;
+      const r = hop.getBoundingClientRect();
+      const at = (dx: number) => ({
+        pointerId: 7,
+        isPrimary: true,
+        bubbles: true,
+        clientX: r.left + r.width / 2 + dx,
+        clientY: r.top + r.height / 2,
+      });
+      hop.dispatchEvent(new PointerEvent("pointerdown", at(0)));
+      hop.dispatchEvent(new PointerEvent("pointermove", at(30)));
+    });
+    await expect(c).toHaveClass(/is-held/);
+    // 掴んでいるあいだ、立っている扱いに戻らない
+    for (let i = 0; i < 5; i++) {
+      await page.waitForTimeout(200);
+      const mode = await page.evaluate(
+        () =>
+          (window as unknown as { __buddy: { state(): { mode: string } } }).__buddy.state().mode,
+      );
+      expect(mode).toBe("held");
+    }
+    await page.evaluate(() =>
+      document
+        .querySelector("[data-companion] [data-buddy-hop]")!
+        .dispatchEvent(new PointerEvent("pointerup", { pointerId: 7, bubbles: true })),
+    );
+    await expect(c).not.toHaveClass(/is-held/);
+  });
+
+  test("ほかのページから入口へ戻ると、ロゴが組み上がってから降りる（#322）", async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem("kume-buddy-debug", "1"));
+    await page.goto("/works");
+    await expect(page.locator("[data-companion]")).toHaveClass(/is-on/);
+    await page.waitForTimeout(2500);
+    await page.locator("a.end-mark").click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.waitForTimeout(5000);
+    const t = await traceOf(page);
+    const vh = page.viewportSize()!.height;
+    // 組み上がる前の部品に降りると、部品が動いて足場を失い、画面の下まで落ちる
+    const floor = t.filter((e) => e.kind === "land" && e.data.y! > vh - 10);
+    expect(floor, "画面の下まで落ちていない").toHaveLength(0);
+    // 降りた所から、すぐ落ちない（着地の次の動きが、着いた高さからの落下でない）
+    const first = t.findIndex((e) => e.kind === "land");
+    const next = t[first + 1];
+    expect(next?.kind === "fall" && next.data.y === t[first]!.data.y).toBe(false);
+  });
+
   test("着くと一言いい、Home では区切りごとに持ち替える", async ({ page }) => {
     await page.goto("/home");
     const c = page.locator("[data-companion]");

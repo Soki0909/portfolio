@@ -553,6 +553,12 @@ export function initCompanion() {
   /** 急ぐ（文字に重なっていたので退く） */
   let hurry = false;
   let busy = false;
+  /**
+   * 起動している（現れて最初の目指す点へ降りるまで。begin）。そのあいだは、ふだんの移動（run）・
+   * 待機中の小さな動き（idle）・足もとの確認などを始めない。同じ位置を二つの処理が書き換えると、
+   * 二か所に着地する（#320）
+   */
+  let booting = true;
   let grabbed = false;
   let world: World | null = null;
   const bars: Bar[] = [];
@@ -2298,7 +2304,7 @@ export function initCompanion() {
   /** 落ち着けなかった回数（続くときは間をあけて、休まず動き続けないようにする） */
   let restless = 0;
   async function run() {
-    if (running || mode === "hidden" || grabbed || isOff()) return;
+    if (running || booting || mode === "hidden" || grabbed || isOff()) return;
     running = true;
     let settled = false;
     try {
@@ -2655,7 +2661,7 @@ export function initCompanion() {
   const checkSupport = () => {
     clearTimeout(supportTimer);
     supportTimer = window.setTimeout(() => {
-      if (mode !== "stand" || running || busy || grabbed) return;
+      if (mode !== "stand" || running || booting || busy || grabbed) return;
       const w = refresh(y - innerHeight * 0.5, y + innerHeight * 0.5);
       syncLoots(w);
       let best: Surface | null = null;
@@ -2826,7 +2832,7 @@ export function initCompanion() {
   const idle = () => {
     setTimeout(
       async () => {
-        if (mode === "stand" && !running && !busy && !grabbed && comfortable()) {
+        if (mode === "stand" && !running && !booting && !busy && !grabbed && comfortable()) {
           busy = true;
           interrupt = false;
           try {
@@ -2864,7 +2870,7 @@ export function initCompanion() {
   /* ---------- 入口：画面を押すと反応する ---------- */
   if (stage) {
     stage.addEventListener("pointerdown", (e) => {
-      if (mode !== "stand" || running || busy || grabbed) return;
+      if (mode !== "stand" || running || booting || busy || grabbed) return;
       setFace(e.clientX + scrollX > x ? 1 : -1);
       look(LOOK, e.clientY - (y - scrollY) > 0 ? LOOK * 0.5 : -LOOK * 0.5);
       expr("wide", 700);
@@ -3052,7 +3058,32 @@ export function initCompanion() {
   }
 
   /* ---------- 始まり ---------- */
-  const begin = async () => {
+  /**
+   * 入口のロゴが組み上がり終わるのを待つ。入口のスクリプト（scripts/entrance.ts）が終わったときに
+   * data-built を付ける。どちらのスクリプトが先に動くかは決まっていないので、アニメーションを探さず
+   * 印を待つ（#322）。印が付かないとき（動きを減らす設定の切り替えなど）も、決まった時間で先へ進む
+   */
+  const logoBuilt = () =>
+    new Promise<void>((resolve) => {
+      const logo = document.querySelector("[data-logo-wrap] [data-kume]");
+      if (!logo || logo.hasAttribute("data-built")) return resolve();
+      const ob = new MutationObserver(() => {
+        if (!logo.hasAttribute("data-built")) return;
+        ob.disconnect();
+        resolve();
+      });
+      ob.observe(logo, { attributes: true, attributeFilter: ["data-built"] });
+      window.setTimeout(() => {
+        ob.disconnect();
+        resolve();
+      }, 4000);
+    });
+
+  /**
+   * 現れて、最初の目指す点へ降りるまで（前のページから来た・入口・直接開いた）。終わったら begin が
+   * ふだんの移動を始める
+   */
+  const boot = async () => {
     // 前のページから来たかを決める前に、前のページの位置を置き終える（Companion.astro）。先読みしたページが
     // 表示に切り替わるときは、こちらが先に起動することがあり、置かれる前に「直接開いた」と決めると、
     // あとから付く画面基準の配置（fixed）が残り、スクロールした分だけずれて描かれる（#318）
@@ -3083,6 +3114,8 @@ export function initCompanion() {
               !el.contains((an.effect as KeyframeEffect | null)?.target ?? null),
           );
         await Promise.race([Promise.allSettled(settling.map((an) => an.finished)), wait(1200)]);
+        // 入口へ戻ったとき：ロゴは遷移が終わってから組み上がる。組み上がる前の部品に降りない（#322）
+        if (stage) await logoBuilt();
       } catch {}
       const r = el.getBoundingClientRect();
       x = r.left + r.width / 2 + scrollX;
@@ -3130,14 +3163,15 @@ export function initCompanion() {
           if (t && t.y < y - W * 1.5) await spring(t.x, t.y);
           else if (t) await leap(t.x, t.y);
           else await fall();
-        } catch {}
+        } catch {
+          // 掴まれた（掴まれた状態のまま。#321）
+        }
       }
-      mode = "stand";
+      if (!grabbed) mode = "stand";
       if (carried)
         window.setTimeout(() => say(pickOne(lines.arrive)), sayEnd - performance.now() + 600);
       else say(pickOne(lines.arrive), true);
       placeLoots();
-      run();
       return;
     }
     if (stage) {
@@ -3146,7 +3180,7 @@ export function initCompanion() {
       try {
         seen = sessionStorage.getItem("kume-entered") === "1";
       } catch {}
-      await wait(seen ? 800 : 1700);
+      await Promise.all([wait(seen ? 800 : 1700), logoBuilt()]);
       const v = view();
       const w = refresh(v.top, v.bottom);
       const logo = document.querySelector("[data-logo-wrap]")?.getBoundingClientRect();
@@ -3172,12 +3206,13 @@ export function initCompanion() {
         if (t) await leap(t.x, t.y, { crouch: false, rise: W * 0.8 });
         else await fall();
         rest = { x, y };
-      } catch {}
-      mode = "stand";
+      } catch {
+        // 掴まれた（掴まれた状態のまま。#321）
+      }
+      if (!grabbed) mode = "stand";
       expr("happy", 1000);
       say(pickOne(lines.arrive), true);
       placeLoots();
-      run();
       return;
     }
     // 直接開いた：見出しの目印の位置で、面の内側から顔を出す
@@ -3228,6 +3263,16 @@ export function initCompanion() {
     );
     say(pickOne(lines.arrive));
     placeLoots();
+  };
+  const begin = async () => {
+    try {
+      await boot();
+    } catch {
+      // 想定外のことが起きても、ふだんの移動は始める
+      if (!grabbed && mode !== "hidden") mode = "stand";
+    } finally {
+      booting = false;
+    }
     run();
   };
 
