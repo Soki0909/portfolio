@@ -62,6 +62,9 @@ const item = page.item;
       say.classList.add("is-on");
     }
   };
+  // 表示に切り替わったときは、head のスクリプトの合図で相棒（scripts/companion.ts）がこれより先に
+  // 起動することがある。相棒は起動の経路を決める前にここを呼ぶ（位置は一度読むと消すので、二度目は何もしない。#318）
+  window.__buddyPlace = place;
   if (document.prerendering) document.addEventListener("prerenderingchange", place, { once: true });
   else place();
 </script>
