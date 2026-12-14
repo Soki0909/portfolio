@@ -3053,6 +3053,10 @@ export function initCompanion() {
 
   /* ---------- 始まり ---------- */
   const begin = async () => {
+    // 前のページから来たかを決める前に、前のページの位置を置き終える（Companion.astro）。先読みしたページが
+    // 表示に切り替わるときは、こちらが先に起動することがあり、置かれる前に「直接開いた」と決めると、
+    // あとから付く画面基準の配置（fixed）が残り、スクロールした分だけずれて描かれる（#318）
+    (window as { __buddyPlace?: () => void }).__buddyPlace?.();
     try {
       if (localStorage.getItem(VIZ_STORE) === "1") void setViz(true);
     } catch {}
@@ -3230,8 +3234,11 @@ export function initCompanion() {
   // 消しているときは始めず、表示に切り替えたときに始める（#264）。
   // 動いている途中で消したら一言を引っ込めて止まり、表示に戻したらその場から動き出す
   let begun = false;
+  const prerendering = () => !!(document as Document & { prerendering?: boolean }).prerendering;
   const start = () => {
-    if (begun || isOff()) return;
+    // 先読み中は始めない。先読み中にも届く合図（pageshow で当て直す表示の切り替え）で始めると、
+    // 前のページの位置が残る前に「直接開いた」と決めてしまう（#318）
+    if (begun || isOff() || prerendering()) return;
     begun = true;
     void begin();
   };
@@ -3241,7 +3248,6 @@ export function initCompanion() {
     else start();
   });
   // 先読みしたページでは、表示に切り替わってから始める（前のページから一緒に来たかは、そのとき分かる）
-  if ((document as Document & { prerendering?: boolean }).prerendering)
-    document.addEventListener("prerenderingchange", start, { once: true });
+  if (prerendering()) document.addEventListener("prerenderingchange", start, { once: true });
   else start();
 }

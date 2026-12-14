@@ -117,6 +117,63 @@ test.describe("相棒", () => {
     expect(Math.abs(n![1]! - o![1]!)).toBeLessThan(2);
   });
 
+  test("先読みした Home へ移ってすぐスクロールしても、描かれる位置が足場とずれない（#318）", async ({
+    page,
+  }) => {
+    // ヘッドレスのブラウザは先読みしないので、先読みしたページが表示に切り替わるときの順番を真似る：
+    // 読み込みは先読み中（document.prerendering）として進め、前のページが位置を残したあとで
+    // prerenderingchange を送る（head の配色・キャラクターの切り替え → 相棒の位置 → 相棒の起動の順に受ける）
+    await page.addInitScript(() => {
+      sessionStorage.setItem("kume-buddy-debug", "1");
+      const w = window as unknown as { __prerendering: boolean };
+      w.__prerendering = true;
+      Object.defineProperty(document, "prerendering", {
+        configurable: true,
+        get: () => w.__prerendering,
+      });
+    });
+    await page.goto("/home");
+    const c = page.locator("[data-companion]");
+    await page.waitForTimeout(500);
+    await expect(c).not.toHaveClass(/is-on/);
+    await page.evaluate(() => {
+      sessionStorage.setItem(
+        "kume-buddy",
+        JSON.stringify({
+          vx: innerWidth / 2,
+          vy: innerHeight * 0.4,
+          face: 1,
+          item: "box",
+          t: Date.now(),
+        }),
+      );
+      (window as unknown as { __prerendering: boolean }).__prerendering = false;
+      document.dispatchEvent(new Event("prerenderingchange"));
+    });
+    await expect(c).toHaveClass(/is-on/);
+    await page.mouse.move(200, 300);
+    await page.mouse.wheel(0, 400);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+    // 描かれた足もと（画面）と、相棒が覚えている足もと（文書）が一致する
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const el = document.querySelector<HTMLElement>("[data-companion]")!;
+            const st = (
+              window as unknown as { __buddy: { state: () => { x: number; y: number } } }
+            ).__buddy.state();
+            const r = el.getBoundingClientRect();
+            return Math.round(
+              Math.hypot(r.left + r.width / 2 + scrollX - st.x, r.bottom + scrollY - st.y),
+            );
+          }),
+        { timeout: 6000, message: "描かれた足もとが相棒の位置と一致する" },
+      )
+      .toBeLessThan(2);
+    await expect(c).not.toHaveCSS("position", "fixed");
+  });
+
   test("着くと一言いい、Home では区切りごとに持ち替える", async ({ page }) => {
     await page.goto("/home");
     const c = page.locator("[data-companion]");
