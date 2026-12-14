@@ -292,6 +292,45 @@ test.describe("相棒", () => {
     await expect(c).toHaveAttribute("data-holding", "box", { timeout: 8000 });
   });
 
+  test("同じ高さで隣り合う足場の境目を越えたら、越えた先の足場に立っている（#324, #325）", async ({
+    page,
+  }) => {
+    // 境目の少し先に立つと、幅の広い手前の足場を選び続け、先の足場へ乗り移る経路を歩き直していた
+    let found = false;
+    for (const path of ["/works/kyoin-assist", "/home", "/works", "/about"]) {
+      await page.goto(`${path}?buddy-debug`);
+      await expect(page.locator("[data-companion]")).toHaveClass(/is-on/);
+      const r = await page.evaluate(() => {
+        type S = { x1: number; x2: number; y: number; made?: boolean };
+        const B = (
+          window as unknown as {
+            __buddy: {
+              world(): { surfaces: S[] };
+              supportAt(x: number, y: number): [number, number, number] | null;
+            };
+          }
+        ).__buddy;
+        const S = B.world().surfaces.filter((s) => !s.made);
+        for (const a of S)
+          for (const b of S)
+            if (
+              a !== b &&
+              Math.abs(a.x2 - b.x1) < 0.01 &&
+              a.y === b.y &&
+              a.x2 - a.x1 > b.x2 - b.x1 &&
+              b.x2 - b.x1 > 4
+            )
+              return { want: b.x1, got: B.supportAt(b.x1 + 0.5, b.y)?.[0] };
+        return null;
+      });
+      if (!r) continue;
+      found = true;
+      expect(r.got).toBe(r.want);
+      break;
+    }
+    expect(found, "境目のある足場が見つかる").toBe(true);
+  });
+
   test("掴んで運べ、放すと落ちて目指す点へ戻る。リンクは押されない", async ({ page }) => {
     await page.goto("/works?buddy-debug");
     const c = page.locator("[data-companion]");
