@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="242" height="96" viewBox="0 0 242 96">
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+.mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+.fg { fill: #1f2328; } .muted { fill: #59636e; } .bgc { fill: #ffffff; }
+.box { fill: none; stroke: #d1d9e0; stroke-width: 1; }
+.box-strong { fill: none; stroke: #1f2328; stroke-width: 1; }
+.box-faint { fill: #f6f8fa; stroke: #d1d9e0; stroke-width: 1; }
+.ln { fill: none; stroke: #d1d9e0; stroke-width: 1; }
+.ln-strong { fill: none; stroke: #1f2328; stroke-width: 1; }
+.ln-dash { fill: none; stroke: #59636e; stroke-width: 1; stroke-dasharray: 3 3; }
+.ar { fill: none; stroke: #1f2328; stroke-width: 1.2; }
+.ar-muted { fill: none; stroke: #59636e; stroke-width: 1; stroke-dasharray: 3 3; }
+.ah { fill: #1f2328; }
+.ink { fill: #1f2328; } .paper { fill: #ffffff; stroke: #1f2328; stroke-width: 1.4; }
+.inkln { fill: none; stroke: #1f2328; stroke-width: 1.6; stroke-linecap: square; }
+.inkln-thin { fill: none; stroke: #1f2328; stroke-width: 1; }
+.eyec { fill: #ffffff; } .eyeln { fill: none; stroke: #ffffff; stroke-width: 1.2; }
+.codebg { fill: rgba(129, 139, 152, 0.12); } .stripe { fill: #f6f8fa; }
+.uline { fill: none; stroke: #1f2328; stroke-width: 1; }
+.dot-open { fill: none; stroke: #1f2328; stroke-width: 1; }
+.route { fill: none; stroke: #1f2328; stroke-width: 1.6; stroke-linejoin: round; }
+text { white-space: pre; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<circle cx="17" cy="13" r="3" class="ink"/><rect x="32" y="2.3" width="78.18" height="21.4" rx="6" class="codebg"/><path d="M32 21.5h78.18" class="uline"/><text x="32" y="18" class="fg" font-size="16" xml:space="preserve"><tspan dx="5.44" class="mono" font-size="13.6">CLAUDE.md</tspan><tspan dx="5.44">：方針・</tspan></text><text x="32" y="42" class="fg" font-size="16" xml:space="preserve">掲載ルール・作業ルール。</text><text x="32" y="66" class="fg" font-size="16" xml:space="preserve">エージェントも同じルールに</text><text x="32" y="90" class="fg" font-size="16" xml:space="preserve">従う</text>
+</svg>

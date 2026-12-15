@@ -2,41 +2,45 @@
  * README の図版の共通部品：版（画面の幅）、配色、文字の幅と折り返し、SVG の組み立て、キャラクター、動きの時間割。
  * 図版は scripts/readme/build.mjs が書き出す。SVG を手で直さず、ここと figures.mjs を直してから書き出す。
  */
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadDefaultJapaneseParser } from "budoux";
+import { FONT_MONO, FONT_SANS } from "./fonts.mjs";
 
 /**
- * 版。GitHub の本文欄の幅で区切り、Chrome で実測した画面の幅に直したもの
- * （jphacks/kz_2613 の docs/readme-design.md 4.1 の実測値）。
- * hide は「この版を使わない画面の幅」。<picture> の最初の <source> で幅 0 の画像に差し替えて消す。
+ * GitHub の本文欄の幅（px）。画面の幅から実測した式（Chrome、2026-12）。
+ * 〜543px：画面−66、544〜767px：画面−98、768〜1011px：画面−362、1012〜1279px：画面−442、1280px〜：838
  */
-export const TIERS = [
-  { key: "narrow", suffix: "-narrow", w: 324, fit: true, hide: "(min-width: 481px)" },
-  {
-    key: "compact",
-    suffix: "-compact",
-    w: 460,
-    fit: true,
-    hide: "(max-width: 480px), (min-width: 668px) and (max-width: 767px), (min-width: 932px)",
-  },
-  {
-    key: "mid",
-    suffix: "-mid",
-    w: 620,
-    fit: true,
-    hide: "(max-width: 667px), (min-width: 768px) and (max-width: 931px), (min-width: 1266px)",
-  },
-  { key: "wide", suffix: "", w: 838, fit: false, hide: "(max-width: 1265px)" },
-];
+export function columnWidth(screen) {
+  if (screen >= 1280) return 838;
+  if (screen >= 1012) return screen - 442;
+  if (screen >= 768) return screen - 362;
+  if (screen >= 544) return screen - 98;
+  return screen - 66;
+}
 
-/** 図の文字の最小の大きさ（表示の倍率が最も小さくなるときに 12.5px 以上になる値。スマホ用は画面の幅 320px で本文欄 254px） */
-export const MIN_TEXT = { narrow: 16.5, compact: 14.8, mid: 14.2, wide: 13 };
+/**
+ * 版。図は等倍で表示する（本文と同じ 16px の文字にするため）。版の幅 w は、その版を使う本文欄の幅の最小値。
+ * 本文欄の幅が w 以上・次の版の w 未満の画面で、その版を使う。
+ */
+export const TIERS = [254, 324, 406, 570, 838].map((w) => ({ key: `w${w}`, suffix: `-${w}`, w }));
 
-/** GitHub の配色（Primer）に合わせた白黒。図は背景を塗らず、線と文字で組む */
+/** 本文欄の幅に合う版 */
+export const tierForColumn = (col) => [...TIERS].reverse().find((t) => col >= t.w) ?? TIERS[0];
+
+/**
+ * GitHub の Markdown の配色（Primer。2026-12 に github.com で実測）。
+ * line：表の罫線・区切り線、rowLine：表の行の上の線、stripe：表の偶数行、code：インラインコードの背景
+ */
 export const THEMES = {
   light: {
     fg: "#1f2328",
     muted: "#59636e",
     line: "#d1d9e0",
+    rowLine: "rgba(209, 217, 224, 0.7)",
+    stripe: "#f6f8fa",
+    code: "rgba(129, 139, 152, 0.12)",
     faint: "#f6f8fa",
     bg: "#ffffff",
     quoteBar: "#d1d9e0",
@@ -45,92 +49,93 @@ export const THEMES = {
     fg: "#f0f6fc",
     muted: "#9198a1",
     line: "#3d444d",
+    rowLine: "rgba(61, 68, 77, 0.7)",
+    stripe: "#151b23",
+    code: "rgba(101, 108, 118, 0.2)",
     faint: "#151b23",
     bg: "#0d1117",
     quoteBar: "#3d444d",
   },
 };
 
-/** GitHub 本体と同じフォント指定 */
-export const FONT_SANS =
-  '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif';
-export const FONT_MONO =
-  'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
+export { FONT_MONO, FONT_SANS };
 
 // ---------------------------------------------------------------------------
 // 文字の幅と折り返し
 // ---------------------------------------------------------------------------
 
-const NARROW_CHARS = "ijlI.,:;'|!()[]{}`/ ";
-const WIDE_LATIN = "mwMW@%";
+const metrics = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "metrics.json"), "utf8"),
+);
+/** metrics.json にない字（measure.mjs を実行し直す） */
+export const missingChars = new Set();
 
-/** 文字列の幅の見積もり（px）。和文は 1em、欧文はおおよその字幅。端末の書体の差を見込んで少し広めにとる */
+/** 字の幅（em）。metrics.json の実測値 */
+function em(ch, key) {
+  const v = metrics[key][ch];
+  if (v !== undefined) return v;
+  missingChars.add(ch);
+  return ch.codePointAt(0) >= 0x2e80 ? 1 : 0.6;
+}
+
+/** 文字列の幅（px） */
 export function textWidth(str, size, { weight = 400, mono = false } = {}) {
-  let em = 0;
-  for (const ch of str) {
-    const c = ch.codePointAt(0);
-    if (mono) em += c > 0x2e80 ? 1 : 0.6;
-    else if (c >= 0x2e80 || (c >= 0xff00 && c <= 0xffef)) em += 1;
-    else if (ch === " ") em += 0.28;
-    else if (NARROW_CHARS.includes(ch)) em += 0.3;
-    else if (WIDE_LATIN.includes(ch)) em += 0.86;
-    else if (/[A-Z]/.test(ch)) em += 0.66;
-    else if (/[0-9]/.test(ch)) em += 0.57;
-    else em += 0.54;
-  }
-  return em * size * (weight >= 600 && !mono ? 1.04 : 1);
+  const key = mono ? "mono" : weight >= 600 ? "sans600" : "sans400";
+  let w = 0;
+  for (const ch of str) w += em(ch, key);
+  return w * size;
 }
 
 let parser;
-/** 文節（BudouX）の切れ目で、幅に収まるように折り返す。語の途中では切らない */
-export function wrap(str, size, maxWidth, opts = {}) {
+/** 文節（BudouX）に分ける。行頭に置けない字は前の文節へ寄せ、短いひらがなの文節は前の文節から離さない */
+export function phrases(str) {
   parser ??= loadDefaultJapaneseParser();
-  // 1 つの文節が幅を超えるときは、空白と「・」の後ろで分け、それでも超える語だけを字の単位で分ける
-  const fits = (x) => textWidth(x, size, opts) <= maxWidth;
-  const phrases = parser.parse(str).flatMap((ph) => {
-    if (fits(ph)) return [ph];
-    return ph.split(/(?<=[・ ])/).flatMap((tok) => {
-      if (fits(tok)) return [tok];
-      const out = [];
-      let cur = "";
-      for (const ch of tok) {
-        if (cur && !fits(cur + ch)) {
-          out.push(cur);
-          cur = "";
-        }
-        cur += ch;
-      }
-      return cur ? [...out, cur] : out;
-    });
-  });
-  // 文節の頭の「・」は前の文節の終わりへ移す（行頭に「・」を置かない）
-  for (let i = 1; i < phrases.length; i++) {
-    const m = /^・+/.exec(phrases[i]);
-    if (m) [phrases[i - 1], phrases[i]] = [phrases[i - 1] + m[0], phrases[i].slice(m[0].length)];
+  const out = parser
+    .parse(str)
+    .flatMap((ph) => ph.split(/(?<=[ ・])/))
+    .filter(Boolean);
+  for (let i = 1; i < out.length; i++) {
+    const m = /^[・、。，．）」』：！？]+/.exec(out[i]);
+    if (m) [out[i - 1], out[i]] = [out[i - 1] + m[0], out[i].slice(m[0].length)];
   }
-  // 「する」のような 2 字以下のひらがなだけの文節は、前の文節から離さない
-  for (let i = phrases.length - 1; i > 0; i--) {
-    if (/^[ぁ-ゖー]{1,2}[、。]?$/.test(phrases[i]) && fits(phrases[i - 1] + phrases[i]))
-      phrases.splice(i - 1, 2, phrases[i - 1] + phrases[i]);
-  }
-  const lines = [];
-  let line = "";
-  for (const p of phrases) {
-    if (line && textWidth(line + p, size, opts) > maxWidth) {
-      lines.push(line);
-      line = p.trimStart();
-    } else line += p;
-  }
-  if (line) lines.push(line);
-  // 行頭に句読点が来たら前の行へ戻す
-  for (let i = 1; i < lines.length; i++) {
-    const m = /^[、。，．）」』]+/.exec(lines[i]);
-    if (m) {
-      lines[i - 1] += m[0];
-      lines[i] = lines[i].slice(m[0].length);
+  for (let i = out.length - 1; i > 0; i--) {
+    if (!out[i] || /^[ぁ-ゖー]{1,2}[、。]?$/.test(out[i])) {
+      out.splice(i - 1, 2, out[i - 1] + out[i]);
     }
   }
-  return lines.map((l) => l.trimEnd()).filter(Boolean);
+  // 開き括弧は次の文節へ
+  for (let i = 0; i < out.length - 1; i++) {
+    const m = /[（「『]+$/.exec(out[i]);
+    if (m && m[0].length < out[i].length)
+      [out[i], out[i + 1]] = [out[i].slice(0, -m[0].length), m[0] + out[i + 1]];
+  }
+  return out.filter(Boolean);
+}
+
+/** 文節の切れ目で、幅に収まるように折り返す。1 つの文節が幅を超えるときだけ字の単位で分ける */
+export function wrap(str, size, maxWidth, opts = {}) {
+  const fits = (x) => textWidth(x, size, opts) <= maxWidth;
+  const lines = [];
+  let line = "";
+  for (const ph of phrases(str)) {
+    if (!line || fits(line + ph)) {
+      line += ph;
+      continue;
+    }
+    lines.push(line.trimEnd());
+    line = ph.trimStart();
+  }
+  if (line) lines.push(line.trimEnd());
+  return lines.flatMap((l) => {
+    if (fits(l)) return [l];
+    const out = [];
+    let cur = "";
+    for (const ch of l) {
+      if (cur && !fits(cur + ch)) [out[out.length], cur] = [cur, ""];
+      cur += ch;
+    }
+    return cur ? [...out, cur] : out;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -205,6 +210,11 @@ text { font-family: ${FONT_SANS}; }
 .inkln { fill: none; stroke: ${c.fg}; stroke-width: 1.6; stroke-linecap: square; }
 .inkln-thin { fill: none; stroke: ${c.fg}; stroke-width: 1; }
 .eyec { fill: ${c.bg}; } .eyeln { fill: none; stroke: ${c.bg}; stroke-width: 1.2; }
+.codebg { fill: ${c.code}; } .stripe { fill: ${c.stripe}; }
+.uline { fill: none; stroke: ${c.fg}; stroke-width: 1; }
+.dot-open { fill: none; stroke: ${c.fg}; stroke-width: 1; }
+.route { fill: none; stroke: ${c.fg}; stroke-width: 1.6; stroke-linejoin: round; }
+text { white-space: pre; }
 ${css}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
@@ -392,7 +402,8 @@ export function switchCss(cls, prop, changes, T, { fade = 0, extra = "" } = {}) 
     kf.push(`${pct(t, T)} { ${prop}: ${v}; }`);
   });
   kf.push(`100% { ${prop}: ${changes.at(-1)[1]}; }`);
-  return `.${cls} { animation: ${name} ${r(T)}s linear infinite; ${extra} }
+  // 動きを止めた（動きを減らす設定の）ときは、最初の値のまま
+  return `.${cls} { ${prop}: ${changes[0][1]}; animation: ${name} ${r(T)}s linear infinite; ${extra} }
 @keyframes ${name} { ${kf.join(" ")} }
 `;
 }
@@ -408,82 +419,70 @@ export function placeBuddy(id, shapeOpts, { x, y, scale = 1, face = 1 } = {}) {
 // README の <picture> の組み立て
 // ---------------------------------------------------------------------------
 
-/**
- * 図 1 つを、版ごとの <picture> に分けて隙間なく並べる。
- * 1 つの <source> に幅とテーマの条件を一緒に書かない（GitHub は外観を固定した利用者に、
- * テーマの条件を含む <source> の media を丸ごと書き換えるため。kz_2613 で確認）。
- * @param {string} base 例 "docs/readme/pages"
- * @param {string} alt 最初の <picture> にだけ付ける代替テキスト
- * @param {string[]} tiers この図が持つ版
- */
-export function pictureMarkup(
-  base,
-  alt,
-  tiers = TIERS.map((t) => t.key),
-  { width = "100%", ext = "svg" } = {},
-) {
-  const list = TIERS.filter((t) => tiers.includes(t.key));
-  return list
-    .map((t, i) => {
-      // 版が足りない図は、隣の版が受け持つ画面の幅も引き受ける
-      const hide = hideFor(t.key, tiers);
-      const w = t.fit && width ? ` width="${width}"` : "";
-      return `<picture><source media="${hide}" srcset="${base.replace(/[^/]+$/, "hide.svg")}" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="${base}${t.suffix}-dark.${ext}"><img src="${base}${t.suffix}-light.${ext}"${w} alt="${i === 0 ? esc(alt).replace(/"/g, "&quot;") : ""}"></picture>`;
-    })
-    .join("");
-}
-
-/** 版の受け持つ画面の幅の区間（両端を含む px） */
-const RANGES = {
-  narrow: [[0, 480]],
-  compact: [
-    [481, 667],
-    [768, 931],
-  ],
-  mid: [
-    [668, 767],
-    [932, 1265],
-  ],
-  wide: [[1266, 99999]],
-};
-const ORDER = ["narrow", "compact", "mid", "wide"];
-
-/** 版の一部しかない図で、ある版が受け持つ区間（ない版の区間は、幅の近い版へ寄せる）の補集合を media にする */
-export function hideFor(key, have) {
-  const own = [];
-  for (const k of ORDER) {
-    // k の区間を受け持つ版：have の中で k に最も近い版（同じ距離なら広い方）
-    let best = null;
-    let bd = 9;
-    for (const h of have) {
-      const d = Math.abs(ORDER.indexOf(h) - ORDER.indexOf(k));
-      if (d < bd || (d === bd && ORDER.indexOf(h) > ORDER.indexOf(best))) [best, bd] = [h, d];
-    }
-    if (best === key) own.push(...RANGES[k]);
-  }
-  own.sort((a, b) => a[0] - b[0]);
-  // 隣り合う区間をつなぐ
-  const merged = [];
-  for (const [a, b] of own) {
-    const last = merged.at(-1);
-    if (last && a <= last[1] + 1) last[1] = Math.max(last[1], b);
-    else merged.push([a, b]);
-  }
-  // 補集合
-  const out = [];
-  let from = 0;
-  for (const [a, b] of merged) {
-    if (a > from) out.push([from, a - 1]);
-    from = b + 1;
-  }
-  if (from <= 99999) out.push([from, 99999]);
-  return out
+/** 画面の幅の区間 [[a, b], ...]（両端を含む px）を media の式にする */
+function mediaOf(ranges) {
+  return ranges
     .map(([a, b]) =>
       a === 0
         ? `(max-width: ${b}px)`
-        : b >= 99999
+        : b >= MAX_SCREEN
           ? `(min-width: ${a}px)`
           : `(min-width: ${a}px) and (max-width: ${b}px)`,
     )
     .join(", ");
 }
+const MAX_SCREEN = 99999;
+
+/** 版の組（同じ図になる版をまとめたもの）が受け持つ画面の幅の区間 */
+export function screenRanges(tierKeys) {
+  const out = [];
+  for (let s = 0; s <= 2000; s++) {
+    const mine = tierKeys.includes(tierForColumn(columnWidth(s)).key);
+    const last = out.at(-1);
+    if (mine && last && last[1] === s - 1) last[1] = s;
+    else if (mine) out.push([s, s]);
+  }
+  const last = out.at(-1);
+  if (last && last[1] === 2000) last[1] = MAX_SCREEN;
+  return out;
+}
+
+/** 区間の補集合 */
+function complement(ranges) {
+  const out = [];
+  let from = 0;
+  for (const [a, b] of ranges) {
+    if (a > from) out.push([from, a - 1]);
+    from = b + 1;
+  }
+  if (from <= MAX_SCREEN) out.push([from, MAX_SCREEN]);
+  return out;
+}
+
+/**
+ * 図 1 つを、版の組ごとの <picture> に分けて隙間なく並べる。
+ * 1 つの <source> に幅とテーマの条件を一緒に書かない（GitHub は外観を固定した利用者に、
+ * テーマの条件を含む <source> の media を丸ごと書き換えるため。kz_2613 で確認）。
+ * 等倍で表示し、align="absbottom" で行の下端にそろえる（段落の中の画像の下にできる隙間を消す）。
+ * @param {string} base 例 "docs/readme/pages"
+ * @param {string} alt 最初の <picture> にだけ付ける代替テキスト
+ * @param {{suffix:string, tiers:string[]}[]} groups 版の組。1 つだけなら画面の幅で切り替えない
+ */
+export function pictureMarkup(base, alt, groups, { ext = "svg", align = "absbottom", width } = {}) {
+  const hide = base.replace(/[^/]+$/, "hide.svg");
+  const a = (align ? ` align="${align}"` : "") + (width ? ` width="${width}"` : "");
+  return groups
+    .map((g, i) => {
+      const altAttr = ` alt="${i === 0 ? esc(alt).replace(/"/g, "&quot;") : ""}"`;
+      const media = groups.length > 1 ? mediaOf(complement(screenRanges(g.tiers))) : "";
+      const hideSrc = media
+        ? `<source media="${media}" srcset="${hide}" width="0" height="0">`
+        : "";
+      return `<picture>${hideSrc}<source media="(prefers-color-scheme: dark)" srcset="${base}${g.suffix}-dark.${ext}"><img src="${base}${g.suffix}-light.${ext}"${a}${altAttr}></picture>`;
+    })
+    .join("");
+}
+
+/** 版の組の、画面の幅の区間を media にしたもの（録画などで使う） */
+export const mediaForTiers = (tiers) => mediaOf(screenRanges(tiers));
+export const hideMediaForTiers = (tiers) => mediaOf(complement(screenRanges(tiers)));

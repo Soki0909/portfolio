@@ -14,6 +14,7 @@ import {
   switchCss,
   textWidth,
   THEMES,
+  wrap,
 } from "./lib.mjs";
 
 /** 字の上端の高さ（em、ベースラインから）。キャラクターが立つ所 */
@@ -27,56 +28,34 @@ function topEm(ch) {
   return 0.86;
 }
 
-/**
- * 欧文の字幅と上端（em）。GitHub の見出しの書体（Segoe UI・SF の太さ 600）のおおよその値。
- * 端末ごとの字幅の差は、語の幅を textLength で固定して吸収する
- */
-const LATIN = {
-  k: { w: 0.55, top: 0.74 },
-  u: { w: 0.59, top: 0.52 },
-  m: { w: 0.89, top: 0.52 },
-  e: { w: 0.55, top: 0.53 },
-};
+/** 欧文の字の上端（em）。表にない字は x の高さとみなす */
+const LATIN_TOP = { k: 0.74, u: 0.52, m: 0.52, e: 0.53 };
 
 /**
- * 1 行の見出しの字を並べる。和文は 1 字 1em、欧文は LATIN の字幅、空白は欧文の空白の幅。
- * 返す glyphs は { ch, x, w, top }（top は足場の y）、runs は欧文の語（{ text, x, w }。まとめて描く）
+ * 1 行の見出しの字の位置を、metrics.json の字の幅から求める（描くときは 1 行をまとめて描き、字間はブラウザに任せる）。
+ * 返す glyphs は { ch, x, w, top }（top は足場の y）
  */
 function setLine(str, size, x0, baseline) {
   const glyphs = [];
-  const runs = [];
   let x = x0;
   for (const ch of str) {
-    const lat = LATIN[ch];
-    const w = ch === " " ? size * 0.28 : lat ? size * lat.w : size;
-    if (lat) {
-      const last = runs.at(-1);
-      if (last && Math.abs(last.x + last.w - x) < 0.01)
-        [last.text, last.w] = [last.text + ch, last.w + w];
-      else runs.push({ text: ch, x, w });
-    }
+    const w = textWidth(ch, size, { weight: 600 });
+    const latin = ch.codePointAt(0) < 0x2e80;
     if (ch !== " ")
-      glyphs.push({ ch, x, w, latin: !!lat, top: baseline - (lat ? lat.top : topEm(ch)) * size });
+      glyphs.push({
+        ch,
+        x,
+        w,
+        top: baseline - (latin ? (LATIN_TOP[ch] ?? 0.52) : topEm(ch)) * size,
+      });
     x += w;
   }
-  return { glyphs, runs, width: x - x0 };
+  return { str, glyphs, width: x - x0, x0 };
 }
 
-const glyphText = (g, size, baseline, color = "fg") =>
-  `<text x="${r(g.x)}" y="${r(baseline)}" font-size="${size}" font-weight="600" class="${color}">${esc(g.ch)}</text>`;
-
-/** 1 行を描く。和文は 1 字ずつ、欧文の語は幅を固定してまとめて描く */
+/** 1 行を描く */
 const lineText = (L, size, baseline, color = "fg") =>
-  L.glyphs
-    .filter((g) => !g.latin)
-    .map((g) => glyphText(g, size, baseline, color))
-    .join("") +
-  L.runs
-    .map(
-      (run) =>
-        `<text x="${r(run.x)}" y="${r(baseline)}" font-size="${size}" font-weight="600" class="${color}" textLength="${r(run.w)}" lengthAdjust="spacing">${esc(run.text)}</text>`,
-    )
-    .join("");
+  `<text x="${r(L.x0)}" y="${r(baseline)}" font-size="${size}" font-weight="600" class="${color}">${esc(L.str)}</text>`;
 
 /** 字の上を左から右へ歩く区間。高さが変わる所は小さく跳ぶ */
 function walkAcross(
@@ -118,20 +97,29 @@ export const QUOTE = "見た目はスマートに、体験は遊び心豊かに�
  */
 export function title(tier, theme) {
   const c = THEMES[theme];
-  const narrow = tier === "narrow";
+  // 1 行に収まらない版は「kume」と「のポートフォリオ」の 2 行
+  const narrow = textWidth(TITLE, 32, { weight: 600 }) + 24 > tier.w;
   const lines = narrow ? ["kume", "のポートフォリオ"] : [TITLE];
-  const quoteLines = narrow ? ["見た目はスマートに、", "体験は遊び心豊かに。"] : [QUOTE];
+  const quoteLines = wrap(QUOTE, 16, tier.w - 20);
   const qH = quoteLines.length * 24;
   const top = qH + 24;
   const H = top + lines.length * 40;
-  const W = narrow ? 260 : 380;
+  const W = Math.ceil(
+    Math.min(
+      tier.w,
+      Math.max(
+        ...lines.map((l) => textWidth(l, 32, { weight: 600 }) + 24),
+        ...quoteLines.map((q) => 20 + textWidth(q, 16)),
+      ),
+    ),
+  );
   const id = "t";
   const s = 0.8;
 
   const set = lines.map((l, i) => setLine(l, 32, 0, top + i * 40 + 32));
   let body = `<rect x="0" y="0" width="4" height="${qH}" fill="${c.quoteBar}"/>`;
   body += quoteLines
-    .map((q, i) => `<text x="20" y="${17 + i * 24}" font-size="16" class="muted">${esc(q)}</text>`)
+    .map((q, i) => `<text x="20" y="${18 + i * 24}" font-size="16" class="muted">${esc(q)}</text>`)
     .join("");
   body += set.map((L, i) => lineText(L, 32, top + i * 40 + 32)).join("");
 
@@ -230,8 +218,9 @@ export function title(tier, theme) {
 
 /**
  * 節の見出し。GitHub の h2（24px・太さ 600・行の高さ 30px）と同じ見た目で、上にキャラクターの空間をとる。
- * <h2> の中に align="absbottom" で置くので、ベースラインは下端から 6px。どの画面の幅でも原寸で置く。
- * scene はキャラクターの小さな劇（持ち物とふるまい）。
+ * <h2> の中に align="absbottom" で置くので、ベースラインは下端から 6px。どの画面の幅でも等倍で置く。
+ * 開いたときはふつうの見出しで、キャラクターはいない。表示して ENTER 秒たつと左の端から入ってきて、
+ * 持ち物で小さな劇をして（scene）、右の端へ去る。
  */
 export const HEADS = [
   { key: "ideas", title: "大切にしたこと", scene: "glasses", at: 2 },
@@ -242,37 +231,47 @@ export const HEADS = [
   { key: "workflow", title: "開発の進め方", scene: "flag", at: 2 },
 ];
 
+const ENTER = 2.4;
+
 export function heading(h, theme) {
   const size = 24;
-  const H = 58;
+  const s = 0.72;
+  const H = 30 + 24;
   const baseline = H - 6;
   const id = `h${h.key.slice(0, 3)}`;
-  const s = 0.72;
   const L = setLine(h.title, size, 0, baseline);
   const g = L.glyphs;
-  const W = Math.ceil(L.width + 48);
-  let body = g.map((x) => glyphText(x, size, baseline)).join("");
+  const W = Math.ceil(L.width + 40);
+  let body = lineText(L, size, baseline);
   const cx = (k) => g[k].x + g[k].w / 2;
-  const T = 14;
   let css = buddyCss(id, theme, { blinkDelay: -1.3 });
   let items = [];
-  let p;
   const home = g[h.at];
+  const offL = -16;
+  const offR = W + 16;
+  const end = g.length - 1;
+  // 入ってくる：左の端の外から、最初の字の上へ跳び乗る
+  const segs = [
+    { at: [offL, home.top] },
+    { wait: ENTER },
+    { jump: [cx(0), g[0].top], h: 8, dur: 0.5 },
+  ];
+  const leave = (from) => [
+    ...walkAcross(g, { from, to: end, speed: 70 }),
+    { jump: [offR, g[end].top + 30], h: 6, dur: 0.55 },
+  ];
+  const tag = (name) => segs.push({ wait: 0, tag: name });
 
   if (h.scene === "walk") {
-    // 見出しの字の上を歩き、段差（小さい字・長音）を跳んで越え、戻る。足場の線が一瞬見える
-    const end = g.length - 1;
-    const segs = [
-      { at: [cx(0), g[0].top] },
-      { wait: 3.2 },
-      { wait: 0.8, tag: "lines-on" },
-      ...walkAcross(g, { to: end }),
-      { wait: 1.2, face: -1 },
-      ...walkAcross(g, { from: end, to: 0 }),
-      { wait: 0.1, face: 1, tag: "lines-off" },
-    ];
-    p = plan({ x: cx(0), y: g[0].top }, segs, T);
-    // 足場の線（サイトの経路探索の表示と同じ、上端の点線と端の小さな四角）
+    // 足場の線が見えて、見出しの字の上を歩く（段差は跳ぶ）。端まで行ったら少し戻り、また進んで去る
+    tag("lines-on");
+    segs.push(...walkAcross(g, { to: end, speed: 60 }));
+    segs.push({ wait: 0.8, face: -1 });
+    segs.push(...walkAcross(g, { from: end, to: Math.max(0, end - 2), speed: 60 }));
+    segs.push({ wait: 0.5, face: 1 });
+    segs.push(...walkAcross(g, { from: Math.max(0, end - 2), to: end, speed: 60 }));
+    tag("lines-off");
+    segs.push({ jump: [offR, g[end].top + 30], h: 6, dur: 0.55 });
     const lines = g
       .map(
         (x) =>
@@ -280,101 +279,85 @@ export function heading(h, theme) {
       )
       .join("");
     body += `<g class="${id}-lines">${lines}</g>`;
+  } else if (h.scene === "box") {
+    // 箱を頭に載せて、見出しの端から端まで運んで去る
+    items = ["box"];
+    segs.push(...leave(0));
+  } else {
+    // 持ち場の字まで歩き、持ち物を使ってから去る
+    items = [h.scene];
+    segs.push(...walkAcross(g, { from: 0, to: h.at, speed: 60 }));
+    tag("act");
+    segs.push({ wait: 3.2 });
+    tag("act-end");
+    segs.push(...leave(h.at));
+  }
+  const p = plan({ x: offL, y: home.top }, segs, 0);
+  p.T = Math.ceil(p.end + 8);
+  const T = p.T;
+  const t = p.tags;
+  if (h.scene === "walk")
     css += switchCss(
       `${id}-lines`,
       "opacity",
       [
         [0, 0],
-        [p.tags["lines-on"], 1],
-        [p.tags["lines-off"], 0],
+        [t["lines-on"], 1],
+        [t["lines-off"], 0],
       ],
-      p.T,
+      T,
       { fade: 0.4 },
     );
-  } else if (h.scene === "box") {
-    // 箱を頭に載せて、見出しの端から端まで運び、戻る
-    items = ["box"];
-    const end = g.length - 1;
-    p = plan(
-      { x: cx(0), y: g[0].top },
+  const happy = (on, off) =>
+    switchCss(
+      `${id}-eye-happy`,
+      "opacity",
       [
-        { wait: 4 },
-        ...walkAcross(g, { to: end, speed: 40 }),
-        { wait: 1.4, face: -1 },
-        { walk: [cx(0), g[0].top], dur: (cx(end) - cx(0)) / 40 },
-        { wait: 0.1, face: 1 },
+        [0, 0],
+        [on, 1],
+        [off, 0],
+      ],
+      T,
+    ) +
+    switchCss(
+      `${id}-eye-open`,
+      "opacity",
+      [
+        [0, 1],
+        [on, 0],
+        [off, 1],
       ],
       T,
     );
-  } else {
-    // その場で持ち物を使う（眼鏡をかける・紙をめくる・時計の針が回る・旗がはためく）
-    items = [h.scene];
-    p = plan({ x: cx(h.at), y: home.top }, [{ wait: T }], T);
-    if (h.scene === "glasses") {
-      css += switchCss(
-        `${id}-item-glasses`,
-        "opacity",
-        [
-          [0, 0],
-          [4, 1],
-          [10, 0],
-        ],
-        T,
-        { fade: 0.2 },
-      );
-      css += switchCss(
-        `${id}-eye-happy`,
-        "opacity",
-        [
-          [0, 0],
-          [4.3, 1],
-          [5.6, 0],
-        ],
-        T,
-      );
-      css += switchCss(
-        `${id}-eye-open`,
-        "opacity",
-        [
-          [0, 1],
-          [4.3, 0],
-          [5.6, 1],
-        ],
-        T,
-      );
-    } else if (h.scene === "paper") {
-      css += `.${id}-item-paper .paper-sheet { transform-box: fill-box; transform-origin: center; animation: ${id}-flip ${T}s infinite; }
-@keyframes ${id}-flip { 0%, 30% { transform: scaleX(1); } 33% { transform: scaleX(-1); } 60% { transform: scaleX(-1); } 63%, 100% { transform: scaleX(1); } }`;
-    } else if (h.scene === "clock") {
-      css += `.${id}-item-clock .clock-hand { transform-box: view-box; transform-origin: 12px 1.6px; animation: ${id}-hand ${T}s linear infinite; }
-@keyframes ${id}-hand { 0%, 25% { transform: rotate(0deg); } 50% { transform: rotate(360deg); } 100% { transform: rotate(360deg); } }`;
-      css += switchCss(
-        `${id}-eye-happy`,
-        "opacity",
-        [
-          [0, 0],
-          [7.2, 1],
-          [8.8, 0],
-        ],
-        T,
-      );
-      css += switchCss(
-        `${id}-eye-open`,
-        "opacity",
-        [
-          [0, 1],
-          [7.2, 0],
-          [8.8, 1],
-        ],
-        T,
-      );
-    } else if (h.scene === "flag") {
-      css += `.${id}-item-flag .flag-cloth { transform-box: view-box; transform-origin: 23.8px 0; animation: ${id}-wave ${T}s infinite; }
-@keyframes ${id}-wave { 0%, 28% { transform: scaleX(1); } 31%, 36% { transform: scaleX(-1); } 39%, 44% { transform: scaleX(1); } 47%, 52% { transform: scaleX(-1); } 55%, 100% { transform: scaleX(1); } }`;
-    }
+  if (h.scene === "glasses") {
+    css += switchCss(
+      `${id}-item-glasses`,
+      "opacity",
+      [
+        [0, 0],
+        [t.act + 0.4, 1],
+        [t["act-end"] + 1.2, 0],
+      ],
+      T,
+      { fade: 0.2 },
+    );
+    css += happy(t.act + 0.7, t.act + 2);
+  } else if (h.scene === "paper") {
+    const a = (x) => `${r((x / T) * 100)}%`;
+    css += `.${id}-item-paper .paper-sheet { transform-box: fill-box; transform-origin: center; animation: ${id}-flip ${T}s infinite; }
+@keyframes ${id}-flip { 0%, ${a(t.act + 0.6)} { transform: scaleX(1); } ${a(t.act + 0.8)}, ${a(t.act + 1.8)} { transform: scaleX(-1); } ${a(t.act + 2)}, 100% { transform: scaleX(1); } }`;
+  } else if (h.scene === "clock") {
+    const a = (x) => `${r((x / T) * 100)}%`;
+    css += `.${id}-item-clock .clock-hand { transform-box: view-box; transform-origin: 12px 1.6px; animation: ${id}-hand ${T}s linear infinite; }
+@keyframes ${id}-hand { 0%, ${a(t.act + 0.2)} { transform: rotate(0deg); } ${a(t.act + 2)}, 100% { transform: rotate(360deg); } }`;
+    css += happy(t.act + 2.1, t["act-end"]);
+  } else if (h.scene === "flag") {
+    const a = (x) => `${r((x / T) * 100)}%`;
+    const f = (k) => a(t.act + 0.3 + k * 0.25);
+    css += `.${id}-item-flag .flag-cloth { transform-box: view-box; transform-origin: 23.8px 0; animation: ${id}-wave ${T}s infinite; }
+@keyframes ${id}-wave { 0%, ${f(0)} { transform: scaleX(1); } ${f(1)}, ${f(2)} { transform: scaleX(-1); } ${f(3)}, ${f(4)} { transform: scaleX(1); } ${f(5)}, ${f(6)} { transform: scaleX(-1); } ${f(7)}, 100% { transform: scaleX(1); } }`;
   }
   css += motionCss(id, p, { scale: s });
-  const start = p.parts[0].to;
-  body += placeBuddy(id, { items }, { x: start.x, y: start.y, scale: s });
+  body += placeBuddy(id, { items }, { x: offL, y: home.top, scale: s });
   return { w: W, h: H, svg: svgDoc(W, H, body, theme, { label: h.title, css }) };
 }

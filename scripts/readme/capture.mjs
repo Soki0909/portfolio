@@ -4,6 +4,7 @@
  * 撮り直すのはサイトの見た目が変わったときだけ。図版（SVG）は build.mjs が書き出す。
  *
  * - hero：PC の Home と、スマホの入口・Home。幅 2 段階（スマホ用と、それ以外）
+ * どれもブラウザの窓（アドレスバーに URL）で包み、README の図（Markdown と同じ見た目の SVG）と区別する
  * - recording：経路探索の表示を有効にして About（--page で変更）をスクロールする録画（アニメーション WebP）と、止めた 1 コマ
  * 録画の WebP 化には ffmpeg（libwebp_anim）を使う。
  */
@@ -24,10 +25,6 @@ const arg = (name, def) => {
 const base = arg("--base", "https://9me.dev");
 const only = arg("--only", "");
 const recPage = arg("--page", "/about");
-const PALETTE = {
-  light: { line: "#d1d9e0", bg: "#ffffff" },
-  dark: { line: "#3d444d", bg: "#0d1117" },
-};
 
 const browser = await chromium.launch();
 
@@ -42,54 +39,86 @@ async function shot(theme, path, viewport, { scale = 2, wait = 3500 } = {}) {
   return png;
 }
 
-/** 画面の画像に、細い線の枠（角は直角。サイトと同じ）を付ける */
-async function framed(png, theme, { radius = 0 } = {}) {
-  const img = sharp(png);
-  const { width, height } = await img.metadata();
-  const b = 2;
+const CHROME = {
+  light: { bar: "#f6f8fa", line: "#d1d9e0", muted: "#59636e", page: "#ffffff" },
+  dark: { bar: "#151b23", line: "#3d444d", muted: "#9198a1", page: "#0d1117" },
+};
+
+/**
+ * 画面の画像を、ブラウザの窓（アドレスバーに URL）で包む。README の図（Markdown と同じ見た目の SVG）と
+ * 取り違えないよう、実際のサイトを撮ったものだと一目で分かる形にする。
+ * png はでき上がりの画素の幅にそろえてから渡す。u は表示の 1px が何画素か。
+ * kind：desktop（上に丸 3 つとアドレスバー）、phone（角の丸い本体と、上にアドレスバー）
+ */
+async function browserFrame(png, theme, url, { kind = "desktop", u = 2 } = {}) {
+  const c = CHROME[theme];
+  const { width, height } = await sharp(png).metadata();
+  const b = Math.round(1 * u);
+  const bar = Math.round((kind === "phone" ? 36 : 32) * u);
+  const R = Math.round((kind === "phone" ? 20 : 8) * u);
   const W = width + b * 2;
-  const H = height + b * 2;
-  const mask = Buffer.from(
-    `<svg width="${width}" height="${height}"><rect width="${width}" height="${height}" rx="${Math.max(0, radius - b)}" fill="#fff"/></svg>`,
+  const H = height + bar + b * 2;
+  const f = (n) => Math.round(n * u * 100) / 100;
+  let chrome = "";
+  if (kind === "desktop") {
+    for (let i = 0; i < 3; i++)
+      chrome += `<circle cx="${f(16 + i * 15)}" cy="${f(16)}" r="${f(4.5)}" fill="${c.line}"/>`;
+    const pw = Math.min(W * 0.5, f(320));
+    chrome += `<rect x="${(W - pw) / 2}" y="${f(6)}" width="${pw}" height="${f(20)}" rx="${f(10)}" fill="${c.page}" stroke="${c.line}" stroke-width="${b}"/>`;
+    chrome += `<text x="${W / 2}" y="${f(20)}" font-size="${f(11.5)}" text-anchor="middle" fill="${c.muted}" font-family="Segoe UI, Helvetica, Arial, sans-serif">${url}</text>`;
+  } else {
+    const m = f(10);
+    chrome += `<rect x="${m}" y="${f(7)}" width="${W - m * 2}" height="${f(22)}" rx="${f(11)}" fill="${c.page}" stroke="${c.line}" stroke-width="${b}"/>`;
+    chrome += `<text x="${W / 2}" y="${f(22)}" font-size="${f(11.5)}" text-anchor="middle" fill="${c.muted}" font-family="Segoe UI, Helvetica, Arial, sans-serif">${url}</text>`;
+  }
+  const frame = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+<defs><clipPath id="o"><rect x="0" y="0" width="${W}" height="${H}" rx="${R}"/></clipPath></defs>
+<g clip-path="url(#o)"><rect width="${W}" height="${H}" fill="${c.bar}"/>${chrome}<rect y="${bar + b - b}" width="${W}" height="${b}" fill="${c.line}"/></g>
+<rect x="${b / 2}" y="${b / 2}" width="${W - b}" height="${H - b}" rx="${R}" fill="none" stroke="${c.line}" stroke-width="${b}"/>
+</svg>`,
   );
-  const inner = await img
+  // 画面の下の角を、窓の角に合わせて丸める
+  const mask = Buffer.from(
+    `<svg width="${width}" height="${height}"><rect y="${-R}" width="${width}" height="${height + R}" rx="${Math.max(0, R - b)}" fill="#fff"/></svg>`,
+  );
+  const inner = await sharp(png)
     .composite([{ input: mask, blend: "dest-in" }])
     .png()
     .toBuffer();
-  const frame = Buffer.from(
-    `<svg width="${W}" height="${H}"><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="${radius}" fill="${PALETTE[theme].bg}" stroke="${PALETTE[theme].line}" stroke-width="2"/></svg>`,
-  );
   return sharp(frame)
-    .composite([{ input: inner, left: b, top: b }])
+    .composite([{ input: inner, left: b, top: bar + b }])
     .png()
     .toBuffer();
 }
 
+/** 画面の画像を幅 w の画素にする */
+const fit = async (png, w) =>
+  sharp(png)
+    .resize({ width: Math.round(w) })
+    .png()
+    .toBuffer();
+
 async function hero() {
   for (const theme of ["light", "dark"]) {
-    const desk = await framed(await shot(theme, "/home", { width: 1280, height: 760 }), theme);
-    const phoneEntry = await framed(
-      await shot(theme, "/", { width: 390, height: 780 }, { scale: 2 }),
-      theme,
-      { radius: 36 },
-    );
-    const phoneHome = await framed(
-      await shot(theme, "/home", { width: 390, height: 780 }, { scale: 2 }),
-      theme,
-      { radius: 36 },
-    );
+    const desk = await shot(theme, "/home", { width: 1280, height: 760 });
+    const phoneEntry = await shot(theme, "/", { width: 390, height: 780 }, { scale: 2 });
+    const phoneHome = await shot(theme, "/home", { width: 390, height: 780 }, { scale: 2 });
     const transparent = { r: 0, g: 0, b: 0, alpha: 0 };
 
     // PC 用：PC の Home の右下に、スマホの入口を重ねる（表示の幅 838px の 2 倍で作る）
     {
       const W = 1676;
-      const dw = Math.round(W * 0.8);
-      const d = await sharp(desk).resize({ width: dw }).png().toBuffer();
+      const u = 2;
+      const d = await browserFrame(await fit(desk, W * 0.8 - 2 * u), theme, "9me.dev/home", { u });
       const dh = (await sharp(d).metadata()).height;
-      const pw = Math.round(W * 0.21);
-      const p = await sharp(phoneEntry).resize({ width: pw }).png().toBuffer();
+      const pw = Math.round(W * 0.22);
+      const p = await browserFrame(await fit(phoneEntry, pw - 2 * u), theme, "9me.dev", {
+        kind: "phone",
+        u,
+      });
       const ph = (await sharp(p).metadata()).height;
-      const H = Math.max(dh + 40, ph);
+      const H = Math.max(dh + 48 * u, ph);
       await sharp({ create: { width: W, height: H, channels: 4, background: transparent } })
         .composite([
           { input: d, left: 0, top: 0 },
@@ -101,10 +130,17 @@ async function hero() {
     // スマホ用：入口と Home のスマホの画面を並べる（表示の幅 324px の 2 倍）
     {
       const W = 648;
-      const gap = 24;
+      const u = 2;
+      const gap = 16 * u;
       const pw = (W - gap) / 2;
-      const a = await sharp(phoneEntry).resize({ width: pw }).png().toBuffer();
-      const b = await sharp(phoneHome).resize({ width: pw }).png().toBuffer();
+      const a = await browserFrame(await fit(phoneEntry, pw - 2 * u), theme, "9me.dev", {
+        kind: "phone",
+        u,
+      });
+      const b = await browserFrame(await fit(phoneHome, pw - 2 * u), theme, "9me.dev/home", {
+        kind: "phone",
+        u,
+      });
       const H = (await sharp(a).metadata()).height;
       await sharp({ create: { width: W, height: H, channels: 4, background: transparent } })
         .composite([
@@ -125,6 +161,9 @@ const REC = [
     viewport: { width: 960, height: 600 },
     scale: 1,
     outW: 838,
+    u: 1,
+    kind: "desktop",
+    still: 0.85,
     quality: 72,
     scroll: [420, 520, -380],
   },
@@ -133,6 +172,9 @@ const REC = [
     viewport: { width: 390, height: 600 },
     scale: 2,
     outW: 486,
+    u: 1.5,
+    kind: "phone",
+    still: 3.4,
     quality: 62,
     scroll: [520, 640, -460],
   },
@@ -190,13 +232,22 @@ async function recording() {
       const t0 = frames[0].t;
       const total = Math.min(tEnd, frames.at(-1).t + 2.5) - t0;
       let k = 0;
+      const cache = new Map();
       const n = Math.floor(total * fps);
       for (let i = 0; i < n; i++) {
         const t = t0 + i / fps;
         while (k + 1 < frames.length && frames[k + 1].t <= t) k++;
-        await sharp(Buffer.from(frames[k].data, "base64"))
-          .png()
-          .toFile(join(dir, `f${String(i).padStart(4, "0")}.png`));
+        if (!cache.has(k))
+          cache.set(
+            k,
+            await browserFrame(
+              await fit(Buffer.from(frames[k].data, "base64"), rec.outW - 2 * Math.round(rec.u)),
+              theme,
+              `9me.dev${recPage}`,
+              { kind: rec.kind, u: rec.u },
+            ),
+          );
+        await sharp(cache.get(k)).toFile(join(dir, `f${String(i).padStart(4, "0")}.png`));
       }
       const webp = join(out, `recording-${rec.tier}-${theme}.webp`);
       execFileSync("ffmpeg", [
@@ -207,8 +258,6 @@ async function recording() {
         String(fps),
         "-i",
         join(dir, "f%04d.png"),
-        "-vf",
-        `scale=${rec.outW}:-1:flags=lanczos`,
         "-c:v",
         "libwebp_anim",
         "-quality",
@@ -219,13 +268,12 @@ async function recording() {
         "0",
         webp,
       ]);
-      // 動きを減らす設定のための 1 コマ（最初のスクロールのあと、キャラクターが落ち着いた所）
+      // 動きを減らす設定のための 1 コマ（キャラクターと経路が見えている所。版ごとに rec.still 秒）
       const still = join(
         dir,
-        `f${String(Math.min(n - 1, Math.round(3.4 * fps))).padStart(4, "0")}.png`,
+        `f${String(Math.min(n - 1, Math.round(rec.still * fps))).padStart(4, "0")}.png`,
       );
       await sharp(still)
-        .resize({ width: rec.outW })
         .webp({ quality: 84 })
         .toFile(join(out, `recording-${rec.tier}-still-${theme}.webp`));
       rmSync(dir, { recursive: true, force: true });
