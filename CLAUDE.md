@@ -56,6 +56,7 @@ src/
 integrations/         ビルド後に dist/_redirects を生成、見出しのフォントを作る
 scripts/verify-dist.mjs  公開物の安全検査（相棒の場所の参照も）
 scripts/pages.mjs        ページの一覧と表示確認の代表ページ（src/pages とコンテンツから）
+scripts/readme/          README の見出しと図（pnpm readme で docs/readme/ へ書き出す。考え方は docs/readme/README.md）
 tests/unit/           Vitest（日付、History 生成、原稿の件数・参照）
 tests/e2e/            Playwright（全ページ、遷移、404・転送、History、axe）。ページの一覧は scripts/pages.mjs
 docs/decisions/       ADR

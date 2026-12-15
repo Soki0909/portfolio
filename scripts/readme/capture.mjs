@@ -118,94 +118,115 @@ async function hero() {
   }
 }
 
+/** 録画の版。PC などの画面の幅向け（compact 以上）と、スマホ向け（narrow。スマホの画面を 2 倍の画素で） */
+const REC = [
+  {
+    tier: "compact",
+    viewport: { width: 960, height: 600 },
+    scale: 1,
+    outW: 838,
+    quality: 72,
+    scroll: [420, 520, -380],
+  },
+  {
+    tier: "narrow",
+    viewport: { width: 390, height: 600 },
+    scale: 2,
+    outW: 486,
+    quality: 62,
+    scroll: [520, 640, -460],
+  },
+];
+
 async function recording() {
-  for (const theme of ["light", "dark"]) {
-    const dir = mkdtempSync(join(tmpdir(), "readme-rec-"));
-    const viewport = { width: 960, height: 600 };
-    const ctx = await browser.newContext({ viewport, colorScheme: theme });
-    const page = await ctx.newPage();
-    await page.goto(base + recPage, { waitUntil: "networkidle" });
-    await page.waitForTimeout(3000);
-    await page.locator("[data-viz-toggle]").click({ force: true });
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(1800);
-    // 画面の更新を JPEG のコマとして受け取る（Playwright の録画より画質がよい）。時刻はコマごとに残る
-    const cdp = await ctx.newCDPSession(page);
-    const frames = [];
-    cdp.on("Page.screencastFrame", async (f) => {
-      frames.push({ t: f.metadata.timestamp, data: f.data });
-      await cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
-    });
-    await cdp.send("Page.startScreencast", {
-      format: "jpeg",
-      quality: 92,
-      maxWidth: 960,
-      maxHeight: 600,
-      everyNthFrame: 1,
-    });
-    await page.waitForTimeout(600);
-    // 読み進めるようにスクロールし、キャラクターが経路をたどって追いつくのを待つ
-    for (const [dy, pause] of [
-      [420, 2600],
-      [520, 2800],
-      [-380, 2600],
-    ]) {
-      const steps = 14;
-      for (let i = 0; i < steps; i++) {
-        await page.mouse.wheel(0, dy / steps);
-        await page.waitForTimeout(28);
+  for (const rec of REC)
+    for (const theme of ["light", "dark"]) {
+      const dir = mkdtempSync(join(tmpdir(), "readme-rec-"));
+      const { viewport } = rec;
+      const ctx = await browser.newContext({
+        viewport,
+        deviceScaleFactor: rec.scale,
+        colorScheme: theme,
+      });
+      const page = await ctx.newPage();
+      await page.goto(base + recPage, { waitUntil: "networkidle" });
+      await page.waitForTimeout(3000);
+      await page.locator("[data-viz-toggle]").click({ force: true });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(1800);
+      // 画面の更新を JPEG のコマとして受け取る（Playwright の録画より画質がよい）。時刻はコマごとに残る
+      const cdp = await ctx.newCDPSession(page);
+      const frames = [];
+      cdp.on("Page.screencastFrame", async (f) => {
+        frames.push({ t: f.metadata.timestamp, data: f.data });
+        await cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
+      });
+      await cdp.send("Page.startScreencast", {
+        format: "jpeg",
+        quality: 92,
+        maxWidth: 960,
+        maxHeight: 600,
+        everyNthFrame: 1,
+      });
+      await page.waitForTimeout(600);
+      // 読み進めるようにスクロールし、キャラクターが経路をたどって追いつくのを待つ
+      for (const [dy, pause] of rec.scroll.map((dy, i) => [dy, [2600, 2800, 2600][i]])) {
+        const steps = 14;
+        for (let i = 0; i < steps; i++) {
+          await page.mouse.wheel(0, dy / steps);
+          await page.waitForTimeout(28);
+        }
+        await page.waitForTimeout(pause);
       }
-      await page.waitForTimeout(pause);
+      const tEnd = Date.now() / 1000;
+      await cdp.send("Page.stopScreencast");
+      await ctx.close();
+      // コマを等間隔（12fps）に並べ直す。各時刻に、その時点で最新のコマを使う
+      const fps = 12;
+      const t0 = frames[0].t;
+      const total = Math.min(tEnd, frames.at(-1).t + 2.5) - t0;
+      let k = 0;
+      const n = Math.floor(total * fps);
+      for (let i = 0; i < n; i++) {
+        const t = t0 + i / fps;
+        while (k + 1 < frames.length && frames[k + 1].t <= t) k++;
+        await sharp(Buffer.from(frames[k].data, "base64"))
+          .png()
+          .toFile(join(dir, `f${String(i).padStart(4, "0")}.png`));
+      }
+      const webp = join(out, `recording-${rec.tier}-${theme}.webp`);
+      execFileSync("ffmpeg", [
+        "-y",
+        "-loglevel",
+        "error",
+        "-framerate",
+        String(fps),
+        "-i",
+        join(dir, "f%04d.png"),
+        "-vf",
+        `scale=${rec.outW}:-1:flags=lanczos`,
+        "-c:v",
+        "libwebp_anim",
+        "-quality",
+        String(rec.quality),
+        "-compression_level",
+        "6",
+        "-loop",
+        "0",
+        webp,
+      ]);
+      // 動きを減らす設定のための 1 コマ（最初のスクロールのあと、キャラクターが落ち着いた所）
+      const still = join(
+        dir,
+        `f${String(Math.min(n - 1, Math.round(3.4 * fps))).padStart(4, "0")}.png`,
+      );
+      await sharp(still)
+        .resize({ width: rec.outW })
+        .webp({ quality: 84 })
+        .toFile(join(out, `recording-${rec.tier}-still-${theme}.webp`));
+      rmSync(dir, { recursive: true, force: true });
+      console.log(`recording（${rec.tier}・${theme}、${frames.length} コマ → ${n} コマ）`);
     }
-    const tEnd = Date.now() / 1000;
-    await cdp.send("Page.stopScreencast");
-    await ctx.close();
-    // コマを等間隔（12fps）に並べ直す。各時刻に、その時点で最新のコマを使う
-    const fps = 12;
-    const t0 = frames[0].t;
-    const total = Math.min(tEnd, frames.at(-1).t + 2.5) - t0;
-    let k = 0;
-    const n = Math.floor(total * fps);
-    for (let i = 0; i < n; i++) {
-      const t = t0 + i / fps;
-      while (k + 1 < frames.length && frames[k + 1].t <= t) k++;
-      await sharp(Buffer.from(frames[k].data, "base64"))
-        .png()
-        .toFile(join(dir, `f${String(i).padStart(4, "0")}.png`));
-    }
-    const webp = join(out, `recording-${theme}.webp`);
-    execFileSync("ffmpeg", [
-      "-y",
-      "-loglevel",
-      "error",
-      "-framerate",
-      String(fps),
-      "-i",
-      join(dir, "f%04d.png"),
-      "-vf",
-      "scale=838:-1:flags=lanczos",
-      "-c:v",
-      "libwebp_anim",
-      "-quality",
-      "72",
-      "-compression_level",
-      "6",
-      "-loop",
-      "0",
-      webp,
-    ]);
-    // 動きを減らす設定のための 1 コマ（最初のスクロールのあと、キャラクターが落ち着いた所）
-    const still = join(
-      dir,
-      `f${String(Math.min(n - 1, Math.round(3.4 * fps))).padStart(4, "0")}.png`,
-    );
-    await sharp(still)
-      .resize({ width: 838 })
-      .webp({ quality: 84 })
-      .toFile(join(out, `recording-still-${theme}.webp`));
-    rmSync(dir, { recursive: true, force: true });
-    console.log(`recording（${theme}、${frames.length} コマ → ${n} コマ）`);
-  }
 }
 
 if (!only || only === "hero") await hero();

@@ -396,11 +396,11 @@ const STAGES = [
   { label: "配信", items: [["Cloudflare Workers", "Static Assets"]] },
   {
     label: "ブラウザ",
-    items: [["TypeScript", "キャラクター・経路の可視化・ページ遷移・History の絞り込み"]],
+    items: [["TypeScript", "キャラクター、経路の可視化、ページ遷移、History の絞り込み"]],
   },
 ];
 const LANES = [
-  { from: "プルリクエスト", name: "GitHub Actions", sub: "Vitest・Playwright・axe-core で検査" },
+  { from: "プルリクエスト", name: "GitHub Actions", sub: "Vitest、Playwright、axe-core で検査" },
   { from: "main へのマージ", name: "Workers Builds", sub: "ビルドして配信へデプロイ" },
 ];
 
@@ -515,12 +515,12 @@ function stack(t, theme) {
 const CHECKS = [
   {
     names: ["整形", "型検査", "単体テスト"],
-    sub: "Prettier・astro check・Vitest を並列に",
+    sub: "Prettier、astro check、Vitest を並列に",
     parallel: true,
   },
   { names: ["ビルド"], sub: "原稿の参照の誤りはここで止める" },
-  { names: ["公開物の検査"], sub: "公開しない語・メールアドレス・内部リンクの切れ・台詞の参照先" },
-  { names: ["E2E"], sub: "全ページ・遷移・404 と転送・History・axe・画面の幅 280〜1920px" },
+  { names: ["公開物の検査"], sub: "公開しない語、メールアドレス、内部リンクの切れ、台詞の参照先" },
+  { names: ["E2E"], sub: "全ページ、遷移、404 と転送、History、axe、画面の幅 280〜1920px" },
 ];
 
 function quality(t, theme) {

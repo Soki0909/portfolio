@@ -66,11 +66,30 @@ blocks.set(
     { ext: "webp" },
   ),
 );
-// 経路探索の録画。動きを減らす設定では、止めた 1 コマを出す
+// 経路探索の録画。スマホ用とそれ以外の 2 段階。動きを減らす設定では、止めた 1 コマを出す
 const hide = `${rel}/hide.svg`;
+const recAlt =
+  "サイトの録画。経路探索の表示を有効にして About をスクロールすると、文章の各行や罫線の上に測った足場の線が引かれ、キャラクターが経路をたどって画面の中ほどへ移動する";
+const recPicture = (tier, still, hideMedia, alt) =>
+  `<picture><source media="${hideMedia}" srcset="${hide}" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="${rel}/recording-${tier}${still}-dark.webp"><img src="${rel}/recording-${tier}${still}-light.webp" width="100%" alt="${alt}"></picture>`;
 blocks.set(
   "recording",
-  `<picture><source media="(prefers-reduced-motion: reduce)" srcset="${hide}" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="${rel}/recording-dark.webp"><img src="${rel}/recording-light.webp" width="100%" alt="サイトの録画。経路探索の表示を有効にして About をスクロールすると、文章の各行や罫線の上に測った足場の線が引かれ、キャラクターが経路をたどって画面の中ほどへ移動する"></picture><picture><source media="(prefers-reduced-motion: no-preference)" srcset="${hide}" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="${rel}/recording-still-dark.webp"><img src="${rel}/recording-still-light.webp" width="100%" alt=""></picture>`,
+  [
+    recPicture("narrow", "", "(prefers-reduced-motion: reduce), (min-width: 481px)", recAlt),
+    recPicture(
+      "narrow",
+      "-still",
+      "(prefers-reduced-motion: no-preference), (min-width: 481px)",
+      "",
+    ),
+    recPicture("compact", "", "(prefers-reduced-motion: reduce), (max-width: 480px)", ""),
+    recPicture(
+      "compact",
+      "-still",
+      "(prefers-reduced-motion: no-preference), (max-width: 480px)",
+      "",
+    ),
+  ].join(""),
 );
 
 // README の図を組み直す
