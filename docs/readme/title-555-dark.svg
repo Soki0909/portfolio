@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="402" height="88" viewBox="0 0 402 88" role="img" aria-label="kume のポートフォリオ">
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+.mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+.fg { fill: #f0f6fc; } .muted { fill: #9198a1; } .bgc { fill: #0d1117; }
+.box { fill: none; stroke: #3d444d; stroke-width: 1; }
+.box-strong { fill: none; stroke: #f0f6fc; stroke-width: 1; }
+.box-faint { fill: #151b23; stroke: #3d444d; stroke-width: 1; }
+.ln { fill: none; stroke: #3d444d; stroke-width: 1; }
+.ln-strong { fill: none; stroke: #f0f6fc; stroke-width: 1; }
+.ln-dash { fill: none; stroke: #9198a1; stroke-width: 1; stroke-dasharray: 3 3; }
+.ar { fill: none; stroke: #f0f6fc; stroke-width: 1.2; }
+.ar-muted { fill: none; stroke: #9198a1; stroke-width: 1; stroke-dasharray: 3 3; }
+.ah { fill: #f0f6fc; }
+.ink { fill: #f0f6fc; } .paper { fill: #0d1117; stroke: #f0f6fc; stroke-width: 1.4; }
+.inkln { fill: none; stroke: #f0f6fc; stroke-width: 1.6; stroke-linecap: square; }
+.inkln-thin { fill: none; stroke: #f0f6fc; stroke-width: 1; }
+.eyec { fill: #0d1117; } .eyeln { fill: none; stroke: #0d1117; stroke-width: 1.2; }
+.codebg { fill: rgba(101, 108, 118, 0.2); } .stripe { fill: #151b23; }
+.uline { fill: none; stroke: #f0f6fc; stroke-width: 1; }
+.dot-open { fill: none; stroke: #f0f6fc; stroke-width: 1; }
+.route { fill: none; stroke: #f0f6fc; stroke-width: 1.6; stroke-linejoin: round; }
+text { white-space: pre; }
+.s-ink { fill: #ececea; } .s-sub { fill: #a3a3a1; } .s-surface { fill: #1d1d1c; }
+.s-rule { fill: none; stroke: #ececea; stroke-width: 2; }
+.s-line { fill: none; stroke: #ececea; stroke-width: 1; }
+.s-frame { fill: none; stroke: #ececea; stroke-width: 1.5; }
+.s-hair { fill: none; stroke: #303030; stroke-width: 1; }
+.s-dash { fill: none; stroke: #a3a3a1; stroke-width: 1; stroke-dasharray: 3 3; }
+.s-paper { fill: #0d1117; stroke: #ececea; stroke-width: 1.4; }
+.s-bg { fill: #0d1117; }
+.s-hairf { fill: #303030; }
+.b-ink, .b-ink * { fill: #f0f6fc; }
+.b-paper { fill: #0d1117; stroke: #f0f6fc; stroke-width: 1.6; }
+.b-line { fill: none; stroke: #f0f6fc; stroke-width: 1.6; stroke-linecap: square; }
+.b-thin { stroke-width: 1.1; }
+.b-glasses { fill: none; stroke: #0d1117; stroke-width: 1.1; }
+.b-eyes { fill: #0d1117; }
+.b-eyeln { fill: none; stroke: #0d1117; stroke-width: 1.3; stroke-linecap: square; }
+.b-say { fill: #0d1117; stroke: #f0f6fc; stroke-width: 1; }
+.b-saytext { fill: #f0f6fc; }
+.b-cover { fill: #0d1117; }
+.b-dust { fill: #f0f6fc; }
+.b-emote { fill: #f0f6fc; font-weight: 700; }
+.b-loot .b-glasses { stroke: #f0f6fc; }
+.t-mv { animation: t-mv 20s linear infinite;  }
+@keyframes t-mv { 0.000% { transform: translate(333.79px, 54.4px); } 49.400% { transform: translate(333.79px, 54.4px); } 49.650% { transform: translate(359.61px, 54.4px); } 49.734% { transform: translate(362.42px, 54.97px); } 49.817% { transform: translate(364.8px, 56.29px); } 49.900% { transform: translate(366.81px, 58.38px); } 49.984% { transform: translate(368.52px, 61.22px); } 50.067% { transform: translate(369.96px, 64.82px); } 50.150% { transform: translate(371.18px, 69.17px); } 50.234% { transform: translate(372.22px, 74.29px); } 50.317% { transform: translate(373.09px, 80.16px); } 50.400% { transform: translate(373.83px, 86.79px); } 50.484% { transform: translate(374.46px, 94.17px); } 50.567% { transform: translate(374.99px, 102.32px); } 50.650% { transform: translate(375.44px, 111.22px); } 50.734% { transform: translate(375.82px, 120.88px); } 50.817% { transform: translate(376.14px, 131.29px); } 50.900% { transform: translate(376.41px, 142.47px); } 50.942% { transform: translate(376.53px, 148.34px); } 100.000% { transform: translate(376.53px, 148.34px); } }
+.t-face { animation: t-face-k 20s linear infinite; }
+@keyframes t-face-k { 0% { transform: none; } 100% { transform: none; } }
+.t-hop { animation: t-hop 20s linear infinite;  }
+@keyframes t-hop { 0.000% { transform: translateY(38.18px); } 25.083% { transform: translateY(38.17px); } 25.333% { transform: translateY(37.93px); } 25.500% { transform: translateY(37.56px); } 25.667% { transform: translateY(36.98px); } 25.833% { transform: translateY(36.1px); } 25.917% { transform: translateY(35.51px); } 26.000% { transform: translateY(34.8px); } 26.083% { transform: translateY(33.94px); } 26.167% { transform: translateY(32.87px); } 26.250% { transform: translateY(31.55px); } 26.333% { transform: translateY(29.88px); } 26.417% { transform: translateY(27.73px); } 26.500% { transform: translateY(24.96px); } 26.583% { transform: translateY(21.52px); } 26.667% { transform: translateY(17.84px); } 26.750% { transform: translateY(14.57px); } 26.833% { transform: translateY(11.93px); } 26.917% { transform: translateY(9.85px); } 27.000% { transform: translateY(8.19px); } 27.083% { transform: translateY(6.83px); } 27.167% { transform: translateY(5.71px); } 27.250% { transform: translateY(4.77px); } 27.333% { transform: translateY(3.98px); } 27.500% { transform: translateY(2.72px); } 27.667% { transform: translateY(1.8px); } 27.833% { transform: translateY(1.12px); } 28.083% { transform: translateY(0.46px); } 28.333% { transform: translateY(0.11px); } 28.667% { transform: translateY(0px); } 41.250% { transform: translateY(-0.02px); } 41.583% { transform: translateY(-0.27px); } 41.833% { transform: translateY(-0.7px); } 42.083% { transform: translateY(-1.4px); } 42.250% { transform: translateY(-2.09px); } 42.417% { transform: translateY(-3.02px); } 42.583% { transform: translateY(-4.26px); } 42.667% { transform: translateY(-4.06px); } 42.750% { transform: translateY(-3.19px); } 42.917% { transform: translateY(-1.13px); } 43.000% { transform: translateY(0px); } 43.167% { transform: translateY(-2.21px); } 43.250% { transform: translateY(-3.19px); } 43.333% { transform: translateY(-4.06px); } 43.417% { transform: translateY(-4.26px); } 43.583% { transform: translateY(-3.02px); } 43.750% { transform: translateY(-2.09px); } 44.000% { transform: translateY(-1.13px); } 44.250% { transform: translateY(-0.53px); } 44.583% { transform: translateY(-0.11px); } 45.000% { transform: translateY(0px); } 100.000% { transform: translateY(0px); } }
+.t-pose { animation: t-pose 20s linear infinite;  }
+@keyframes t-pose { 0.000% { transform: translate(12px, 28px) scale(1, 1) translate(-12px, -28px); } 100.000% { transform: translate(12px, 28px) scale(1, 1) translate(-12px, -28px); } }
+.t-legs-stand { animation: t-legs-stand-k 20s linear infinite; }
+@keyframes t-legs-stand-k { 0% { opacity: 1; } 49.397% { opacity: 1; } 49.400% { opacity: 0; } 49.648% { opacity: 0; } 49.650% { opacity: 1; } 100% { opacity: 1; } }
+.t-legs-walk { animation: t-legs-walk-k 20s linear infinite; }
+@keyframes t-legs-walk-k { 0% { opacity: 0; } 100% { opacity: 0; } }
+.t-legs-run { animation: t-legs-run-k 20s linear infinite; }
+@keyframes t-legs-run-k { 0% { opacity: 0; } 49.397% { opacity: 0; } 49.400% { opacity: 1; } 49.648% { opacity: 1; } 49.650% { opacity: 0; } 100% { opacity: 0; } }
+.t-legs-walk .t-leg { animation: t-step .28s steps(1, end) infinite; }
+.t-legs-walk .t-leg-r { animation-delay: -.14s; }
+.t-legs-run .t-leg { animation: t-step .17s steps(1, end) infinite; }
+.t-legs-run .t-leg-r { animation-delay: -.085s; }
+@keyframes t-step { 0% { transform: translateY(-1.27px); } 50% { transform: translateY(0); } }
+.t-eyes { animation: t-eyes-k 20s linear infinite; }
+@keyframes t-eyes-k { 0% { transform: translate(0px, 0px); } 32.598% { transform: translate(0px, 0px); } 32.600% { transform: translate(-1.3px, 0px); } 35.097% { transform: translate(-1.3px, 0px); } 35.100% { transform: translate(1.3px, 0px); } 37.598% { transform: translate(1.3px, 0px); } 37.600% { transform: translate(0px, 0px); } 49.397% { transform: translate(0px, 0px); } 49.400% { transform: translate(1.04px, 0px); } 100% { transform: translate(1.04px, 0px); } }
+.t-eye-open { animation: t-eye-open-k 20s linear infinite; }
+@keyframes t-eye-open-k { 0% { opacity: 1; } 41.097% { opacity: 1; } 41.100% { opacity: 0; } 45.597% { opacity: 0; } 45.600% { opacity: 1; } 100% { opacity: 1; } }
+.t-eye-happy { animation: t-eye-happy-k 20s linear infinite; }
+@keyframes t-eye-happy-k { 0% { opacity: 0; } 41.097% { opacity: 0; } 41.100% { opacity: 1; } 45.597% { opacity: 1; } 45.600% { opacity: 0; } 100% { opacity: 0; } }
+.t-eye-squint { animation: t-eye-squint-k 20s linear infinite; }
+@keyframes t-eye-squint-k { 0% { opacity: 0; } 100% { opacity: 0; } }
+.t-eye-wide { animation: t-eye-wide-k 20s linear infinite; }
+@keyframes t-eye-wide-k { 0% { opacity: 0; } 100% { opacity: 0; } }
+.t-blink rect { transform-box: fill-box; transform-origin: center; animation: t-blink 20s linear infinite; }
+@keyframes t-blink { 0% { transform: scaleY(1); } 6.117% { transform: scaleY(1); } 6.540% { transform: scaleY(0.12); } 6.694% { transform: scaleY(0.12); } 7.117% { transform: scaleY(1); } 20.294% { transform: scaleY(1); } 20.718% { transform: scaleY(0.12); } 20.871% { transform: scaleY(0.12); } 21.294% { transform: scaleY(1); } 51.855% { transform: scaleY(1); } 52.279% { transform: scaleY(0.12); } 52.432% { transform: scaleY(0.12); } 52.855% { transform: scaleY(1); } 78.137% { transform: scaleY(1); } 78.560% { transform: scaleY(0.12); } 78.714% { transform: scaleY(0.12); } 79.137% { transform: scaleY(1); } 100% { transform: scaleY(1); } }
+.t-mouth { animation: t-mouth-k 20s linear infinite; }
+@keyframes t-mouth-k { 0% { opacity: 0; } 100% { opacity: 0; } }
+.t-mouth rect { transform-box: fill-box; transform-origin: center; animation: t-talk .18s steps(1, end) infinite; }
+@keyframes t-talk { 50% { transform: scaleY(.3); } }
+.t-item-glasses { animation: t-item-glasses-k 20s linear infinite; }
+@keyframes t-item-glasses-k { 0% { opacity: 1; } 100% { opacity: 1; } }
+.t-em0 { transform-box: fill-box; transform-origin: center; animation: t-em0 20s linear infinite; opacity: 0; }
+@keyframes t-em0 { 0.000% { opacity: 0; transform: translateY(3.64px) scale(0.6); } 41.100% { opacity: 0; transform: translateY(3.64px) scale(0.6); } 41.308% { opacity: 1; transform: translateY(0px) scale(1); } 41.517% { opacity: 1; transform: translateY(-0.48px) scale(1); } 41.725% { opacity: 1; transform: translateY(-0.89px) scale(1); } 41.933% { opacity: 1; transform: translateY(-1.22px) scale(1); } 42.142% { opacity: 1; transform: translateY(-1.5px) scale(1); } 42.350% { opacity: 1; transform: translateY(-1.72px) scale(1); } 42.558% { opacity: 0.8881699999999999; transform: translateY(-2.12px) scale(1); } 42.767% { opacity: 0.66641; transform: translateY(-2.73px) scale(1); } 42.975% { opacity: 0.49636; transform: translateY(-3.19px) scale(1); } 43.183% { opacity: 0.36651999999999996; transform: translateY(-3.55px) scale(1); } 43.392% { opacity: 0.26779000000000003; transform: translateY(-3.82px) scale(1); } 43.600% { opacity: 0.19309; transform: translateY(-4.02px) scale(1); } 43.808% { opacity: 0.13693; transform: translateY(-4.17px) scale(1); } 44.017% { opacity: 0.09509999999999999; transform: translateY(-4.29px) scale(1); } 44.225% { opacity: 0.06433; transform: translateY(-4.37px) scale(1); } 44.433% { opacity: 0.04207; transform: translateY(-4.43px) scale(1); } 44.642% { opacity: 0.02632; transform: translateY(-4.47px) scale(1); } 44.850% { opacity: 0.015529999999999999; transform: translateY(-4.5px) scale(1); } 45.058% { opacity: 0.00844; transform: translateY(-4.52px) scale(1); } 45.267% { opacity: 0.004070000000000001; transform: translateY(-4.53px) scale(1); } 45.475% { opacity: 0.0016200000000000001; transform: translateY(-4.54px) scale(1); } 45.683% { opacity: 0.00045; transform: translateY(-4.54px) scale(1); } 45.892% { opacity: 0.00005; transform: translateY(-4.55px) scale(1); } 46.100% { opacity: 0; transform: translateY(-4.55px) scale(1); } 100.000% { opacity: 0; transform: translateY(-4.55px) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .t-mv { display: none; } }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<rect x="0" y="0" width="4" height="24" fill="#3d444d"/><text x="20" y="18" font-size="16" class="muted">見た目はスマートに、体験は遊び心豊かに。</text><text x="0" y="80" font-size="32" font-weight="600" class="fg">kume のポートフォリオ</text><clipPath id="t-clip"><rect x="-40" y="-60" width="104" height="88"/></clipPath>
+<g class="t-mv" transform="translate(333.79 54.4)"><g transform="scale(1) translate(-12 -28)"><g clip-path="url(#t-clip)"><g class="t-face"><g class="t-hop" transform="translate(0 38.18)"><g class="t-pose"><g class="b-ink"><path d="M4 24V12a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v12z"/><g class="t-legs-stand"><rect x="6" y="24" width="3.2" height="4" class="t-leg"/><rect x="14.8" y="24" width="3.2" height="4" class="t-leg t-leg-r"/></g><g class="t-legs-walk" opacity="0"><rect x="6" y="24" width="3.2" height="4" class="t-leg"/><rect x="14.8" y="24" width="3.2" height="4" class="t-leg t-leg-r"/></g><g class="t-legs-run" opacity="0"><rect x="6" y="24" width="3.2" height="4" class="t-leg"/><rect x="14.8" y="24" width="3.2" height="4" class="t-leg t-leg-r"/></g></g>
+<g class="t-eyes b-eyes"><g class="t-eye-open"><g class="t-blink"><rect x="8.2" y="13" width="2.6" height="4.2"/><rect x="13.2" y="13" width="2.6" height="4.2"/></g></g>
+<g class="t-eye-happy" opacity="0"><path d="M8 16.4l1.5-2.4 1.5 2.4M13 16.4l1.5-2.4 1.5 2.4" class="b-eyeln"/></g>
+<g class="t-eye-squint" opacity="0"><path d="M8.4 13.4l2.4 1.7-2.4 1.7M15.6 13.4l-2.4 1.7 2.4 1.7" class="b-eyeln"/></g>
+<g class="t-eye-wide" opacity="0"><rect x="7.7" y="12.3" width="3.4" height="5.4"/><rect x="12.9" y="12.3" width="3.4" height="5.4"/></g>
+<g class="t-mouth" opacity="0"><rect x="11" y="19.4" width="2" height="1.4"/></g></g><g class="t-item-glasses"><g class="t-it-glasses"><circle cx="9.5" cy="15.1" r="3.1" class="b-glasses"/><circle cx="14.5" cy="15.1" r="3.1" class="b-glasses"/></g></g></g></g></g></g></g></g><g transform="translate(344.99 19.2)"><text class="t-em0 b-emote mono" font-size="14.64">♪</text></g>
+</svg>

@@ -14,12 +14,17 @@ import { FONT_MONO, FONT_SANS } from "./fonts.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-// 測る字：ASCII の印字できる字と、図の原稿（scripts/readme/*.mjs）に出てくるすべての字
+// 測る字：ASCII の印字できる字と、図の原稿（scripts/readme/*.mjs）とキャラクターの台詞（src/data/companion.ts）に出てくるすべての字
 const chars = new Set();
 for (let c = 0x20; c < 0x7f; c++) chars.add(String.fromCharCode(c));
-for (const f of readdirSync(here).filter((n) => n.endsWith(".mjs")))
-  for (const ch of readFileSync(join(here, f), "utf8"))
-    if (ch.codePointAt(0) >= 0x20) chars.add(ch);
+const sources = [
+  ...readdirSync(here)
+    .filter((n) => n.endsWith(".mjs"))
+    .map((n) => join(here, n)),
+  join(here, "../../src/data/companion.ts"),
+];
+for (const f of sources)
+  for (const ch of readFileSync(f, "utf8")) if (ch.codePointAt(0) >= 0x20) chars.add(ch);
 const list = [...chars].sort();
 
 const browser = await chromium.launch();

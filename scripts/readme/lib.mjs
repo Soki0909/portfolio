@@ -21,10 +21,15 @@ export function columnWidth(screen) {
 }
 
 /**
- * 版。図は等倍で表示する（本文と同じ 16px の文字にするため）。版の幅 w は、その版を使う本文欄の幅の最小値。
- * 本文欄の幅が w 以上・次の版の w 未満の画面で、その版を使う。
+ * 版。版の幅 w は、その版を使う本文欄の幅の最小値。本文欄の幅が w 以上・次の版の w 未満の画面で、その版を使う。
+ * 区切りは kz_2613 の 4 段階（本文欄 〜399・400〜554・555〜808・809〜）に、320px の画面（本文欄 254px）を足したもの。
+ * 図は本文欄の幅いっぱいに伸ばし（fluid）、文字は本文と同じ 16px のまま描く。折り返しは w で計算する。
  */
-export const TIERS = [254, 324, 406, 570, 838].map((w) => ({ key: `w${w}`, suffix: `-${w}`, w }));
+export const TIERS = [254, 324, 400, 555, 680, 809].map((w) => ({
+  key: `w${w}`,
+  suffix: `-${w}`,
+  w,
+}));
 
 /** 本文欄の幅に合う版 */
 export const tierForColumn = (col) => [...TIERS].reverse().find((t) => col >= t.w) ?? TIERS[0];
@@ -197,9 +202,13 @@ export function arrow(x1, y1, x2, y2, cls = "ar") {
 }
 
 /** 1 枚の SVG。背景は塗らない。動きは「視差効果を減らす」設定で止める */
-export function svgDoc(w, h, body, theme, { label = "", css = "" } = {}) {
+export function svgDoc(w, h, body, theme, { label = "", css = "", fluid = false } = {}) {
   const c = THEMES[theme];
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${r(w)}" height="${r(h)}" viewBox="0 0 ${r(w)} ${r(h)}"${
+  // fluid：幅は表示する所（本文欄）に合わせる。中の位置は割合（%）と px で書き、文字は拡大しない
+  const size = fluid
+    ? `width="100%" height="${r(h)}"`
+    : `width="${r(w)}" height="${r(h)}" viewBox="0 0 ${r(w)} ${r(h)}"`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" ${size}${
     label ? ` role="img" aria-label="${esc(label)}"` : ""
   }>
 <style>
@@ -231,6 +240,8 @@ text { white-space: pre; }
 .s-hair { fill: none; stroke: ${c.hair}; stroke-width: 1; }
 .s-dash { fill: none; stroke: ${c.sub}; stroke-width: 1; stroke-dasharray: 3 3; }
 .s-paper { fill: ${c.bg}; stroke: ${c.ink}; stroke-width: 1.4; }
+.s-bg { fill: ${c.bg}; }
+.s-hairf { fill: ${c.hair}; }
 ${css}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
@@ -494,7 +505,9 @@ export function pictureMarkup(base, alt, groups, { ext = "svg", align = "absbott
       const hideSrc = media
         ? `<source media="${media}" srcset="${hide}" width="0" height="0">`
         : "";
-      return `<picture>${hideSrc}<source media="(prefers-color-scheme: dark)" srcset="${base}${g.suffix}-dark.${ext}"><img src="${base}${g.suffix}-light.${ext}"${a}${altAttr}></picture>`;
+      // 本文欄に合わせて伸びる図：幅 100%、高さは版ごとの px
+      const size = g.fluid ? ` width="100%" height="${g.h}"` : "";
+      return `<picture>${hideSrc}<source media="(prefers-color-scheme: dark)" srcset="${base}${g.suffix}-dark.${ext}"><img src="${base}${g.suffix}-light.${ext}"${a}${size}${altAttr}></picture>`;
     })
     .join("");
 }

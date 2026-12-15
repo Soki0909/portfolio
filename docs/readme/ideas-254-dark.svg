@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="254" height="459" viewBox="0 0 254 459">
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="459">
 <style>
 text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
 .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
@@ -28,8 +28,23 @@ text { white-space: pre; }
 .s-hair { fill: none; stroke: #303030; stroke-width: 1; }
 .s-dash { fill: none; stroke: #a3a3a1; stroke-width: 1; stroke-dasharray: 3 3; }
 .s-paper { fill: #0d1117; stroke: #ececea; stroke-width: 1.4; }
+.s-bg { fill: #0d1117; }
+.s-hairf { fill: #303030; }
+.b-ink, .b-ink * { fill: #f0f6fc; }
+.b-paper { fill: #0d1117; stroke: #f0f6fc; stroke-width: 1.6; }
+.b-line { fill: none; stroke: #f0f6fc; stroke-width: 1.6; stroke-linecap: square; }
+.b-thin { stroke-width: 1.1; }
+.b-glasses { fill: none; stroke: #0d1117; stroke-width: 1.1; }
+.b-eyes { fill: #0d1117; }
+.b-eyeln { fill: none; stroke: #0d1117; stroke-width: 1.3; stroke-linecap: square; }
+.b-say { fill: #0d1117; stroke: #f0f6fc; stroke-width: 1; }
+.b-saytext { fill: #f0f6fc; }
+.b-cover { fill: #0d1117; }
+.b-dust { fill: #f0f6fc; }
+.b-emote { fill: #f0f6fc; font-weight: 700; }
+.b-loot .b-glasses { stroke: #f0f6fc; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
-<text x="0" y="18" class="fg" font-size="16" xml:space="preserve"><tspan font-weight="600">固定するもの</tspan></text><path d="M0 32H254" class="s-rule"/><text x="0" y="59" class="fg" font-size="16" xml:space="preserve">文章</text><path d="M0 73.5H254" class="s-hair"/><text x="0" y="100" class="fg" font-size="16" xml:space="preserve">見出し</text><path d="M0 114.5H254" class="s-hair"/><text x="0" y="141" class="fg" font-size="16" xml:space="preserve">情報の順序</text><path d="M0 155.5H254" class="s-hair"/><text x="0" y="182" class="fg" font-size="16" xml:space="preserve">導線（リンクの位置）</text><path d="M0 196.5H254" class="s-hair"/><text x="0" y="223" class="fg" font-size="16" xml:space="preserve">基本の配置</text><path d="M0 237.5H254" class="s-hair"/><text x="0" y="280" class="fg" font-size="16" xml:space="preserve"><tspan font-weight="600">変化させるもの</tspan></text><path d="M0 294H254" class="s-rule"/><text x="0" y="321" class="fg" font-size="16" xml:space="preserve">出現とページ遷移の動き</text><path d="M0 335.5H254" class="s-hair"/><text x="0" y="362" class="fg" font-size="16" xml:space="preserve">ホバー・タップへの反応</text><path d="M0 376.5H254" class="s-hair"/><text x="0" y="403" class="fg" font-size="16" xml:space="preserve">一緒に見て回るキャラクター</text><path d="M0 417.5H254" class="s-hair"/><text x="0" y="444" class="fg" font-size="16" xml:space="preserve">ライト・ダークの配色</text><path d="M0 458.5H254" class="s-hair"/>
+<text x="0" y="18" class="fg" font-size="16" xml:space="preserve"><tspan font-weight="600">固定するもの</tspan></text><line x1="0" y1="32" x2="100%" y2="32" class="s-rule"/><text x="0" y="59" class="fg" font-size="16" xml:space="preserve">文章</text><line x1="0" y1="73.5" x2="100%" y2="73.5" class="s-hair"/><text x="0" y="100" class="fg" font-size="16" xml:space="preserve">見出し</text><line x1="0" y1="114.5" x2="100%" y2="114.5" class="s-hair"/><text x="0" y="141" class="fg" font-size="16" xml:space="preserve">情報の順序</text><line x1="0" y1="155.5" x2="100%" y2="155.5" class="s-hair"/><text x="0" y="182" class="fg" font-size="16" xml:space="preserve">導線（リンクの位置）</text><line x1="0" y1="196.5" x2="100%" y2="196.5" class="s-hair"/><text x="0" y="223" class="fg" font-size="16" xml:space="preserve">基本の配置</text><line x1="0" y1="237.5" x2="100%" y2="237.5" class="s-hair"/><text x="0" y="280" class="fg" font-size="16" xml:space="preserve"><tspan font-weight="600">変化させるもの</tspan></text><line x1="0" y1="294" x2="100%" y2="294" class="s-rule"/><text x="0" y="321" class="fg" font-size="16" xml:space="preserve">出現とページ遷移の動き</text><line x1="0" y1="335.5" x2="100%" y2="335.5" class="s-hair"/><text x="0" y="362" class="fg" font-size="16" xml:space="preserve">ホバー・タップへの反応</text><line x1="0" y1="376.5" x2="100%" y2="376.5" class="s-hair"/><text x="0" y="403" class="fg" font-size="16" xml:space="preserve">一緒に見て回るキャラクター</text><line x1="0" y1="417.5" x2="100%" y2="417.5" class="s-hair"/><text x="0" y="444" class="fg" font-size="16" xml:space="preserve">ライト・ダークの配色</text><line x1="0" y1="458.5" x2="100%" y2="458.5" class="s-hair"/>
 </svg>

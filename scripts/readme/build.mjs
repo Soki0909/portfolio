@@ -33,10 +33,19 @@ files.set("hide.svg", `<svg xmlns="http://www.w3.org/2000/svg" width="0" height=
 function render(key, draw) {
   const out = [];
   for (const t of TIERS) {
-    const light = draw(t, "light").svg;
+    const d = draw(t, "light");
+    const light = d.svg;
     const last = out.at(-1);
     if (last && last.light === light) last.tiers.push(t.key);
-    else out.push({ t, tiers: [t.key], light, dark: draw(t, "dark").svg });
+    else
+      out.push({
+        t,
+        tiers: [t.key],
+        light,
+        dark: draw(t, "dark").svg,
+        fluid: !!d.fluid,
+        h: Math.ceil(d.h),
+      });
   }
   for (const g of out) {
     g.suffix = out.length === 1 ? "" : g.t.suffix;
@@ -80,9 +89,9 @@ blocks.set("links", join_("link-"));
 blocks.set("docs", join_("doc-"));
 
 // 実際の画面（scripts/readme/capture.mjs が撮る WebP）。本文欄の幅に合わせて縮める。
-// スマホ用（本文欄 406px 未満）とそれ以外の 2 段階
-const narrowTiers = TIERS.filter((t) => t.w < 406).map((t) => t.key);
-const wideTiers = TIERS.filter((t) => t.w >= 406).map((t) => t.key);
+// スマホ用（本文欄 400px 未満）とそれ以外の 2 段階
+const narrowTiers = TIERS.filter((t) => t.w < 400).map((t) => t.key);
+const wideTiers = TIERS.filter((t) => t.w >= 400).map((t) => t.key);
 blocks.set(
   "hero",
   pictureMarkup(

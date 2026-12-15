@@ -28,6 +28,8 @@ text { white-space: pre; }
 .s-hair { fill: none; stroke: #e1e1e1; stroke-width: 1; }
 .s-dash { fill: none; stroke: #5f5f5f; stroke-width: 1; stroke-dasharray: 3 3; }
 .s-paper { fill: #ffffff; stroke: #0c0c0c; stroke-width: 1.4; }
+.s-bg { fill: #ffffff; }
+.s-hairf { fill: #e1e1e1; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

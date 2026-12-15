@@ -3,62 +3,24 @@
  * - 中身を偽装する図（表・ページ構成・手順）：罫線や枠はサイト（9me.dev）の作りで描き、
  *   中の字は GitHub の本文と同じ書体・大きさ・色（md.mjs の drawLine）で描く。表と文章にはキャラクターを入れない
  * - デザインをつける図（仕組みの図・リンクのカード・締め）：サイトと同じ見た目で作り込む
- * 本文欄の幅ごとに等倍で描く。draw(tier, theme) は { w, h, svg } を返す。tier.w は版の幅（px）。
+ *
+ * 図は本文欄の幅いっぱいに伸ばす（fluid）。罫線・枠・列は割合（%）で置き、文字は 16px のまま描く。
+ * 折り返しは版の幅（tier.w：その版を使う本文欄のいちばん狭い幅）で計算する。
+ * draw(tier, theme) は { w, h, svg, fluid } を返す。
+ * キャラクターの動きは motion.mjs（サイトの scripts/companion.ts と同じ式と経路探索）で作る。
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BRAND_ICONS } from "../../src/data/brand-icons.ts";
+import { eventLines, pageLines } from "../../src/data/companion.ts";
 import { LOGO_LETTERS } from "../../src/lib/logo.ts";
-import {
-  THEMES,
-  buddyCss,
-  esc,
-  motionCss,
-  placeBuddy,
-  plan,
-  rect,
-  round as r,
-  svgDoc,
-  switchCss,
-  text,
-  textWidth,
-  wrap,
-} from "./lib.mjs";
+import { lineSurface } from "./heads.mjs";
+import { THEMES, esc, round as r, svgDoc, textWidth, wrap } from "./lib.mjs";
 import { LH, drawLine, layoutInline } from "./md.mjs";
+import { Actor, X, atX, buddyStyle, cssX, freeSections, stepTrack, surface } from "./motion.mjs";
 
-/** 図の中のキャラクターの大きさ（局所座標の 1 が何 px か） */
-const S = 0.7;
-/** 表示してから動き始めるまでの秒数 */
-const ENTER = 2.5;
-
-const at = (t, T) => `${r((t / T) * 100)}%`;
-
-/** 目をにっこりにする時間帯 */
-const happy = (id, on, off, T) =>
-  switchCss(
-    `${id}-eye-happy`,
-    "opacity",
-    [
-      [0, 0],
-      [on, 1],
-      [off, 0],
-    ],
-    T,
-  ) +
-  switchCss(
-    `${id}-eye-open`,
-    "opacity",
-    [
-      [0, 1],
-      [on, 0],
-      [off, 1],
-    ],
-    T,
-  );
-
-/** 不透明度を [[秒, 値]...] で切り替える */
-const fade = (cls, changes, T, f = 0.25) => switchCss(cls, "opacity", changes, T, { fade: f });
+const pcOf = (T) => (t) => `${((Math.min(Math.max(t, 0), T) / T) * 100).toFixed(3)}%`;
 
 /** 本文と同じ組みの段落。{ svg, h, lines }（lines は折り返した行。w は行の幅） */
 function para(src, x, top, maxW, { color = "fg" } = {}) {
@@ -66,412 +28,42 @@ function para(src, x, top, maxW, { color = "fg" } = {}) {
   const svg = lines.map((l, i) => drawLine(l, x, top + i * LH, { color })).join("");
   return { svg, h: lines.length * LH, lines };
 }
+/** 行の文字（足場の高さを決めるため） */
+const plain = (l) => l.segs.map((s) => s.t).join("");
 
-// ---------------------------------------------------------------------------
-// 1. 固定するもの・変化させるもの（中身を偽装する表）
-// ---------------------------------------------------------------------------
+/** 横の線（x は数か "50%" のような割合） */
+const hline = (y, cls, x1 = 0, x2 = "100%") =>
+  `<line x1="${x1}" y1="${r(y)}" x2="${x2}" y2="${r(y)}" class="${cls}"/>`;
 
-const FIXED = ["文章", "見出し", "情報の順序", "導線（リンクの位置）", "基本の配置"];
-const CHANGING = [
-  "出現とページ遷移の動き",
-  "ホバー・タップへの反応",
-  "一緒に見て回るキャラクター",
-  "ライト・ダークの配色",
-];
+/** 本文欄に合わせて伸びる図 */
+const fluid = (t, h, body, theme, css = "", label = "") => ({
+  w: t.w,
+  h: Math.ceil(h),
+  fluid: true,
+  svg: svgDoc(t.w, Math.ceil(h), body, theme, { css: buddyStyle(theme) + css, fluid: true, label }),
+});
 
-/** 列の見出しの下に太い線、項目のあいだに細い線（サイトの一覧と同じ作り） */
-function listColumn(title, items, x, top, w) {
-  let svg = para(`**${title}**`, x, top, w).svg;
-  let y = top + LH + 8;
-  svg += `<path d="M${r(x)} ${r(y)}H${r(x + w)}" class="s-rule"/>`;
-  y += 1;
-  items.forEach((it) => {
-    const p = para(it, x, y + 8, w);
-    svg += p.svg;
-    y += p.h + 16;
-    svg += `<path d="M${r(x)} ${r(y + 0.5)}H${r(x + w)}" class="s-hair"/>`;
-    y += 1;
+/** 段落の各行を足場と障害物にする（サイトの measure：行の字形の上端が足場、行の箱が障害物） */
+function lineFeet(p, x, top, feet, obstacles, xp = 0) {
+  p.lines.forEach((l, i) => {
+    const y0 = top + i * LH;
+    const ls = lineSurface(plain(l), 16, 400, x, y0 + 18);
+    feet.push(surface(X(x, xp), X(x + l.w, xp), ls.y));
+    // 障害物は字形の上端から行の下端まで（行そのものの足場はふさがない）
+    obstacles.push({ x1: X(x, xp), x2: X(x + l.w, xp), y1: ls.y, y2: y0 + LH });
   });
-  return { svg, h: y - top };
-}
-
-function ideas(t, theme) {
-  const W = t.w;
-  let body;
-  let H;
-  if (W >= 570) {
-    const gap = 24;
-    const cw = (W - gap) / 2;
-    const a = listColumn("固定するもの", FIXED, 0, 0, cw);
-    const b = listColumn("変化させるもの", CHANGING, cw + gap, 0, cw);
-    body = a.svg + b.svg;
-    H = Math.max(a.h, b.h);
-  } else {
-    const a = listColumn("固定するもの", FIXED, 0, 0, W);
-    const b = listColumn("変化させるもの", CHANGING, 0, a.h + 24, W);
-    body = a.svg + b.svg;
-    H = a.h + 24 + b.h;
-  }
-  H = Math.ceil(H);
-  return { w: W, h: H, svg: svgDoc(W, H, body, theme) };
 }
 
 // ---------------------------------------------------------------------------
-// 2. ページ構成（中身を偽装するサイトマップ。キャラクターが入口から各ページへ跳び移る）
+// 1. リンクのカード（デザインをつける。Soki0909 のプロフィールの README と同じ作り）
 // ---------------------------------------------------------------------------
 
-const ENTRANCE = {
-  name: "入口",
-  path: "/",
-  desc: "Open で本編へ。ほかの場所を押すと白黒が反転する",
-};
-const HOME = { name: "Home", path: "/home", desc: "代表作品・主な実績・最近の出来事" };
-const PAGES = [
-  { name: "Works", path: "/works", desc: "作品の一覧と詳細。担当・成果・使用技術・開発の歩み" },
-  { name: "Activities", path: "/activities", desc: "イベント運営などの活動" },
-  { name: "History", path: "/history", desc: "作品と活動を年ごとの時系列で横断する" },
-  { name: "Articles", path: "/articles", desc: "記事と発表" },
-  { name: "About", path: "/about", desc: "プロフィール、技術と使った作品の対応" },
-];
-
-function pages(t, theme) {
-  const W = t.w;
-  const IND = 28;
-  const M = 8; // 印（四角）の大きさ
-  const nodes = [
-    { ...ENTRANCE, level: 0 },
-    { ...HOME, level: 1 },
-    ...PAGES.map((pg) => ({ ...pg, level: 2 })),
-  ];
-  const top0 = 16; // 1 行目の上に、キャラクターが降りてくる空き
-  let y = top0;
-  let body = "";
-  for (const n of nodes) {
-    const x = n.level * IND;
-    const tx = x + M + 12;
-    const p1 = para(`**${n.name}** \`${n.path}\``, tx, y, W - tx);
-    const p2 = para(n.desc, tx, y + p1.h, W - tx, { color: "muted" });
-    n.top = y;
-    n.mx = x;
-    n.my = y + 12 - M / 2;
-    body += p1.svg + p2.svg;
-    y += p1.h + p2.h + 12;
-  }
-  // 木の線：親の印の中心から下へ、子の印の左まで
-  let tree = "";
-  const kids = (lv) => nodes.filter((n) => n.level === lv);
-  for (const lv of [1, 2]) {
-    const parent = kids(lv - 1).at(-1);
-    const ch = kids(lv);
-    const cx = parent.mx + M / 2;
-    tree += `<path d="M${r(cx)} ${r(parent.my + M)}V${r(ch.at(-1).my + M / 2)}" class="s-line"/>`;
-    for (const c of ch)
-      tree += `<path d="M${r(cx)} ${r(c.my + M / 2)}H${r(c.mx)}" class="s-line"/>`;
-  }
-  const marks = nodes
-    .map((n) =>
-      n.level === 0
-        ? `<rect x="${r(n.mx + 0.75)}" y="${r(n.my + 0.75)}" width="${M - 1.5}" height="${M - 1.5}" class="s-frame"/>`
-        : `<rect x="${r(n.mx)}" y="${r(n.my)}" width="${M}" height="${M}" class="s-ink"/>`,
-    )
-    .join("");
-  const H = Math.ceil(y - 12 + 4);
-  // キャラクター：入口の印の上に降り、Home、各ページの印へ順に跳び移って、最後の印から下へ去る
-  const id = "pb";
-  const spot = (n) => [n.mx + M / 2, n.my];
-  const segs = [{ at: [spot(nodes[0])[0], -30] }, { wait: ENTER }];
-  segs.push({ fall: spot(nodes[0]), dur: 0.5 }, { wait: 0.8 });
-  nodes.slice(1).forEach((n, i) => {
-    segs.push({ jump: spot(n), h: 8, dur: 0.5 });
-    segs.push({ wait: i === 0 ? 0.8 : 0.45 });
-  });
-  segs.push({ wait: 0, tag: "goal" }, { wait: 1.6 });
-  const last = spot(nodes.at(-1));
-  segs.push(
-    { walk: [last[0] - 18, last[1]], dur: 0.35 },
-    { fall: [last[0] - 24, H + 30], dur: 0.5 },
-  );
-  const p = plan({ x: spot(nodes[0])[0], y: -30 }, segs, 0);
-  const T = Math.ceil(p.end + 7);
-  p.T = T;
-  const css =
-    buddyCss(id, theme) +
-    motionCss(id, p, { scale: S }) +
-    happy(id, p.tags.goal, p.tags.goal + 1.6, T);
-  body = tree + marks + body + placeBuddy(id, {}, { x: spot(nodes[0])[0], y: -30, scale: S });
-  return { w: W, h: H, svg: svgDoc(W, H, body, theme, { css }) };
-}
-
-// ---------------------------------------------------------------------------
-// 3. キャラクターの仕組み（デザインをつける図。4 つの場面を並べ、小さなページの絵で手順を見せる）
-// ---------------------------------------------------------------------------
-
-const STEPS = [
-  { title: "測る", desc: "文字の各行と画像・線・枠の位置を測り、足場にする" },
-  { title: "つなぐ", desc: "足場の端を点にして、歩く・落ちる・跳ぶでつなぐ" },
-  { title: "探す", desc: "ダイクストラ法で、最短時間の経路を選ぶ" },
-  { title: "ついていく", desc: "スクロールとページの移動についていく" },
-];
-
-/** 小さなページの絵。行（灰色の帯）3 本と、その上端の足場 */
-function miniPage(w) {
-  const pad = 14;
-  const bars = [
-    { x: pad, y: 30, w: (w - pad * 2) * 0.62 },
-    { x: pad + (w - pad * 2) * 0.3, y: 58, w: (w - pad * 2) * 0.7 },
-    { x: pad, y: 86, w: (w - pad * 2) * 0.46 },
-  ];
-  return { bars, h: 104 };
-}
-
-function mechanism(t, theme) {
-  const W = t.w;
-  const cols = W >= 838 ? 4 : W >= 570 ? 2 : 1;
-  const gap = 16;
-  const cw = (W - gap * (cols - 1)) / cols;
-  const pw = Math.min(cw, 300);
-  const mp = miniPage(pw);
-  const id = "mb";
-  let body = "";
-  let css = buddyCss(id, theme);
-  // 経路（場面 3・4 で使う）：1 本目の終わり → 2 本目へ落ちる → 2 本目を左へ → 3 本目へ落ちる → 3 本目の終わり
-  const [b1, b2, b3] = mp.bars;
-  const route = [
-    [b1.x + 6, b1.y],
-    [b1.x + b1.w, b1.y],
-    [b1.x + b1.w + 8, b2.y],
-    [b2.x + 6, b2.y],
-    [b2.x - 8, b3.y],
-    [b3.x + b3.w - 6, b3.y],
-  ];
-  const routeD = route.map(([x, y], i) => `${i ? "L" : "M"}${r(x)} ${r(y)}`).join("");
-  let len = 0;
-  for (let i = 1; i < route.length; i++)
-    len += Math.hypot(route[i][0] - route[i - 1][0], route[i][1] - route[i - 1][1]);
-  // 時間割（全部の場面で共通）
-  const T = 14;
-  const tMeasure = ENTER;
-  const tLink = ENTER + 1.2;
-  const tSearch = ENTER + 2.4;
-  const tFollow = ENTER + 3.8;
-  const rowsH = [];
-  let y = 0;
-  const cells = [];
-  STEPS.forEach((st, i) => {
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    const x = col * (cw + gap);
-    const textW = cw;
-    const title = para(`**${st.title}**`, x + 22, 0, textW - 22);
-    const desc = para(st.desc, x, 0, textW);
-    cells.push({ i, x, row, h: mp.h + 12 + LH + desc.h });
-  });
-  const rows = Math.ceil(STEPS.length / cols);
-  for (let rI = 0; rI < rows; rI++)
-    rowsH.push(Math.max(...cells.filter((c) => c.row === rI).map((c) => c.h)));
-  const rowTop = (rI) => rowsH.slice(0, rI).reduce((a, b) => a + b + 24, 0);
-  STEPS.forEach((st, i) => {
-    const c = cells[i];
-    const x = c.x;
-    const top = rowTop(c.row);
-    const g = (inner) => `<g transform="translate(${r(x)} ${r(top)})">${inner}</g>`;
-    // 絵の枠と行
-    let pic = `<rect x="0.5" y="0.5" width="${r(pw - 1)}" height="${mp.h - 1}" class="s-surface"/>`;
-    pic += mp.bars
-      .map(
-        (b) =>
-          `<rect x="${r(b.x)}" y="${r(b.y)}" width="${r(b.w)}" height="10" class="s-sub" opacity=".35"/>`,
-      )
-      .join("");
-    const ends = mp.bars
-      .map(
-        (b) =>
-          `<rect x="${r(b.x - 2)}" y="${r(b.y - 2)}" width="4" height="4" class="s-ink"/><rect x="${r(b.x + b.w - 2)}" y="${r(b.y - 2)}" width="4" height="4" class="s-ink"/>`,
-      )
-      .join("");
-    const feet = mp.bars
-      .map((b) => `<path d="M${r(b.x)} ${r(b.y)}H${r(b.x + b.w)}" class="s-dash"/>`)
-      .join("");
-    if (i === 0) {
-      pic += `<g class="m1">${feet}${ends}</g>`;
-      css += `.m1 { animation: m1 ${T}s infinite; }
-@keyframes m1 { 0%, ${at(tMeasure, T)} { opacity: 0; } ${at(tMeasure + 0.5, T)}, ${at(T - 0.6, T)} { opacity: 1; } 100% { opacity: 0; } }
-`;
-    } else {
-      pic += feet + ends;
-    }
-    if (i === 1) {
-      // 端どうしを結ぶ弧（落ちる・跳ぶ）
-      let arcs = "";
-      for (let k = 0; k < 2; k++) {
-        const a = mp.bars[k];
-        const b = mp.bars[k + 1];
-        arcs += `<path d="M${r(a.x + a.w)} ${r(a.y)}Q${r(a.x + a.w + 12)} ${r(a.y)} ${r(Math.min(a.x + a.w, b.x + b.w) + 2)} ${r(b.y)}" class="s-line"/>`;
-        arcs += `<path d="M${r(a.x)} ${r(a.y)}Q${r(Math.min(a.x, b.x) - 10)} ${r((a.y + b.y) / 2)} ${r(b.x)} ${r(b.y)}" class="s-line"/>`;
-      }
-      pic += `<g class="m2">${arcs}</g>`;
-      css += `.m2 { animation: m2 ${T}s infinite; }
-@keyframes m2 { 0%, ${at(tLink, T)} { opacity: 0; } ${at(tLink + 0.5, T)}, ${at(T - 0.6, T)} { opacity: 1; } 100% { opacity: 0; } }
-`;
-    }
-    if (i === 2) {
-      pic += `<path d="${routeD}" class="m3" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="${r(len)}" stroke-dashoffset="${r(len)}" style="stroke: ${THEMES[theme].ink}"/>`;
-      css += `.m3 { animation: m3 ${T}s infinite; }
-@keyframes m3 { 0%, ${at(tSearch, T)} { stroke-dashoffset: ${r(len)}; } ${at(tSearch + 1.2, T)}, 100% { stroke-dashoffset: 0; } }
-`;
-    }
-    if (i === 3) pic += `<path d="${routeD}" class="s-dash"/>`;
-    body += g(
-      pic + `<rect x="0.5" y="0.5" width="${r(pw - 1)}" height="${mp.h - 1}" class="s-line"/>`,
-    );
-    // 番号と見出し、説明（本文と同じ組み）
-    const ty = top + mp.h + 12;
-    body += `<text x="${r(x)}" y="${r(ty + 18)}" class="mono s-sub" font-size="13.6">${i + 1}</text>`;
-    body += para(`**${st.title}**`, x + 22, ty, cw - 22).svg;
-    body += para(st.desc, x, ty + LH, cw).svg;
-    if (i === 3) {
-      // キャラクターが経路をたどる（場面 4 の絵の中）
-      const ox = x;
-      const oy = top;
-      const segs = [{ at: [ox + route[0][0], oy + route[0][1]] }, { wait: tFollow }];
-      segs.push({ walk: [ox + route[1][0], oy + route[1][1]], dur: 0.9 });
-      segs.push({ fall: [ox + route[2][0], oy + route[2][1]], dur: 0.35 });
-      segs.push({ walk: [ox + route[3][0], oy + route[3][1]], dur: 0.9 });
-      segs.push({ fall: [ox + route[4][0], oy + route[4][1]], dur: 0.35 });
-      segs.push({ walk: [ox + route[5][0], oy + route[5][1]], dur: 0.8 });
-      segs.push({ wait: 0, tag: "goal" }, { wait: 1.4 });
-      segs.push({ jump: [ox + route[0][0], oy + route[0][1]], h: 18, dur: 0.8 });
-      const p = plan({ x: ox + route[0][0], y: oy + route[0][1] }, segs, T);
-      p.T = T;
-      css += motionCss(id, p, { scale: 0.62 }) + happy(id, p.tags.goal, p.tags.goal + 1.4, T);
-      body += placeBuddy(id, {}, { x: ox + route[0][0], y: oy + route[0][1], scale: 0.62 });
-    }
-  });
-  const H = Math.ceil(rowTop(rows - 1) + rowsH.at(-1));
-  return { w: W, h: H, svg: svgDoc(W, H, body, theme, { css }) };
-}
-
-// ---------------------------------------------------------------------------
-// 4. 技術構成（中身を偽装する表。項目名の列と中身の列、行のあいだに細い線）
-// ---------------------------------------------------------------------------
-
-const STACK = [
-  ["原稿", "Markdown（作品・活動）、YAML（出来事・記事）、TypeScript（プロフィール）"],
-  ["読み込み", "Astro Content Collections。参照の誤りはビルドで止める"],
-  ["ビルド", "Astro 7（静的出力）、TypeScript（strictest）、標準 CSS（デザイントークン）"],
-  [
-    "生成",
-    "共有用の画像（OG、sharp）、見出し用のフォント（subset-font）、sitemap、旧 URL の転送、セキュリティヘッダー（CSP）",
-  ],
-  ["表示", "ページ間の View Transitions、ダークモード、和文の改行位置の調整（BudouX）"],
-  ["配信", "Cloudflare Workers Static Assets。main へのマージで Workers Builds が自動でデプロイ"],
-  ["検査", "プルリクエストごとに GitHub Actions で Vitest、Playwright、axe-core"],
-];
-
-function stack(t, theme) {
-  const W = t.w;
-  const side = W >= 406;
-  const lw = side ? 104 : 0;
-  let y = 0;
-  let body = `<path d="M0 1H${W}" class="s-rule"/>`;
-  y = 2;
-  for (const [k, v] of STACK) {
-    const top = y + 10;
-    const a = para(`**${k}**`, 0, top, side ? lw - 12 : W);
-    const b = para(v, lw, side ? top : top + a.h, W - lw);
-    body += a.svg + b.svg;
-    y = top + (side ? Math.max(a.h, b.h) : a.h + b.h) + 10;
-    body += `<path d="M0 ${r(y + 0.5)}H${W}" class="s-hair"/>`;
-    y += 1;
-  }
-  const H = Math.ceil(y);
-  return { w: W, h: H, svg: svgDoc(W, H, body, theme) };
-}
-
-// ---------------------------------------------------------------------------
-// 5. 品質の確かめ方（中身を偽装する手順。左に縦の線と印、時計を持ったキャラクターが上から順に下りる）
-// ---------------------------------------------------------------------------
-
-const CHECKS = [
-  ["整形・型検査・単体テスト", "Prettier、astro check、Vitest を並列に"],
-  ["ビルド", "原稿の参照の誤りはここで止める"],
-  ["公開物の検査", "公開しない語、メールアドレス、内部リンクの切れ、台詞の参照先"],
-  ["E2E", "全ページ、遷移、404 と転送、History、axe、画面の幅 280〜1920px"],
-];
-
-function quality(t, theme) {
-  const W = t.w;
-  const M = 10;
-  const rail = M / 2;
-  const tx = M + 16;
-  const top0 = 16;
-  let y = top0;
-  let body = "";
-  const steps = CHECKS.map(([a, b], i) => {
-    const p1 = para(`${i + 1}. **${a}**`, tx, y, W - tx);
-    const p2 = para(b, tx, y + p1.h, W - tx, { color: "muted" });
-    const s = { top: y, my: y + 12 - M / 2, end: tx + p1.lines.at(-1).w, endTop: y + p1.h - LH };
-    body += p1.svg + p2.svg;
-    y += p1.h + p2.h + 16;
-    return s;
-  });
-  const H = Math.ceil(y - 16 + 4);
-  let rails = `<path d="M${rail} ${r(steps[0].my + M)}V${r(steps.at(-1).my)}" class="s-line"/>`;
-  rails += steps
-    .map(
-      (s) =>
-        `<rect x="0.75" y="${r(s.my + 0.75)}" width="${M - 1.5}" height="${M - 1.5}" class="s-frame s-paper"/>`,
-    )
-    .join("");
-  const id = "qb";
-  const segs = [{ at: [rail, -30] }, { wait: ENTER }];
-  segs.push({ fall: [rail, steps[0].my], dur: 0.5 });
-  steps.forEach((s, i) => {
-    if (i > 0)
-      segs.push({ walk: [rail + 9, steps[i - 1].my], dur: 0.2 }, { fall: [rail, s.my], dur: 0.45 });
-    segs.push({ wait: 0.5, tag: `c${i}` }, { wait: 0.6 });
-  });
-  segs.push({ wait: 0, tag: "done" }, { wait: 1.6 });
-  segs.push(
-    { walk: [rail + 10, steps.at(-1).my], dur: 0.2 },
-    { fall: [rail + 16, H + 30], dur: 0.5 },
-  );
-  const p = plan({ x: rail, y: -30 }, segs, 0);
-  const T = Math.ceil(p.end + 7);
-  p.T = T;
-  let css = buddyCss(id, theme) + motionCss(id, p, { scale: S });
-  css += `.${id}-item-clock .clock-hand { transform-box: view-box; transform-origin: 12px 1.6px; animation: ${id}-hand 1.6s linear infinite; }
-@keyframes ${id}-hand { to { transform: rotate(360deg); } }
-`;
-  // 通った手順の印が塗りつぶされ、見出しの終わりに ✓ が付く
-  let marks = "";
-  steps.forEach((s, i) => {
-    marks += `<g class="c${i}"><rect x="0" y="${r(s.my)}" width="${M}" height="${M}" class="s-ink"/><text x="${r(s.end)}" y="${r(s.endTop + 18)}" class="s-ink" font-size="16" xml:space="preserve"> ✓</text></g>`;
-    css += fade(
-      `c${i}`,
-      [
-        [0, 0],
-        [p.tags[`c${i}`] + 0.1, 1],
-        [T - 1, 0],
-      ],
-      T,
-      0.15,
-    );
-  });
-  css += happy(id, p.tags.done, p.tags.done + 1.6, T);
-  body = rails + marks + body + placeBuddy(id, { items: ["clock"] }, { x: rail, y: -30, scale: S });
-  return { w: W, h: H, svg: svgDoc(W, H, body, theme, { css }) };
-}
-
-// ---------------------------------------------------------------------------
-// 6. リンクのカード（デザインをつける。Soki0909 のプロフィールの README と同じ作り）
-// ---------------------------------------------------------------------------
-
-const GLASSES_SVG = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), "../../src/assets/icon/glasses.svg"),
-  "utf8",
-);
-const GLASSES_PATHS = [...GLASSES_SVG.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
+const GLASSES_PATHS = [
+  ...readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), "../../src/assets/icon/glasses.svg"),
+    "utf8",
+  ).matchAll(/ d="([^"]+)"/g),
+].map((m) => m[1]);
 
 /** 眼鏡（サイトのアイコン）。幅 w、左上 (x, y) */
 function glassesIcon(x, y, w, cls = "") {
@@ -481,34 +73,29 @@ function glassesIcon(x, y, w, cls = "") {
 
 function card({ icon, title, sub, desc }) {
   return (t, theme) => {
-    const W = t.w;
-    const wide = W >= 406;
     const c = THEMES[theme];
+    const wide = t.w >= 400;
     const box = wide ? 44 : 36;
     const tx = wide ? 96 : 18;
-    const titleSize = wide ? 21 : 20;
-    const descSize = 15;
-    const descW = W - box - 18 - 16 - tx;
-    const dl = wrap(desc, descSize, descW);
+    const descW = t.w - box - 18 - 16 - tx;
+    const dl = wrap(desc, 15, descW);
     const H = Math.max(wide ? 90 : 0, 26 + 30 + dl.length * 24 + 12);
-    let body = `<rect x="0.75" y="0.75" width="${r(W - 1.5)}" height="${r(H - 1.5)}" class="s-frame"/>`;
+    let body = `<rect x="0.75" y="0.75" height="${r(H - 1.5)}" style="width: calc(100% - 1.5px)" class="s-frame"/>`;
     if (wide) body += icon(16, H / 2);
-    body += `<text x="${tx}" y="38" font-size="${titleSize}" font-weight="700" class="s-ink">${esc(title)}<tspan dx="10" font-size="14" font-weight="400" class="mono s-sub">${esc(sub)}</tspan></text>`;
+    body += `<text x="${tx}" y="38" font-size="${wide ? 21 : 20}" font-weight="700" class="s-ink">${esc(title)}<tspan dx="10" font-size="14" font-weight="400" class="mono s-sub">${esc(sub)}</tspan></text>`;
     body += dl
       .map(
         (l, i) =>
-          `<text x="${tx}" y="${68 + i * 24}" font-size="${descSize}" class="s-sub">${esc(l)}</text>`,
+          `<text x="${tx}" y="${68 + i * 24}" font-size="15" class="s-sub">${esc(l)}</text>`,
       )
       .join("");
-    const bx = W - box - 18;
     const by = (H - box) / 2;
-    body += `<rect x="${r(bx)}" y="${r(by)}" width="${box}" height="${box}" class="s-ink"/><g transform="translate(${r(bx + box / 2)} ${r(by + box / 2)})"><g class="nudge"><path d="M-9 0h16M1 -7l7 7l-7 7" fill="none" stroke="${c.bg}" stroke-width="2.4" stroke-linecap="square"/></g></g>`;
+    body += `<svg x="100%" overflow="visible"><g transform="translate(${-box - 18} ${r(by)})"><rect width="${box}" height="${box}" class="s-ink"/><g transform="translate(${box / 2} ${box / 2})"><g class="nudge"><path d="M-9 0h16M1 -7l7 7l-7 7" fill="none" stroke="${c.bg}" stroke-width="2.4" stroke-linecap="square"/></g></g></g></svg>`;
     const css = `@keyframes nudge { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } } .nudge { animation: nudge 1.6s ease-in-out infinite; }
 @keyframes wink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.25); } } .wink { transform-box: fill-box; transform-origin: center; animation: wink 6s ease-in-out 1.5s infinite; }
 `;
-    // 次のカードとのあいだ
-    const Hall = H + 12;
-    return { w: W, h: Hall, svg: svgDoc(W, Hall, body, theme, { css }) };
+    // 次のカードとのあいだ 12px
+    return fluid(t, H + 12, body, theme, css);
   };
 }
 
@@ -541,7 +128,673 @@ export const LINKS = [
 ];
 
 // ---------------------------------------------------------------------------
+// 2. 固定するもの・変化させるもの（中身を偽装する表。列の見出しの下に太い線、項目のあいだに細い線）
+// ---------------------------------------------------------------------------
+
+const FIXED = ["文章", "見出し", "情報の順序", "導線（リンクの位置）", "基本の配置"];
+const CHANGING = [
+  "出現とページ遷移の動き",
+  "ホバー・タップへの反応",
+  "一緒に見て回るキャラクター",
+  "ライト・ダークの配色",
+];
+
+/** 1 列。入れ子の svg（x・幅は割合）の中に描き、線は列の幅いっぱい */
+function listColumn(title, items, top, w) {
+  let svg = para(`**${title}**`, 0, top, w).svg;
+  let y = top + LH + 8;
+  svg += hline(y, "s-rule");
+  y += 1;
+  for (const it of items) {
+    const p = para(it, 0, y + 8, w);
+    svg += p.svg;
+    y += p.h + 16;
+    svg += hline(y + 0.5, "s-hair");
+    y += 1;
+  }
+  return { svg, h: y - top };
+}
+
+function ideas(t, theme) {
+  if (t.w >= 555) {
+    const cw = t.w * 0.47;
+    const a = listColumn("固定するもの", FIXED, 0, cw);
+    const b = listColumn("変化させるもの", CHANGING, 0, cw);
+    const body = `<svg width="47%" overflow="visible">${a.svg}</svg><svg x="53%" width="47%" overflow="visible">${b.svg}</svg>`;
+    return fluid(t, Math.max(a.h, b.h), body, theme);
+  }
+  const a = listColumn("固定するもの", FIXED, 0, t.w);
+  const b = listColumn("変化させるもの", CHANGING, a.h + 24, t.w);
+  return fluid(t, a.h + 24 + b.h, a.svg + b.svg, theme);
+}
+
+// ---------------------------------------------------------------------------
+// 3. ページ構成（中身を偽装するサイトマップ）。キャラクターが入口に跳び込み、
+//    サイトと同じ経路探索で Home、各ページへ順に移り、そのページに着いたときの一言（src/data/companion.ts）を言う
+// ---------------------------------------------------------------------------
+
+const ENTRANCE = {
+  key: "entrance",
+  name: "入口",
+  path: "/",
+  desc: "Open で本編へ。ほかの場所を押すと白黒が反転する",
+};
+const HOME = { key: "home", name: "Home", path: "/home", desc: "代表作品・主な実績・最近の出来事" };
+const PAGES = [
+  {
+    key: "works",
+    name: "Works",
+    path: "/works",
+    desc: "作品の一覧と詳細。担当・成果・使用技術・開発の歩み",
+  },
+  { key: "activities", name: "Activities", path: "/activities", desc: "イベント運営などの活動" },
+  {
+    key: "history",
+    name: "History",
+    path: "/history",
+    desc: "作品と活動を年ごとの時系列で横断する",
+  },
+  { key: "articles", name: "Articles", path: "/articles", desc: "記事と発表" },
+  { key: "about", name: "About", path: "/about", desc: "プロフィール、技術と使った作品の対応" },
+];
+const PB = 30;
+
+function pages(t, theme) {
+  const M = 8;
+  const TOP = 66; // 吹き出しの空き
+  const wide = t.w >= 809;
+  const feet = [];
+  const obstacles = [];
+  let body = "";
+  let lines = "";
+  const node = (n, x, top, w, { open = false } = {}) => {
+    const tx = x + M + 10;
+    const p1 = para(`**${n.name}** \`${n.path}\``, tx, top, w - (tx - x));
+    const p2 = para(n.desc, tx, top + p1.h, w - (tx - x), { color: "muted" });
+    body += p1.svg + p2.svg;
+    lineFeet(p1, tx, top, feet, obstacles);
+    lineFeet(p2, tx, top + p1.h, feet, obstacles);
+    const my = top + 12 - M / 2;
+    lines += open
+      ? `<rect x="${r(x + 0.75)}" y="${r(my + 0.75)}" width="${M - 1.5}" height="${M - 1.5}" class="s-frame"/>`
+      : `<rect x="${r(x)}" y="${r(my)}" width="${M}" height="${M}" class="s-ink"/>`;
+    return {
+      ...n,
+      x,
+      tx,
+      top,
+      my,
+      h: p1.h + p2.h,
+      end: tx + p1.lines[0].w,
+      surf: feet.at(-1 - p2.lines.length),
+    };
+  };
+  /** つなぐ線（横の線は足場にもなる） */
+  const link = (x1, x2, y, arrow = false) => {
+    lines += `<path d="M${r(x1)} ${r(y)}H${r(x2)}" class="s-line"/>`;
+    if (arrow)
+      lines += `<path d="M${r(x2 - 5)} ${r(y - 4)}L${r(x2)} ${r(y)}L${r(x2 - 5)} ${r(y + 4)}" class="s-line"/>`;
+    feet.push(surface(X(x1), X(x2), y - 0.5));
+  };
+  const nodes = [];
+  let H;
+  if (wide) {
+    // 横に 3 段：入口 → Home → 各ページの一覧（一覧の行は本文欄の右の端まで、あいだに細い線）
+    const xa = 0;
+    const xb = 214;
+    const xc = 410;
+    const a = node(ENTRANCE, xa, TOP, 190, { open: true });
+    const b = node(HOME, xb, TOP, 176);
+    link(a.end + 10, xb - 8, TOP + 12, true);
+    nodes.push(a, b);
+    let y = TOP;
+    PAGES.forEach((pg, i) => {
+      const n = node(pg, xc, y, t.w - xc);
+      nodes.push(n);
+      y += n.h + 8;
+      if (i < PAGES.length - 1) {
+        lines += `<line x1="${xc + M + 10}" y1="${r(y + 0.5)}" x2="100%" y2="${r(y + 0.5)}" class="s-hair"/>`;
+        feet.push(surface(X(xc + M + 10), X(0, 100), y));
+        y += 9;
+      }
+    });
+    // Home から一覧へ：横の線、縦の線、各行への短い線
+    const bx = xc - 16;
+    link(b.end + 10, bx, TOP + 12);
+    const rows = nodes.slice(2);
+    lines += `<path d="M${bx} ${TOP + 12}V${r(rows.at(-1).my + M / 2)}" class="s-line"/>`;
+    for (const n of rows.slice(1))
+      lines += `<path d="M${bx} ${r(n.my + M / 2)}H${xc}" class="s-line"/>`;
+    lines += `<path d="M${bx} ${TOP + 12}H${xc}" class="s-line"/>`;
+    H = y + 4;
+  } else {
+    // 縦の木：入口 → Home → 各ページ
+    let y = TOP;
+    const IND = 28;
+    const put = (n, lv, opt) => {
+      const nn = node(n, lv * IND, y, t.w - lv * IND, opt);
+      nodes.push(nn);
+      y += nn.h + 16;
+      return nn;
+    };
+    const a = put(ENTRANCE, 0, { open: true });
+    const b = put(HOME, 1);
+    const kids = PAGES.map((pg) => put(pg, 2));
+    for (const [parent, ch] of [
+      [a, [b]],
+      [b, kids],
+    ]) {
+      const cx = parent.x + M / 2;
+      lines += `<path d="M${r(cx)} ${r(parent.my + M)}V${r(ch.at(-1).my + M / 2)}" class="s-line"/>`;
+      for (const c of ch)
+        lines += `<path d="M${r(cx)} ${r(c.my + M / 2)}H${r(c.x)}" class="s-line"/>`;
+    }
+    H = y - 16 + 4;
+  }
+
+  // キャラクター：入口の行へ上から跳び込み（サイトの入口と同じ）、各ページの行の端へ順に移る
+  const a = new Actor({ id: "pb", W: PB, x: X(0), y: -PB, Wn: t.w, item: "question" });
+  freeSections(feet, obstacles, a.D.head, t.w, a.D.body);
+  const anchor = (n) => {
+    const s = n.surf;
+    const an = a.anchorsOf(s);
+    return { x: an[0] ?? X(n.end - a.D.body / 2), y: s.y };
+  };
+  const g0 = anchor(nodes[0]);
+  a.place(X(g0.x.a - PB * 3), -PB * 0.2);
+  a.wait(1.2);
+  a.leap(g0.x, g0.y, { crouch: false, rise: PB * 0.8, approach: false });
+  a.expr("happy", 1000);
+  a.say(pageLines.entrance.arrive[0]);
+  a.wait(2.2);
+  for (const n of nodes.slice(1)) {
+    a.hush();
+    a.travel(feet, anchor(n));
+    const line = pageLines[n.key].arrive[0];
+    // 吹き出しは文字に重ねない：上が空いていれば上、右に収まれば右。どちらもなければ見回すだけ
+    if (wide && n.key === "home") {
+      a.say(line);
+      a.wait(2.2);
+    } else if (a.fitsRight(line)) {
+      a.say(line, { side: "right" });
+      a.wait(1.7);
+    } else a.lookAround().wait(0.4);
+  }
+  a.hush();
+  a.wait(0.6).hopTwice().wait(1.2);
+  // 下の本文へ跳び降りる
+  a.leap(X(anchor(nodes.at(-1)).x.a + PB * 1.4), H + PB * 1.5, { sup: nodes.at(-1).surf });
+  const T = Math.ceil(a.t + 8);
+  const out = a.render(T, theme, { width: t.w, rest: { ...g0, item: "question" } });
+  return fluid(t, H, lines + body + out.markup, theme, out.css);
+}
+
+// ---------------------------------------------------------------------------
+// 4. キャラクターの仕組み（デザインをつける図）。小さなページの絵を 4 つ並べ、
+//    サイトの経路探索の表示（scripts/companion-viz.ts）と同じ描き方で手順を見せる。
+//    足場・点・経路・時間は、motion.mjs の経路探索（サイトと同じダイクストラ法）で求めた値
+// ---------------------------------------------------------------------------
+
+const STEPS = [
+  { title: "測る", desc: "文字の各行と画像・線・枠の位置を測り、足場にする" },
+  { title: "つなぐ", desc: "足場の端を点にして、歩く・落ちる・跳ぶでつなぐ" },
+  { title: "探す", desc: "ダイクストラ法で、最短時間の経路を選ぶ" },
+  { title: "ついていく", desc: "スクロールとページの移動についていく" },
+];
+const PH = 120;
+/** 絵の中の行（割合 x1・x2、上端 y） */
+const BARS = [
+  { x1: 9, x2: 60, y: 40 },
+  { x1: 34, x2: 91, y: 56 },
+  { x1: 9, x2: 54, y: 92 },
+];
+const MB = 22;
+
+function mechanism(t, theme) {
+  const cols = t.w >= 809 ? 4 : t.w >= 400 ? 2 : 1;
+  const gapP = cols === 1 ? 0 : 3;
+  const wp = (100 - gapP * (cols - 1)) / cols;
+  const pw = (t.w * wp) / 100;
+  // 足場と経路（絵の幅 pw で計算する。位置は絵の幅に対する割合）
+  const feet = BARS.map((b) => surface(X(0, b.x1), X(0, b.x2), b.y));
+  const obstacles = BARS.map((b) => ({ x1: X(0, b.x1), x2: X(0, b.x2), y1: b.y, y2: b.y + 8 }));
+  const a = new Actor({ id: "mb", W: MB, x: X(0, 18), y: BARS[0].y, Wn: pw, item: "box" });
+  freeSections(feet, obstacles, a.D.head, pw, a.D.body);
+  const goal = { x: a.anchorsOf(feet[2])[0], y: feet[2].y };
+  const START = 1.6;
+  a.wait(START);
+  const res = a.travel(feet, goal);
+  a.expr("happy", 1100);
+  a.emote("♪", 1100);
+  a.wait(1.6);
+  const T = Math.ceil(a.t + 3.5);
+  const pc = pcOf(T);
+  const nx = (x) => (x.p * pw) / 100 + x.a;
+  const P = (px) => `${r((px / pw) * 100 * 1000) / 1000}%`;
+  let css = "";
+  // 不透明度：at 秒に現れ、周の終わりに消える。動きを止めたときは現れた姿
+  const show = (cls, at, end = T - 0.6) => {
+    css += `.${cls} { animation: ${cls} ${r(T)}s linear infinite; }
+@keyframes ${cls} { 0%, ${pc(at - 0.001)} { opacity: 0; } ${pc(at + 0.12)}, ${pc(end)} { opacity: 1; } ${pc(end + 0.3)}, 100% { opacity: 0; } }
+`;
+  };
+
+  // 絵の部品
+  const page = `<rect x="0" y="0" width="100%" height="${PH}" class="s-surface"/>`;
+  const bars = BARS.map(
+    (b) => `<rect x="${b.x1}%" y="${b.y}" width="${b.x2 - b.x1}%" height="8" class="s-hairf"/>`,
+  ).join("");
+  /** 足場の線：立ち止まれる区間は実線、上がふさがった区間は点線 */
+  const feetSvg = (cls = "") =>
+    feet
+      .map((s, i) => {
+        let out = `<line x1="${cssPct(s.x1)}" y1="${s.y - 0.5}" x2="${cssPct(s.x2)}" y2="${s.y - 0.5}" class="m-dot"/>`;
+        for (const [p, q] of s.free)
+          out += `<line x1="${P(nx(p))}" y1="${s.y - 0.5}" x2="${P(nx(q))}" y2="${s.y - 0.5}" class="m-free"/>`;
+        return `<g class="${cls ? `${cls}${i}` : ""}">${out}</g>`;
+      })
+      .join("");
+  const cssPct = (x) => `${r(x.p * 1000) / 1000}%`;
+  const anchors = feet.flatMap((s) => a.anchorsOf(s).map((x) => ({ x: nx(x), y: s.y })));
+  const square = (x, y, cls, fill = false) =>
+    `<svg x="${P(x)}" overflow="visible"><rect x="-3" y="${y - 7}" width="6" height="6" class="${fill ? "m-goal" : "m-anchor"} ${cls}"/></svg>`;
+  /** 放物線を、絵の幅で伸び縮みする座標（横は割合）で描く */
+  const arcPath = (x0, y0, x1, y1, rise) => {
+    const apex = Math.min(y0, y1) - rise;
+    const g = 1;
+    const t1 = Math.sqrt((2 * (y0 - apex)) / g);
+    const TT = t1 + Math.sqrt((2 * (y1 - apex)) / g);
+    let d = "";
+    for (let i = 0; i <= 16; i++) {
+      const tt = (TT * i) / 16;
+      const px = ((x0 + ((x1 - x0) * tt) / TT) / pw) * 100;
+      const py = y0 - g * t1 * tt + 0.5 * g * tt * tt;
+      d += `${i ? "L" : "M"}${r(px * 100) / 100} ${r(py)}`;
+    }
+    return d;
+  };
+  const stretch = (inner) =>
+    `<svg width="100%" height="${PH}" viewBox="0 0 100 ${PH}" preserveAspectRatio="none" overflow="visible">${inner}</svg>`;
+  // 見込みの線（経路）：歩く所は実線、跳ぶ所は放物線（サイトの segsOf と同じ作り）
+  const W = MB;
+  const segs = [];
+  let cx = res.x0;
+  res.path.forEach((e, k) => {
+    const A = feet[res.from[k]];
+    const B = feet[e.to];
+    if (e.kind === "walk") {
+      segs.push({ kind: "walk", d: `M${cx} ${A.y}L${e.x} ${A.y}` });
+      cx = e.x;
+    } else if (e.kind === "jump") {
+      segs.push({ kind: "walk", x0: cx, x1: e.fromX, y: A.y });
+      segs.push({
+        kind: "arc",
+        d: arcPath(
+          e.fromX,
+          A.y,
+          e.x,
+          B.y,
+          Math.max(0, A.y - B.y) + W * 0.45 + Math.abs(e.x - e.fromX) * 0.08,
+        ),
+      });
+      cx = e.x;
+    } else {
+      const ex = e.edgeX - e.dir;
+      segs.push({ kind: "walk", x0: cx, x1: ex, y: A.y });
+      const lx = Math.min(
+        Math.max(e.edgeX + e.dir * Math.max(16 / a.k, W * 0.7), nx(B.x1) + 2),
+        nx(B.x2) - 2,
+      );
+      segs.push({ kind: "arc", d: arcPath(ex, A.y, lx, B.y, W * 0.45 + Math.abs(lx - ex) * 0.08) });
+      cx = lx;
+    }
+  });
+  segs.push({ kind: "walk", x0: cx, x1: nx(goal.x), y: goal.y });
+  const planSvg = (cls) =>
+    stretch(
+      segs
+        .map((s, i) =>
+          s.kind === "arc"
+            ? `<path d="${s.d}" class="m-arc ${cls}${i}"/>`
+            : s.x0 !== undefined
+              ? `<path d="M${r((s.x0 / pw) * 100)} ${s.y - 0.5}L${r((s.x1 / pw) * 100)} ${s.y - 0.5}" class="m-walk ${cls}${i}"/>`
+              : "",
+        )
+        .join(""),
+    );
+
+  // 場面ごとの絵
+  const scenes = [];
+  // 1. 測る：上から下へ走査し、通った行の上端に足場の線が現れる
+  {
+    const y0 = 20;
+    const y1 = PH - 8;
+    const t0 = 0.8;
+    const dur = 1.6;
+    css += `.m1-scan { animation: m1-scan ${r(T)}s linear infinite; }
+@keyframes m1-scan { 0%, ${pc(t0)} { transform: translateY(${y0}px); opacity: 0; } ${pc(t0 + 0.05)} { opacity: 1; } ${pc(t0 + dur)} { transform: translateY(${y1}px); opacity: 1; } ${pc(t0 + dur + 0.2)}, 100% { transform: translateY(${y1}px); opacity: 0; } }
+`;
+    feet.forEach((s, i) => show(`m1-f${i}`, t0 + ((s.y - y0) / (y1 - y0)) * dur));
+    scenes.push(
+      page +
+        bars +
+        feetSvg("m1-f") +
+        `<g class="m1-scan" opacity="0"><line x1="0" y1="0" x2="100%" y2="0" class="m-scan"/></g>`,
+    );
+  }
+  // 2. つなぐ：区間の端に点が現れ、点のあいだを、落ちる・跳ぶでつなぐ（探索で調べた辺）
+  {
+    let svg = page + bars + feetSvg();
+    anchors.forEach((p, i) => {
+      svg += square(p.x, p.y, `m2-a${i}`);
+      show(`m2-a${i}`, 0.8 + i * 0.25);
+    });
+    const seen = new Set();
+    const edges = res.edges.filter((e) => {
+      const k = `${r(e.x0)},${e.y0},${r(e.x1)},${e.y1}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    let inner = "";
+    edges.forEach((e, i) => {
+      const rise =
+        e.kind === "drop"
+          ? W * 0.45 + Math.abs(e.x1 - e.x0) * 0.08
+          : Math.max(0, e.y0 - e.y1) + W * 0.45 + Math.abs(e.x1 - e.x0) * 0.08;
+      inner += `<path d="${arcPath(e.x0, e.y0, e.x1, e.y1, rise)}" class="m-edge m2-e${i}"/>`;
+      show(`m2-e${i}`, 1.8 + i * 0.3);
+    });
+    svg += stretch(inner);
+    scenes.push(svg);
+  }
+  // 3. 探す：調べた順に、足場までの時間（秒）が付き、最短の経路が残る
+  {
+    let svg = page + bars + feetSvg();
+    anchors.forEach((p) => (svg += square(p.x, p.y, "")));
+    res.order.forEach(([i, cost], k) => {
+      const s = feet[i];
+      svg += `<text x="${cssPct(s.x1)}" dx="1" y="${s.y + 18}" font-size="10" class="mono s-sub m3-c${k}">${cost.toFixed(2)}</text>`;
+      show(`m3-c${k}`, 0.8 + k * 0.5);
+    });
+    const tp = 0.8 + res.order.length * 0.5 + 0.2;
+    svg += `<g class="m3-p">${planSvg("m3-s")}</g>`;
+    show("m3-p", tp);
+    svg += `<svg x="${P(nx(goal.x))}" overflow="visible"><g class="m3-p"><circle cx="0" cy="${goal.y - 4}" r="7" class="m-ring m-pulse"/><circle cx="0" cy="${goal.y - 4}" r="2" class="s-ink"/></g></svg>`;
+    css += `.m-pulse { transform-box: fill-box; transform-origin: center; animation: m-pulse 1.5s ease-in-out infinite; }
+@keyframes m-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+`;
+    scenes.push(svg);
+  }
+  // 4. ついていく：キャラクターが、選んだ経路をたどる（歩く・端から小さく跳んで降りる）
+  {
+    const out = a.render(T, theme, { width: pw, rest: { ...goal, item: "box" } });
+    css += out.css;
+    let svg = page + bars + feetSvg();
+    svg += `<g class="m4-p">${planSvg("")}</g>`;
+    css += `.m4-p { animation: m4-p ${r(T)}s linear infinite; }
+@keyframes m4-p { 0%, ${pc(START - 0.6)} { opacity: 0; } ${pc(START - 0.4)}, ${pc(START)} { opacity: 1; } ${pc(a.tags.done ?? a.t - 1.6)}, 100% { opacity: 0.25; } }
+`;
+    svg += `<svg x="${P(nx(goal.x))}" overflow="visible"><circle cx="0" cy="${goal.y - 4}" r="7" class="m-ring m-pulse"/></svg>`;
+    svg += out.markup;
+    scenes.push(svg);
+  }
+
+  // 並べる：列ごとに入れ子の svg（x・幅は割合）。絵の下に番号・見出し・説明
+  let body = "";
+  let y = 0;
+  let H = 0;
+  const rows = Math.ceil(4 / cols);
+  for (let row = 0; row < rows; row++) {
+    let rowH = 0;
+    const cells = [];
+    for (let c = 0; c < cols; c++) {
+      const i = row * cols + c;
+      if (i >= 4) break;
+      const s = STEPS[i];
+      const tw = pw - 4;
+      const head = para(`**${s.title}**`, 22, y + PH + 10, tw - 22);
+      const desc = para(s.desc, 0, y + PH + 10 + head.h, tw);
+      const num = `<text x="0" y="${y + PH + 10 + 18}" font-size="13.6" class="mono s-sub">${i + 1}</text>`;
+      cells.push({
+        i,
+        c,
+        svg: `<svg y="${y}" width="100%" height="${PH}" overflow="visible">${scenes[i]}</svg>${num}${head.svg}${desc.svg}`,
+      });
+      rowH = Math.max(rowH, PH + 10 + head.h + desc.h);
+    }
+    for (const cell of cells)
+      body += `<svg x="${r(cell.c * (wp + gapP) * 1000) / 1000}%" width="${r(wp * 1000) / 1000}%" overflow="visible">${cell.svg}</svg>`;
+    y += rowH + 24;
+    H = y - 24;
+  }
+  const c = THEMES[theme];
+  css += `.m-dot { stroke: ${c.sub}; stroke-width: 1; stroke-dasharray: 1 3; fill: none; }
+.m-free { stroke: ${c.ink}; stroke-width: 2; fill: none; }
+.m-anchor { fill: ${c.bg}; stroke: ${c.ink}; stroke-width: 1; }
+.m-goal { fill: ${c.ink}; stroke: ${c.ink}; stroke-width: 1; }
+.m-scan { stroke: ${c.ink}; stroke-width: 1; stroke-dasharray: 6 4; }
+.m-edge { fill: none; stroke: ${c.sub}; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.m-arc { fill: none; stroke: ${c.ink}; stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.m-walk { fill: none; stroke: ${c.ink}; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.m-ring { fill: none; stroke: ${c.ink}; stroke-width: 1.5; }
+`;
+  return fluid(t, H, body, theme, css);
+}
+
+// ---------------------------------------------------------------------------
+// 5. 技術構成（中身を偽装する表。項目名の列と中身の列、行のあいだに細い線）
+// ---------------------------------------------------------------------------
+
+const STACK = [
+  ["原稿", "Markdown（作品・活動）、YAML（出来事・記事）、TypeScript（プロフィール）"],
+  ["読み込み", "Astro Content Collections。参照の誤りはビルドで止める"],
+  ["ビルド", "Astro 7（静的出力）、TypeScript（strictest）、標準 CSS（デザイントークン）"],
+  [
+    "生成",
+    "共有用の画像（OG、sharp）、見出し用のフォント（subset-font）、sitemap、旧 URL の転送、セキュリティヘッダー（CSP）",
+  ],
+  ["表示", "ページ間の View Transitions、ダークモード、和文の改行位置の調整（BudouX）"],
+  ["配信", "Cloudflare Workers Static Assets。main へのマージで Workers Builds が自動でデプロイ"],
+  ["検査", "プルリクエストごとに GitHub Actions で Vitest、Playwright、axe-core"],
+];
+
+function stack(t, theme) {
+  const side = t.w >= 400;
+  const lw = side ? 112 : 0;
+  let body = hline(1, "s-rule");
+  let y = 2;
+  for (const [k, v] of STACK) {
+    const top = y + 10;
+    const a = para(`**${k}**`, 0, top, side ? lw - 12 : t.w);
+    const b = para(v, lw, side ? top : top + a.h, t.w - lw);
+    body += a.svg + b.svg;
+    y = top + (side ? Math.max(a.h, b.h) : a.h + b.h) + 10;
+    body += hline(y + 0.5, "s-hair");
+    y += 1;
+  }
+  return fluid(t, y, body, theme);
+}
+
+// ---------------------------------------------------------------------------
+// 6. 品質の確かめ方（中身を偽装する手順）。時計を持ったキャラクターが手順の印を順に訪ね、
+//    着くたびに時計の針が回り（サイトの持ち物の反応）、通った手順に ✓ が付く
+// ---------------------------------------------------------------------------
+
+const CHECKS = [
+  ["整形・型検査・単体テスト", "Prettier、astro check、Vitest を並列に"],
+  ["ビルド", "原稿の参照の誤りはここで止める"],
+  ["公開物の検査", "公開しない語、メールアドレス、内部リンクの切れ、台詞の参照先"],
+  ["E2E", "全ページ、遷移、404 と転送、History、axe、画面の幅 280〜1920px"],
+];
+const QB = 30;
+
+function quality(t, theme) {
+  const M = 10;
+  const wide = t.w >= 809;
+  const a = new Actor({ id: "qb", W: QB, x: X(0), y: -QB, Wn: t.w, item: "clock" });
+  let body = "";
+  let marks = "";
+  let css = "";
+  let H;
+  const checks = [];
+  if (wide) {
+    // 横に 4 列：上に手順をつなぐ線と印、下に見出しと説明
+    const TOP = 40;
+    const railY = TOP + M / 2;
+    marks += hline(railY, "s-line");
+    const cw = t.w / 4 - 16;
+    let maxH = 0;
+    CHECKS.forEach(([ti, de], i) => {
+      const p = i * 25;
+      const h1 = para(`${i + 1}. **${ti}**`, 0, TOP + M + 14, cw);
+      const h2 = para(de, 0, TOP + M + 14 + h1.h, cw, { color: "muted" });
+      const end = h1.lines.at(-1).w;
+      const endTop = TOP + M + 14 + h1.h - LH;
+      body += `<svg x="${p}%" overflow="visible">${h1.svg}${h2.svg}<g class="qc${i}" opacity="1"><text x="${r(end)}" y="${r(endTop + 18)}" class="s-ink" font-size="16" xml:space="preserve"> ✓</text></g></svg>`;
+      marks += `<svg x="${p}%" overflow="visible"><rect x="0.75" y="${r(TOP + 0.75)}" width="${M - 1.5}" height="${M - 1.5}" class="s-frame s-paper"/><rect x="0" y="${TOP}" width="${M}" height="${M}" class="s-ink qc${i}" opacity="1"/></svg>`;
+      maxH = Math.max(maxH, h1.h + h2.h);
+      // 印の右どなり（線の上）に立つ。左端の印でも体が図からはみ出さない
+      checks.push({ x: X(M + 4 + a.D.body / 2, p), y: railY });
+    });
+    H = TOP + M + 14 + maxH + 4;
+    // 線の上に跳び込み、印の右どなりへ順に歩いて（離れていれば走って）行く
+    a.place(X(-QB * 1.2), -QB * 0.3);
+    a.wait(1.4);
+    a.leap(checks[0].x, railY, { crouch: false, rise: QB * 0.8, approach: false });
+    checks.forEach((c, i) => {
+      if (i > 0) a.walkTo(c.x);
+      a.setFace(-1);
+      a.wait(0.2);
+      a.itemReaction();
+      a.mark(`c${i}`);
+      a.wait(0.9);
+    });
+  } else {
+    // 縦に積む：左の余白に線と印、右に見出しと説明。キャラクターは余白の中で、印から印へ跳び降りる（文字には乗らない）
+    const TOP = 40;
+    const mx = 10; // 印の中心
+    const tx = 32;
+    let y = TOP;
+    CHECKS.forEach(([ti, de], i) => {
+      const h1 = para(`${i + 1}. **${ti}**`, tx, y, t.w - tx);
+      const h2 = para(de, tx, y + h1.h, t.w - tx, { color: "muted" });
+      const end = tx + h1.lines.at(-1).w;
+      const endTop = y + h1.h - LH;
+      const my = y + 12 - M / 2;
+      body +=
+        h1.svg +
+        h2.svg +
+        `<g class="qc${i}"><text x="${r(end)}" y="${r(endTop + 18)}" class="s-ink" font-size="16" xml:space="preserve"> ✓</text></g>`;
+      marks += `<rect x="${mx - M / 2 + 0.75}" y="${r(my + 0.75)}" width="${M - 1.5}" height="${M - 1.5}" class="s-frame s-paper"/><rect x="${mx - M / 2}" y="${r(my)}" width="${M}" height="${M}" class="s-ink qc${i}"/>`;
+      checks.push({ x: X(mx), y: my, s: surface(X(mx - M / 2), X(mx + M / 2), my) });
+      y += h1.h + h2.h + 20;
+    });
+    marks = `<path d="M${mx} ${r(checks[0].y + M)}V${r(checks.at(-1).y)}" class="s-line"/>` + marks;
+    H = y - 20 + 4;
+    a.place(X(mx + QB * 2.5), -QB * 0.3);
+    a.wait(1.4);
+    checks.forEach((c, i) => {
+      if (i === 0) a.leap(c.x, c.y, { crouch: false, rise: QB * 0.6, approach: false });
+      else a.leap(c.x, c.y, { sup: checks[i - 1].s, approach: false });
+      a.setFace(1);
+      a.wait(0.2);
+      a.itemReaction();
+      a.mark(`c${i}`);
+      a.wait(0.9);
+    });
+  }
+  a.hopTwice().wait(1.4);
+  const rest = { x: a.x, y: a.y, item: "clock" };
+  // 去る：横並びは右へ、縦積みは余白の中をまっすぐ下へ（文字の上を通らない）
+  a.leap(wide ? X(a.x.a + QB * 1.4, a.x.p) : X(a.x.a - 2), H + QB * 1.5, { approach: false });
+  const T = Math.ceil(a.t + 7);
+  const pc = pcOf(T);
+  // 通った手順の印が塗りつぶされ、見出しの終わりに ✓ が付く（動きを止めたときは、すべて付いた姿）
+  CHECKS.forEach((_, i) => {
+    const at = a.tags[`c${i}`] + 0.36;
+    css += `.qc${i} { animation: qc${i} ${r(T)}s linear infinite; }
+@keyframes qc${i} { 0%, ${pc(at - 0.001)} { opacity: 0; } ${pc(at + 0.15)}, ${pc(T - 1.2)} { opacity: 1; } ${pc(T - 0.8)}, 100% { opacity: 0; } }
+`;
+  });
+  const out = a.render(T, theme, { width: t.w, rest });
+  return fluid(t, H, marks + body + out.markup, theme, css + out.css);
+}
+
+// ---------------------------------------------------------------------------
+// 7. 締め：ロゴ「kume」が部品から組み上がり、キャラクターが跳び込んできてお礼を言う
+// ---------------------------------------------------------------------------
+
+function footer(t, theme) {
+  const wide = t.w >= 555;
+  const logoW = wide ? Math.min(380, t.w * 0.5) : t.w * 0.8;
+  const unit = logoW / 49.1;
+  const TOP = 64;
+  const lx = 0.3 * unit;
+  const ly = TOP + 4.3 * unit;
+  const FW = wide ? 44 : 36; // 大きい版はサイトと同じ大きさ
+  const a = new Actor({ id: "fb", W: FW, x: X(0), y: -40, Wn: t.w, item: "flag" });
+  const mx = lx + (21.2 + 14.7) * unit;
+  const my = ly;
+  a.place(X(mx - FW * 3), -FW * 0.2);
+  a.wait(2.2);
+  a.leap(X(mx), my, { crouch: false, rise: FW * 0.8, approach: false });
+  a.expr("happy", 1000);
+  const said = a.say(eventLines.end[0]);
+  a.t = said + 0.6;
+  a.hopTwice().wait(2.4);
+  // 去る：「m」と「e」の上（同じ高さ）を右の端まで走り、端から下へ跳び降りる
+  const eEnd = lx + 48.6 * unit;
+  a.walkTo(X(eEnd - a.D.body / 2 - 2), { run: true });
+  a.leap(X(eEnd + FW * 1.2), ly + 10 * unit + FW * 1.6, {
+    sup: surface(X(lx + 21.2 * unit), X(eEnd), my),
+  });
+  const T = Math.ceil(a.t + 3);
+  const pc = pcOf(T);
+  let i = 0;
+  let pieces = "";
+  let css = "";
+  const n = LOGO_LETTERS.reduce((s, l) => s + l.parts.length, 0);
+  for (const l of LOGO_LETTERS)
+    for (const part of l.parts) {
+      const ang = (i * 2.399) % (2 * Math.PI);
+      const dx = Math.cos(ang) * (8 + (i % 5) * 3);
+      const dy = Math.sin(ang) * (6 + (i % 4) * 2.5);
+      const rot = ((i * 47) % 120) - 60;
+      const delay = (i / n) * 0.9;
+      const c = `lp${i}`;
+      pieces += `<g transform="translate(${l.x} 0)"><path d="${part.d}" class="lp ${c}"/></g>`;
+      const off = `transform: translate(${r(dx)}px, ${r(dy)}px) rotate(${rot}deg); opacity: 0;`;
+      css += `.${c} { animation: ${c} ${T}s infinite; }
+@keyframes ${c} { 0%, ${pc(0.1 + delay)} { ${off} } ${pc(1.1 + delay)}, ${pc(T - 1.4)} { transform: none; opacity: 1; } ${pc(T - 0.4)}, 100% { ${off} } }
+`;
+      i++;
+    }
+  css += `.lp { transform-box: fill-box; transform-origin: center; animation-timing-function: cubic-bezier(.22,1,.36,1); }\n`;
+  const fg = THEMES[theme].fg;
+  let body = `<g transform="translate(${r(lx)} ${r(ly)}) scale(${r(unit)})" fill="${fg}" stroke="${fg}" stroke-width="0.22">${pieces}</g>`;
+  const logoBottom = ly + 10 * unit;
+  const ow = 150;
+  const oh = 46;
+  const open = (x, y, anchor) =>
+    `<rect x="${x + 0.5}" y="${r(y + 0.5)}" width="${ow - 1}" height="${oh - 1}" class="box-strong"/><text x="${x + ow / 2}" y="${r(y + oh / 2 + 5)}" font-size="15" letter-spacing="4" text-anchor="middle" class="fg mono">OPEN</text><text x="${anchor === "end" ? x + ow : x}" y="${r(y + oh + 24)}" font-size="13.6" class="muted mono"${anchor === "end" ? ' text-anchor="end"' : ""}>9me.dev</text>`;
+  let H;
+  if (wide) {
+    const oy = ly - 4.3 * unit + (14.3 * unit - oh) / 2 + 8;
+    body += `<svg x="100%" overflow="visible">${open(-ow, oy, "end")}</svg>`;
+    H = Math.max(logoBottom, oy + oh + 24) + 10;
+  } else {
+    const oy = logoBottom + 30;
+    body += open(0, oy);
+    H = oy + oh + 24 + 10;
+  }
+  const out = a.render(T, theme, { width: t.w, rest: { x: X(mx), y: my, item: "flag" } });
+  return fluid(t, H, body + out.markup, theme, css + out.css);
+}
+
+// ---------------------------------------------------------------------------
 // ドキュメントへのリンク（完全に偽装する。本文の箇条書きと同じ見た目で、リンクは本文の色に下線）
+// 1 行ずつ左に寄せて等倍で出す（伸ばさない）
 // ---------------------------------------------------------------------------
 
 export const DOCS = [
@@ -565,98 +818,6 @@ function docItem(src, gapTop) {
     const H = gapTop + p.h;
     return { w, h: H, svg: svgDoc(w, H, body, theme) };
   };
-}
-
-// ---------------------------------------------------------------------------
-// 7. 締め：ロゴ「kume」が部品から組み上がり、キャラクターがお礼を言う
-// ---------------------------------------------------------------------------
-
-function footer(t, theme) {
-  const W = t.w;
-  const wide = W >= 570;
-  const logoW = wide ? Math.min(380, W * 0.5) : W * 0.8;
-  const unit = logoW / 49.1;
-  const lx = 0.3 * unit;
-  const ly = 64 + 4.3 * unit;
-  const T = 16;
-  let i = 0;
-  let pieces = "";
-  let css = "";
-  const n = LOGO_LETTERS.reduce((a, l) => a + l.parts.length, 0);
-  for (const l of LOGO_LETTERS) {
-    for (const part of l.parts) {
-      // 散らばり方は部品の番号から決める（毎回同じ）
-      const a = (i * 2.399) % (2 * Math.PI);
-      const dx = Math.cos(a) * (8 + (i % 5) * 3);
-      const dy = Math.sin(a) * (6 + (i % 4) * 2.5);
-      const rot = ((i * 47) % 120) - 60;
-      const delay = (i / n) * 0.9;
-      const c = `lp${i}`;
-      pieces += `<g transform="translate(${l.x} 0)"><path d="${part.d}" class="lp ${c}"/></g>`;
-      // 組み上がった姿がふだんの姿。周期の終わりに散らばり、はじめに組み上がる
-      css += `.${c} { animation: ${c} ${T}s infinite; }
-@keyframes ${c} { 0% { transform: translate(${r(dx)}px, ${r(dy)}px) rotate(${rot}deg); opacity: 0; } ${at(0.1 + delay, T)} { transform: translate(${r(dx)}px, ${r(dy)}px) rotate(${rot}deg); opacity: 0; } ${at(1.1 + delay, T)}, ${at(T - 1.4, T)} { transform: none; opacity: 1; } ${at(T - 0.4, T)}, 100% { transform: translate(${r(dx)}px, ${r(dy)}px) rotate(${rot}deg); opacity: 0; } }
-`;
-      i++;
-    }
-  }
-  css += `.lp { transform-box: fill-box; transform-origin: center; animation-timing-function: cubic-bezier(.22,1,.36,1); }`;
-  const fg = THEMES[theme].fg;
-  let body = `<g transform="translate(${r(lx)} ${r(ly)}) scale(${r(unit)})" fill="${fg}" stroke="${fg}" stroke-width="0.22">${pieces}</g>`;
-  // キャラクター：「m」の右の山の上に立つ
-  const mx = lx + (21.2 + 14.7) * unit;
-  const my = ly;
-  const id = "fb";
-  const p = plan({ x: mx, y: my }, [{ wait: T }], T);
-  css += buddyCss(id, theme) + motionCss(id, p, { scale: 0.9 });
-  css += happy(id, 2.2, T - 2, T);
-  css += fade(
-    "bubble",
-    [
-      [0, 0],
-      [2.4, 1],
-      [T - 2, 0],
-    ],
-    T,
-  );
-  // 動きを減らす設定では、吹き出しを出したまま止める
-  css += `@media (prefers-reduced-motion: reduce) { .bubble { opacity: 1; } }\n`;
-  body += placeBuddy(id, {}, { x: mx, y: my, scale: 0.9 });
-  // 吹き出し（角丸・細い線・等幅の字。サイトの吹き出しと同じ作り）
-  const msg = "最後まで見てくれてありがとう";
-  const bs = 13.6;
-  const bw = textWidth(msg, bs, { mono: true }) + 20;
-  const bx = Math.min(Math.max(0.5, mx - bw / 2), W - bw - 0.5);
-  const by = my - 30 - 32;
-  body += `<g class="bubble"><rect x="${r(bx)}" y="${r(by)}" width="${r(bw)}" height="26" rx="8" class="box-strong" fill="none"/><path d="M${r(mx - 5)} ${r(by + 26)}l5 5 5 -5" class="paper" style="stroke-linejoin:miter"/><rect x="${r(mx - 4)}" y="${r(by + 25)}" width="8" height="1.6" class="bgc"/>${text(bx + 10, by + 17.5, msg, { size: bs, mono: true })}</g>`;
-  // サイトへの入口（サイトの Open の箱と同じ形）。図全体が https://9me.dev へのリンク
-  const logoBottom = ly + 10 * unit;
-  const ow = 150;
-  const oh = 46;
-  let ox;
-  let oy;
-  if (wide) {
-    ox = W - ow - 0.5;
-    oy = ly - 4.3 * unit + (14.3 * unit - oh) / 2 + 8;
-  } else {
-    ox = 0.5;
-    oy = logoBottom + 30;
-  }
-  body += rect(ox, oy, ow, oh, "box-strong");
-  body += text(ox + ow / 2, oy + oh / 2 + 5, "OPEN", {
-    size: 15,
-    mono: true,
-    anchor: "middle",
-    spacing: 4,
-  });
-  body += text(wide ? ox + ow : ox, oy + oh + 24, "9me.dev", {
-    size: 13.6,
-    color: "muted",
-    anchor: wide ? "end" : undefined,
-    mono: true,
-  });
-  const H = Math.ceil(Math.max(logoBottom, oy + oh + 24) + 10);
-  return { w: W, h: H, svg: svgDoc(W, H, body, theme, { css }) };
 }
 
 export const FIGURES = [
