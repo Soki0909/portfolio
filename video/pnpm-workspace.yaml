@@ -1,0 +1,4 @@
+# サイト（リポジトリ直下）とは別のパッケージとして入れる。サイトのビルドに動画の依存を持ち込まない
+minimumReleaseAge: 10080
+allowBuilds:
+  esbuild: true
