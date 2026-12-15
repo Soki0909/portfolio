@@ -1,8 +1,8 @@
 <h1><!-- figure:title -->
-<picture><source media="(min-width: 481px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/title-narrow-dark.svg"><img align="absbottom" src="docs/readme/title-narrow-light.svg" alt="久米 蒼輝のポートフォリオ"></picture><picture><source media="(max-width: 480px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/title-compact-dark.svg"><img align="absbottom" src="docs/readme/title-compact-light.svg" alt=""></picture>
+<picture><source media="(min-width: 481px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/title-narrow-dark.svg"><img align="absbottom" src="docs/readme/title-narrow-light.svg" alt="kume のポートフォリオ"></picture><picture><source media="(max-width: 480px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/title-compact-dark.svg"><img align="absbottom" src="docs/readme/title-compact-light.svg" alt=""></picture>
 <!-- /figure --></h1>
 
-作品・技術・担当と成果を中心にまとめた、久米 蒼輝（KUME Soki）のエンジニア向けポートフォリオサイトです。作品と活動を、一覧と時系列の両方から見られます。
+作品・技術・担当と成果を中心にまとめた、kume のエンジニア向けポートフォリオサイトです。作品と活動を、一覧と時系列の両方から見られます。
 
 **[9me.dev](https://9me.dev)**　／　紹介記事：[新しくポートフォリオを作りました！](https://zenn.dev/9me/articles/f56d6e429bdf2b)（Zenn）
 

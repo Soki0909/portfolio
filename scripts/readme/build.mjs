@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HEADS, heading, title } from "./heads.mjs";
+import { HEADS, TITLE, heading, title } from "./heads.mjs";
 import { FIGURES } from "./figures.mjs";
 import { TIERS, pictureMarkup } from "./lib.mjs";
 
@@ -32,7 +32,7 @@ for (const theme of themes) {
 }
 blocks.set(
   "title",
-  pictureMarkup(`${rel}/title`, "久米 蒼輝のポートフォリオ", ["narrow", "compact"], {
+  pictureMarkup(`${rel}/title`, TITLE, ["narrow", "compact"], {
     width: null,
   }).replace(/<img /g, '<img align="absbottom" '),
 );

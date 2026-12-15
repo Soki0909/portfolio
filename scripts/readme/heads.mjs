@@ -28,22 +28,55 @@ function topEm(ch) {
 }
 
 /**
- * 1 行の見出しの字を並べる。和文は 1 字 1em、空白は欧文の空白の幅。
- * 返す glyphs は { ch, x, w, top }（top は足場の y）
+ * 欧文の字幅と上端（em）。GitHub の見出しの書体（Segoe UI・SF の太さ 600）のおおよその値。
+ * 端末ごとの字幅の差は、語の幅を textLength で固定して吸収する
+ */
+const LATIN = {
+  k: { w: 0.55, top: 0.74 },
+  u: { w: 0.59, top: 0.52 },
+  m: { w: 0.89, top: 0.52 },
+  e: { w: 0.55, top: 0.53 },
+};
+
+/**
+ * 1 行の見出しの字を並べる。和文は 1 字 1em、欧文は LATIN の字幅、空白は欧文の空白の幅。
+ * 返す glyphs は { ch, x, w, top }（top は足場の y）、runs は欧文の語（{ text, x, w }。まとめて描く）
  */
 function setLine(str, size, x0, baseline) {
   const glyphs = [];
+  const runs = [];
   let x = x0;
   for (const ch of str) {
-    const w = ch === " " ? size * 0.28 : size;
-    if (ch !== " ") glyphs.push({ ch, x, w, top: baseline - topEm(ch) * size });
+    const lat = LATIN[ch];
+    const w = ch === " " ? size * 0.28 : lat ? size * lat.w : size;
+    if (lat) {
+      const last = runs.at(-1);
+      if (last && Math.abs(last.x + last.w - x) < 0.01)
+        [last.text, last.w] = [last.text + ch, last.w + w];
+      else runs.push({ text: ch, x, w });
+    }
+    if (ch !== " ")
+      glyphs.push({ ch, x, w, latin: !!lat, top: baseline - (lat ? lat.top : topEm(ch)) * size });
     x += w;
   }
-  return { glyphs, width: x - x0 };
+  return { glyphs, runs, width: x - x0 };
 }
 
 const glyphText = (g, size, baseline, color = "fg") =>
   `<text x="${r(g.x)}" y="${r(baseline)}" font-size="${size}" font-weight="600" class="${color}">${esc(g.ch)}</text>`;
+
+/** 1 行を描く。和文は 1 字ずつ、欧文の語は幅を固定してまとめて描く */
+const lineText = (L, size, baseline, color = "fg") =>
+  L.glyphs
+    .filter((g) => !g.latin)
+    .map((g) => glyphText(g, size, baseline, color))
+    .join("") +
+  L.runs
+    .map(
+      (run) =>
+        `<text x="${r(run.x)}" y="${r(baseline)}" font-size="${size}" font-weight="600" class="${color}" textLength="${r(run.w)}" lengthAdjust="spacing">${esc(run.text)}</text>`,
+    )
+    .join("");
 
 /** 字の上を左から右へ歩く区間。高さが変わる所は小さく跳ぶ */
 function walkAcross(
@@ -74,7 +107,7 @@ function walkAcross(
 // 作品名の見出し（h1）と、その上の引用
 // ---------------------------------------------------------------------------
 
-export const TITLE = "久米 蒼輝のポートフォリオ";
+export const TITLE = "kume のポートフォリオ";
 export const QUOTE = "見た目はスマートに、体験は遊び心豊かに。";
 
 /**
@@ -86,12 +119,12 @@ export const QUOTE = "見た目はスマートに、体験は遊び心豊かに�
 export function title(tier, theme) {
   const c = THEMES[theme];
   const narrow = tier === "narrow";
-  const lines = narrow ? ["久米 蒼輝の", "ポートフォリオ"] : [TITLE];
+  const lines = narrow ? ["kume", "のポートフォリオ"] : [TITLE];
   const quoteLines = narrow ? ["見た目はスマートに、", "体験は遊び心豊かに。"] : [QUOTE];
   const qH = quoteLines.length * 24;
   const top = qH + 24;
   const H = top + lines.length * 40;
-  const W = narrow ? 240 : 400;
+  const W = narrow ? 260 : 380;
   const id = "t";
   const s = 0.8;
 
@@ -100,33 +133,36 @@ export function title(tier, theme) {
   body += quoteLines
     .map((q, i) => `<text x="20" y="${17 + i * 24}" font-size="16" class="muted">${esc(q)}</text>`)
     .join("");
-  body += set
-    .map((L, i) => L.glyphs.map((g) => glyphText(g, 32, top + i * 40 + 32)).join(""))
-    .join("");
+  body += set.map((L, i) => lineText(L, 32, top + i * 40 + 32)).join("");
 
-  // 時間割：5 秒は動かない → 左から字の上を歩いて来る →「の」で首をかしげる →
-  // 「ポートフォリオ」の段差を越えて、最後の字で眼鏡をかける → 右の端から落ちて去る
+  // 時間割：5 秒は動かない → 左から「k」の上へ歩いて来て、「ume」へ下りる →
+  // 首をかしげる → 段差を越えて最後の字で眼鏡をかける → 右の端から落ちて去る
   const g1 = set[0].glyphs;
-  const iNo = g1.findIndex((g) => g.ch === "の");
-  const segs = [
-    { at: [-14, g1[0].top] },
-    { wait: 5 },
-    ...walkAcross(g1, { to: iNo, edgeFrom: -14 }),
-  ];
+  const segs = [{ at: [-14, g1[0].top] }, { wait: 5 }];
   const tags = {};
   const mark = (name) => segs.push({ wait: 0, tag: name });
-  mark("q-on");
-  segs.push({ wait: 0.5 }, { wait: 0.5, face: -1 }, { wait: 0.6, face: 1 });
-  mark("q-off");
+  const think = () => {
+    mark("q-on");
+    segs.push({ wait: 0.5 }, { wait: 0.5, face: -1 }, { wait: 0.6, face: 1 });
+    mark("q-off");
+  };
   let g2;
   if (narrow) {
+    // 1 行目「kume」の上を歩き、「e」で首をかしげ、右へ下りて 2 行目の「ト」に着く
     g2 = set[1].glyphs;
-    const no = g1[iNo];
-    const land = g2[5]; // 「リ」：「の」の右下
-    segs.push({ walk: [no.x + no.w + 2, no.top], dur: 0.3 });
-    segs.push({ fall: [land.x + land.w / 2 + 4, land.top], dur: 0.42 });
-    segs.push(...walkAcross(g2, { from: 6, to: 6, edgeFrom: land.x + land.w / 2 + 4 }));
+    segs.push(...walkAcross(g1, { edgeFrom: -14 }));
+    think();
+    const e = g1.at(-1);
+    const iTo = g2.findIndex((g) => g.ch === "ト");
+    const land = g2[iTo];
+    const lx = land.x + 6;
+    segs.push({ walk: [e.x + e.w + 3, e.top], dur: 0.25 });
+    segs.push({ fall: [lx, land.top], dur: 0.45 });
+    segs.push(...walkAcross(g2, { from: iTo, edgeFrom: lx }));
   } else {
+    const iNo = g1.findIndex((g) => g.ch === "の");
+    segs.push(...walkAcross(g1, { to: iNo, edgeFrom: -14 }));
+    think();
     segs.push(...walkAcross(g1, { from: iNo, to: g1.length - 1 }));
     g2 = g1;
   }

@@ -152,7 +152,11 @@ async function recording() {
       await page.goto(base + recPage, { waitUntil: "networkidle" });
       await page.waitForTimeout(3000);
       await page.locator("[data-viz-toggle]").click({ force: true });
-      await page.evaluate(() => window.scrollTo(0, 0));
+      // 録画は「考え方」の節から始める（自己紹介の文は README に載せない）
+      await page.evaluate(() => {
+        const h = document.getElementById("approach");
+        window.scrollTo(0, h ? h.getBoundingClientRect().top + window.scrollY - 76 : 0);
+      });
       await page.waitForTimeout(1800);
       // 画面の更新を JPEG のコマとして受け取る（Playwright の録画より画質がよい）。時刻はコマごとに残る
       const cdp = await ctx.newCDPSession(page);
