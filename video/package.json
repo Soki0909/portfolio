@@ -1,0 +1,29 @@
+{
+  "name": "portfolio-video",
+  "private": true,
+  "type": "module",
+  "description": "9me.dev の Product Demo Video（実サイトを決定的に収録し、Remotion で編集する）",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "record": "node record/record.ts",
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Demo out/9me-demo.mp4 --license-key=free-license",
+    "frames": "node record/contact-sheet.ts",
+    "build": "pnpm record && pnpm render",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "playwright-core": "1.65.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/react": "19.3.3",
+    "typescript": "6.0.3"
+  }
+}

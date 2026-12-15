@@ -5,3 +5,6 @@ pnpm-lock.yaml
 playwright-report
 test-results
 src/content/**/*.md
+video/public
+video/out
+video/pnpm-lock.yaml
