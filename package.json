@@ -19,6 +19,8 @@
     "verify": "node scripts/verify-all.mjs",
     "deploy": "wrangler deploy",
     "screenshots": "node scripts/screenshots.mjs",
+    "readme": "node scripts/readme/build.mjs",
+    "readme:check": "node scripts/readme/build.mjs --check",
     "line-breaks": "node scripts/line-breaks.mjs"
   },
   "dependencies": {

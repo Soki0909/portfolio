@@ -39,6 +39,8 @@ jobs:
 
       - name: 整形
         run: pnpm format:check
+      - name: README の図版
+        run: pnpm readme:check
       - name: 型検査
         run: pnpm check
       - name: 単体テスト

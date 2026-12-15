@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="657" viewBox="0 0 460 657">
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+.mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+.fg { fill: #1f2328; } .muted { fill: #59636e; } .bgc { fill: #ffffff; }
+.box { fill: none; stroke: #d1d9e0; stroke-width: 1; }
+.box-strong { fill: none; stroke: #1f2328; stroke-width: 1; }
+.box-faint { fill: #f6f8fa; stroke: #d1d9e0; stroke-width: 1; }
+.ln { fill: none; stroke: #d1d9e0; stroke-width: 1; }
+.ln-strong { fill: none; stroke: #1f2328; stroke-width: 1; }
+.ln-dash { fill: none; stroke: #59636e; stroke-width: 1; stroke-dasharray: 3 3; }
+.ar { fill: none; stroke: #1f2328; stroke-width: 1.2; }
+.ar-muted { fill: none; stroke: #59636e; stroke-width: 1; stroke-dasharray: 3 3; }
+.ah { fill: #1f2328; }
+.ink { fill: #1f2328; } .paper { fill: #ffffff; stroke: #1f2328; stroke-width: 1.4; }
+.inkln { fill: none; stroke: #1f2328; stroke-width: 1.6; stroke-linecap: square; }
+.inkln-thin { fill: none; stroke: #1f2328; stroke-width: 1; }
+.eyec { fill: #ffffff; } .eyeln { fill: none; stroke: #ffffff; stroke-width: 1.2; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<rect x="0.5" y="0.5" width="459" height="70.88" class="box"/><text x="12.5" y="27.62" font-size="16.8" font-weight="600" class="fg">入口</text><text x="447.5" y="27.62" font-size="14.3" class="muted mono" text-anchor="end">/</text><text x="12.5" y="51.76" font-size="14.8" class="muted">Open で本編へ。ほかの場所を押すと白黒が反転する</text><path d="M30 74.88L30 95.88" class="ar"/><path d="M32.88 92.61L30 97.88L27.12 92.61z" class="ah"/><rect x="0.5" y="100.88" width="459" height="70.88" class="box-strong"/><text x="12.5" y="128" font-size="16.8" font-weight="600" class="fg">Home</text><text x="447.5" y="128" font-size="14.3" class="muted mono" text-anchor="end">/home</text><text x="12.5" y="152.14" font-size="14.8" class="muted">代表作品・主な実績・最近の出来事</text><rect x="56" y="185.76" width="403.5" height="70.88" class="box"/><text x="68" y="212.88" font-size="16.8" font-weight="600" class="fg">Works</text><text x="447.5" y="212.88" font-size="14.3" class="muted mono" text-anchor="end">/works</text><text x="68" y="237.02" font-size="14.8" class="muted">作品の一覧と詳細。担当・成果・使用技術・開発の歩み</text><path d="M30 209.76L51 209.76" class="ar"/><path d="M47.73 206.88L53 209.76L47.73 212.64z" class="ah"/><rect x="56" y="270.64" width="403.5" height="70.88" class="box"/><text x="68" y="297.76" font-size="16.8" font-weight="600" class="fg">Activities</text><text x="447.5" y="297.76" font-size="14.3" class="muted mono" text-anchor="end">/activities</text><text x="68" y="321.9" font-size="14.8" class="muted">イベント運営などの活動</text><path d="M30 294.64L51 294.64" class="ar"/><path d="M47.73 291.76L53 294.64L47.73 297.52z" class="ah"/><rect x="56" y="355.52" width="403.5" height="70.88" class="box"/><text x="68" y="382.64" font-size="16.8" font-weight="600" class="fg">History</text><text x="447.5" y="382.64" font-size="14.3" class="muted mono" text-anchor="end">/history</text><text x="68" y="406.78" font-size="14.8" class="muted">作品と活動を年ごとの時系列で横断する</text><path d="M30 379.52L51 379.52" class="ar"/><path d="M47.73 376.64L53 379.52L47.73 382.4z" class="ah"/><rect x="56" y="440.4" width="403.5" height="70.88" class="box"/><text x="68" y="467.52" font-size="16.8" font-weight="600" class="fg">Articles</text><text x="447.5" y="467.52" font-size="14.3" class="muted mono" text-anchor="end">/articles</text><text x="68" y="491.66" font-size="14.8" class="muted">記事と発表</text><path d="M30 464.4L51 464.4" class="ar"/><path d="M47.73 461.52L53 464.4L47.73 467.28z" class="ah"/><rect x="56" y="525.28" width="403.5" height="70.88" class="box"/><text x="68" y="552.4" font-size="16.8" font-weight="600" class="fg">About</text><text x="447.5" y="552.4" font-size="14.3" class="muted mono" text-anchor="end">/about</text><text x="68" y="576.54" font-size="14.8" class="muted">プロフィール、技術と使った作品の対応</text><path d="M30 549.28L51 549.28" class="ar"/><path d="M47.73 546.4L53 549.28L47.73 552.16z" class="ah"/><path d="M30 171.76L30 549.28" class="ar"/><path d="M22 612.98H46" class="ar-muted"/><text x="56" y="617.42" font-size="14.8" class="muted"><tspan x="56" dy="0">共有されたリンクや検索から詳細ページへ直接来たときは、</tspan><tspan x="56" dy="23.68">入口を通らない</tspan></text>
+</svg>
