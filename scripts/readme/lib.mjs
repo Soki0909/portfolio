@@ -44,6 +44,11 @@ export const THEMES = {
     faint: "#f6f8fa",
     bg: "#ffffff",
     quoteBar: "#d1d9e0",
+    // サイト（9me.dev）の色。デザインをつける部品（罫線・枠・カード・小道具）に使う
+    ink: "#0c0c0c",
+    sub: "#5f5f5f",
+    hair: "#e1e1e1",
+    surface: "#f4f4f3",
   },
   dark: {
     fg: "#f0f6fc",
@@ -55,6 +60,10 @@ export const THEMES = {
     faint: "#151b23",
     bg: "#0d1117",
     quoteBar: "#3d444d",
+    ink: "#ececea",
+    sub: "#a3a3a1",
+    hair: "#303030",
+    surface: "#1d1d1c",
   },
 };
 
@@ -215,6 +224,13 @@ text { font-family: ${FONT_SANS}; }
 .dot-open { fill: none; stroke: ${c.fg}; stroke-width: 1; }
 .route { fill: none; stroke: ${c.fg}; stroke-width: 1.6; stroke-linejoin: round; }
 text { white-space: pre; }
+.s-ink { fill: ${c.ink}; } .s-sub { fill: ${c.sub}; } .s-surface { fill: ${c.surface}; }
+.s-rule { fill: none; stroke: ${c.ink}; stroke-width: 2; }
+.s-line { fill: none; stroke: ${c.ink}; stroke-width: 1; }
+.s-frame { fill: none; stroke: ${c.ink}; stroke-width: 1.5; }
+.s-hair { fill: none; stroke: ${c.hair}; stroke-width: 1; }
+.s-dash { fill: none; stroke: ${c.sub}; stroke-width: 1; stroke-dasharray: 3 3; }
+.s-paper { fill: ${c.bg}; stroke: ${c.ink}; stroke-width: 1.4; }
 ${css}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>

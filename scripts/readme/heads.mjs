@@ -3,6 +3,9 @@
  * GitHub の見出しと同じ書体・大きさ・太さで描き、ふつうの見出しに見せる。
  * キャラクターはサイトと同じく、見出しの文字の上端を足場にして歩く。
  */
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   buddyCss,
   esc,
@@ -85,6 +88,13 @@ function walkAcross(
 // ---------------------------------------------------------------------------
 // 作品名の見出し（h1）と、その上の引用
 // ---------------------------------------------------------------------------
+
+const GLASSES = [
+  ...readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), "../../src/assets/icon/glasses.svg"),
+    "utf8",
+  ).matchAll(/ d="([^"]+)"/g),
+].map((m) => m[1]);
 
 export const TITLE = "kume のポートフォリオ";
 export const QUOTE = "見た目はスマートに、体験は遊び心豊かに。";
@@ -217,21 +227,62 @@ export function title(tier, theme) {
 // ---------------------------------------------------------------------------
 
 /**
- * 節の見出し。GitHub の h2（24px・太さ 600・行の高さ 30px）と同じ見た目で、上にキャラクターの空間をとる。
- * <h2> の中に align="absbottom" で置くので、ベースラインは下端から 6px。どの画面の幅でも等倍で置く。
- * 開いたときはふつうの見出しで、キャラクターはいない。表示して ENTER 秒たつと左の端から入ってきて、
- * 持ち物で小さな劇をして（scene）、右の端へ去る。
+ * 節の見出し。字は GitHub の h2（24px・太さ 600・行の高さ 30px）と同じで、ただの見出しに見せる（中身を偽装）。
+ * 右に小道具を置く（デザインをつける）。<h2> の中に align="absbottom" で置くので、ベースラインは下端から 6px。
+ * 表示して ENTER 秒たつと、キャラクターが左の端から入ってきて見出しの字の上を歩き、小道具を使ってから右の端へ去る。
  */
 export const HEADS = [
-  { key: "ideas", title: "大切にしたこと", scene: "glasses", at: 2 },
-  { key: "pages", title: "ページ構成", scene: "box", at: 0 },
-  { key: "character", title: "キャラクター", scene: "walk", at: 0 },
-  { key: "stack", title: "技術構成", scene: "paper", at: 1 },
-  { key: "quality", title: "品質の確かめ方", scene: "clock", at: 3 },
-  { key: "workflow", title: "開発の進め方", scene: "flag", at: 2 },
+  { key: "ideas", title: "大切にしたこと", prop: "glasses" },
+  { key: "pages", title: "ページ構成", prop: "box" },
+  { key: "character", title: "キャラクター", prop: "walk" },
+  { key: "stack", title: "技術構成", prop: "paper" },
+  { key: "quality", title: "品質の確かめ方", prop: "clock" },
+  { key: "workflow", title: "開発の進め方", prop: "flag" },
 ];
 
 const ENTER = 2.4;
+
+/** 地面に置いた小道具。左下を (x, base) にした図形と、その幅・高さ */
+function groundProp(name, x, base) {
+  const g = (inner) => `<g transform="translate(${r(x)} ${r(base)})">${inner}</g>`;
+  if (name === "glasses") {
+    // サイトの眼鏡のアイコンを小さく
+    return { w: 30, h: 21, svg: "" };
+  }
+  if (name === "box")
+    return {
+      w: 22,
+      h: 16,
+      svg: g(
+        `<rect x="0.7" y="-15.3" width="20.6" height="14.6" class="s-paper"/><path d="M11 -15.3V-0.7M0.7 -11.5H21.3" class="s-line"/>`,
+      ),
+    };
+  if (name === "paper")
+    return {
+      w: 18,
+      h: 22,
+      svg: g(
+        `<rect x="3.7" y="-21.3" width="13.6" height="17.6" class="s-paper"/><g class="sheet"><rect x="0.7" y="-18.3" width="13.6" height="17.6" class="s-paper"/><path d="M3.5 -13.5h8M3.5 -9.5h8M3.5 -5.5h5" class="s-line"/></g>`,
+      ),
+    };
+  if (name === "clock")
+    return {
+      w: 20,
+      h: 22,
+      svg: g(
+        `<rect x="8" y="-3" width="4" height="3" class="s-ink"/><circle cx="10" cy="-12" r="8.6" class="s-paper"/><path d="M10 -12V-17.5" class="s-line hand"/><path d="M10 -12h3.6" class="s-line"/>`,
+      ),
+    };
+  if (name === "flag")
+    return {
+      w: 20,
+      h: 28,
+      svg: g(
+        `<rect x="0" y="-2" width="6" height="2" class="s-ink"/><rect x="2" y="-28" width="2" height="26" class="s-ink"/><g class="cloth"><path d="M4 -28H17l-3.4 4.4L17 -19.2H4z" class="s-ink"/></g>`,
+      ),
+    };
+  return { w: 0, h: 0, svg: "" };
+}
 
 export function heading(h, theme) {
   const size = 24;
@@ -241,34 +292,39 @@ export function heading(h, theme) {
   const id = `h${h.key.slice(0, 3)}`;
   const L = setLine(h.title, size, 0, baseline);
   const g = L.glyphs;
-  const W = Math.ceil(L.width + 40);
-  let body = lineText(L, size, baseline);
+  const end = g.length - 1;
   const cx = (k) => g[k].x + g[k].w / 2;
+  const px = L.width + 14;
+  const prop = groundProp(h.prop, px, baseline);
+  const W = Math.ceil(px + prop.w + 40);
+  let body = lineText(L, size, baseline);
+  if (h.prop === "glasses") {
+    const gw = 30;
+    const gs = gw / 986;
+    body += `<g class="gl-ground"><g transform="translate(${r(px - 21 * gs)} ${r(baseline - 21 - 159 * gs)}) scale(${r(gs * 10000) / 10000})" fill-rule="evenodd">${GLASSES.map((d) => `<path d="${d}" class="s-ink"/>`).join("")}</g></g>`;
+  } else body += prop.svg;
   let css = buddyCss(id, theme, { blinkDelay: -1.3 });
-  let items = [];
-  const home = g[h.at];
   const offL = -16;
   const offR = W + 16;
-  const end = g.length - 1;
-  // 入ってくる：左の端の外から、最初の字の上へ跳び乗る
+  // 入ってくる：左の端の外から最初の字に跳び乗り、字の上を最後の字まで歩く
   const segs = [
-    { at: [offL, home.top] },
+    { at: [offL, g[0].top] },
     { wait: ENTER },
     { jump: [cx(0), g[0].top], h: 8, dur: 0.5 },
   ];
-  const leave = (from) => [
-    ...walkAcross(g, { from, to: end, speed: 70 }),
-    { jump: [offR, g[end].top + 30], h: 6, dur: 0.55 },
-  ];
+  segs.push(...walkAcross(g, { from: 0, to: end, speed: 62 }));
   const tag = (name) => segs.push({ wait: 0, tag: name });
-
-  if (h.scene === "walk") {
-    // 足場の線が見えて、見出しの字の上を歩く（段差は跳ぶ）。端まで行ったら少し戻り、また進んで去る
-    tag("lines-on");
-    segs.push(...walkAcross(g, { to: end, speed: 60 }));
-    segs.push({ wait: 0.8, face: -1 });
+  const leaveFromGround = (x) =>
+    segs.push({ walk: [offR, baseline], dur: Math.abs(offR - x) / 70 });
+  // 小道具の左に下りる位置
+  const side = px - 9;
+  let items = [];
+  if (h.prop === "walk") {
+    // 足場の点線が見え、最後の字から少し戻ってまた進み、右の端へ跳んで去る
+    segs.splice(2, 0, { wait: 0, tag: "lines-on" });
+    segs.push({ wait: 0.6, face: -1 });
     segs.push(...walkAcross(g, { from: end, to: Math.max(0, end - 2), speed: 60 }));
-    segs.push({ wait: 0.5, face: 1 });
+    segs.push({ wait: 0.4, face: 1 });
     segs.push(...walkAcross(g, { from: Math.max(0, end - 2), to: end, speed: 60 }));
     tag("lines-off");
     segs.push({ jump: [offR, g[end].top + 30], h: 6, dur: 0.55 });
@@ -279,36 +335,30 @@ export function heading(h, theme) {
       )
       .join("");
     body += `<g class="${id}-lines">${lines}</g>`;
-  } else if (h.scene === "box") {
-    // 箱を頭に載せて、見出しの端から端まで運んで去る
-    items = ["box"];
-    segs.push(...leave(0));
-  } else {
-    // 持ち場の字まで歩き、持ち物を使ってから去る
-    items = [h.scene];
-    segs.push(...walkAcross(g, { from: 0, to: h.at, speed: 60 }));
+  } else if (h.prop === "box") {
+    // 箱に跳び乗って見回し、右へ跳び下りて去る
+    segs.push({ jump: [px + 11, baseline - 16], h: 8, dur: 0.55 });
+    segs.push({ wait: 0.5, face: -1 }, { wait: 0.5, face: 1 });
     tag("act");
-    segs.push({ wait: 3.2 });
+    segs.push({ wait: 1.2 });
+    segs.push({ jump: [px + prop.w + 12, baseline], h: 6, dur: 0.45 });
+    leaveFromGround(px + prop.w + 12);
+  } else {
+    // 小道具の左に下りて、使ってから、小道具を跳び越えて去る
+    segs.push({ jump: [side, baseline], h: 5, dur: 0.45 });
+    tag("act");
+    segs.push({ wait: h.prop === "glasses" ? 3 : 2.4 });
     tag("act-end");
-    segs.push(...leave(h.at));
+    segs.push({ jump: [px + prop.w + 12, baseline], h: prop.h + 8, dur: 0.6 });
+    leaveFromGround(px + prop.w + 12);
+    if (h.prop === "glasses") items = ["glasses"];
   }
-  const p = plan({ x: offL, y: home.top }, segs, 0);
+  const p = plan({ x: offL, y: g[0].top }, segs, 0);
   p.T = Math.ceil(p.end + 8);
   const T = p.T;
   const t = p.tags;
-  if (h.scene === "walk")
-    css += switchCss(
-      `${id}-lines`,
-      "opacity",
-      [
-        [0, 0],
-        [t["lines-on"], 1],
-        [t["lines-off"], 0],
-      ],
-      T,
-      { fade: 0.4 },
-    );
-  const happy = (on, off) =>
+  const a = (x) => `${r((x / T) * 100)}%`;
+  const happyCss = (on, off) =>
     switchCss(
       `${id}-eye-happy`,
       "opacity",
@@ -329,35 +379,64 @@ export function heading(h, theme) {
       ],
       T,
     );
-  if (h.scene === "glasses") {
+  if (h.prop === "walk")
+    css += switchCss(
+      `${id}-lines`,
+      "opacity",
+      [
+        [0, 0],
+        [t["lines-on"], 1],
+        [t["lines-off"], 0],
+      ],
+      T,
+      { fade: 0.4 },
+    );
+  else if (h.prop === "glasses") {
+    // 置いてある眼鏡をかけ、外して戻す
+    const on = t.act + 0.3;
+    const off = t["act-end"] - 0.3;
+    css += switchCss(
+      "gl-ground",
+      "opacity",
+      [
+        [0, 1],
+        [on, 0],
+        [off, 1],
+      ],
+      T,
+      { fade: 0.15 },
+    );
     css += switchCss(
       `${id}-item-glasses`,
       "opacity",
       [
         [0, 0],
-        [t.act + 0.4, 1],
-        [t["act-end"] + 1.2, 0],
+        [on, 1],
+        [off, 0],
       ],
       T,
-      { fade: 0.2 },
+      { fade: 0.15 },
     );
-    css += happy(t.act + 0.7, t.act + 2);
-  } else if (h.scene === "paper") {
-    const a = (x) => `${r((x / T) * 100)}%`;
-    css += `.${id}-item-paper .paper-sheet { transform-box: fill-box; transform-origin: center; animation: ${id}-flip ${T}s infinite; }
-@keyframes ${id}-flip { 0%, ${a(t.act + 0.6)} { transform: scaleX(1); } ${a(t.act + 0.8)}, ${a(t.act + 1.8)} { transform: scaleX(-1); } ${a(t.act + 2)}, 100% { transform: scaleX(1); } }`;
-  } else if (h.scene === "clock") {
-    const a = (x) => `${r((x / T) * 100)}%`;
-    css += `.${id}-item-clock .clock-hand { transform-box: view-box; transform-origin: 12px 1.6px; animation: ${id}-hand ${T}s linear infinite; }
-@keyframes ${id}-hand { 0%, ${a(t.act + 0.2)} { transform: rotate(0deg); } ${a(t.act + 2)}, 100% { transform: rotate(360deg); } }`;
-    css += happy(t.act + 2.1, t["act-end"]);
-  } else if (h.scene === "flag") {
-    const a = (x) => `${r((x / T) * 100)}%`;
-    const f = (k) => a(t.act + 0.3 + k * 0.25);
-    css += `.${id}-item-flag .flag-cloth { transform-box: view-box; transform-origin: 23.8px 0; animation: ${id}-wave ${T}s infinite; }
-@keyframes ${id}-wave { 0%, ${f(0)} { transform: scaleX(1); } ${f(1)}, ${f(2)} { transform: scaleX(-1); } ${f(3)}, ${f(4)} { transform: scaleX(1); } ${f(5)}, ${f(6)} { transform: scaleX(-1); } ${f(7)}, 100% { transform: scaleX(1); } }`;
+    css += happyCss(on + 0.3, off - 0.2);
+  } else if (h.prop === "box") css += happyCss(t.act, t.act + 1.2);
+  else if (h.prop === "paper") {
+    css += `.sheet { transform-box: fill-box; transform-origin: left center; animation: ${id}-flip ${T}s infinite; }
+@keyframes ${id}-flip { 0%, ${a(t.act + 0.3)} { transform: scaleX(1); } ${a(t.act + 0.6)}, ${a(t.act + 1.6)} { transform: scaleX(-1); } ${a(t.act + 1.9)}, 100% { transform: scaleX(1); } }
+`;
+    css += happyCss(t.act + 0.6, t["act-end"]);
+  } else if (h.prop === "clock") {
+    css += `.hand { transform-box: view-box; transform-origin: ${r(px + 10)}px ${r(baseline - 12)}px; animation: ${id}-hand ${T}s linear infinite; }
+@keyframes ${id}-hand { 0%, ${a(t.act + 0.2)} { transform: rotate(0deg); } ${a(t.act + 1.8)}, 100% { transform: rotate(360deg); } }
+`;
+    css += happyCss(t.act + 1.8, t["act-end"]);
+  } else if (h.prop === "flag") {
+    const f = (k) => a(t.act + 0.2 + k * 0.25);
+    css += `.cloth { transform-box: view-box; transform-origin: ${r(px + 4)}px 0; animation: ${id}-wave ${T}s infinite; }
+@keyframes ${id}-wave { 0%, ${f(0)} { transform: scaleX(1); } ${f(1)}, ${f(2)} { transform: scaleX(-1); } ${f(3)}, ${f(4)} { transform: scaleX(1); } ${f(5)}, ${f(6)} { transform: scaleX(-1); } ${f(7)}, 100% { transform: scaleX(1); } }
+`;
+    css += happyCss(t.act + 0.2, t["act-end"]);
   }
   css += motionCss(id, p, { scale: s });
-  body += placeBuddy(id, { items }, { x: offL, y: home.top, scale: s });
+  body += placeBuddy(id, { items }, { x: offL, y: g[0].top, scale: s });
   return { w: W, h: H, svg: svgDoc(W, H, body, theme, { label: h.title, css }) };
 }
