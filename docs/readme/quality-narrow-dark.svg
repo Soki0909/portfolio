@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="324" height="399" viewBox="0 0 324 399">
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+.mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+.fg { fill: #f0f6fc; } .muted { fill: #9198a1; } .bgc { fill: #0d1117; }
+.box { fill: none; stroke: #3d444d; stroke-width: 1; }
+.box-strong { fill: none; stroke: #f0f6fc; stroke-width: 1; }
+.box-faint { fill: #151b23; stroke: #3d444d; stroke-width: 1; }
+.ln { fill: none; stroke: #3d444d; stroke-width: 1; }
+.ln-strong { fill: none; stroke: #f0f6fc; stroke-width: 1; }
+.ln-dash { fill: none; stroke: #9198a1; stroke-width: 1; stroke-dasharray: 3 3; }
+.ar { fill: none; stroke: #f0f6fc; stroke-width: 1.2; }
+.ar-muted { fill: none; stroke: #9198a1; stroke-width: 1; stroke-dasharray: 3 3; }
+.ah { fill: #f0f6fc; }
+.ink { fill: #f0f6fc; } .paper { fill: #0d1117; stroke: #f0f6fc; stroke-width: 1.4; }
+.inkln { fill: none; stroke: #f0f6fc; stroke-width: 1.6; stroke-linecap: square; }
+.inkln-thin { fill: none; stroke: #f0f6fc; stroke-width: 1; }
+.eyec { fill: #0d1117; } .eyeln { fill: none; stroke: #0d1117; stroke-width: 1.2; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<rect x="0.5" y="0.5" width="323" height="71.44" class="box"/><text x="12" y="25.99" font-size="14.2" font-weight="600" class="fg">整形・型検査・単体テスト</text><text x="12" y="50.71" font-size="14.2" class="muted">Prettier・astro check・Vitest を並列に</text><path d="M24 74.94L24 88.94" class="ar"/><path d="M26.88 85.67L24 90.94L21.12 85.67z" class="ah"/><rect x="0.5" y="93.94" width="323" height="71.44" class="box"/><text x="12" y="119.43" font-size="14.2" font-weight="600" class="fg">ビルド</text><text x="12" y="144.15" font-size="14.2" class="muted">原稿の参照の誤りはここで止める</text><path d="M24 168.38L24 182.38" class="ar"/><path d="M26.88 179.11L24 184.38L21.12 179.11z" class="ah"/><rect x="0.5" y="187.38" width="323" height="94.16" class="box"/><text x="12" y="212.87" font-size="14.2" font-weight="600" class="fg">公開物の検査</text><text x="12" y="237.59" font-size="14.2" class="muted"><tspan x="12" dy="0">公開しない語・メールアドレス・内部リンクの</tspan><tspan x="12" dy="22.72">切れ・台詞の参照先</tspan></text><path d="M24 284.54L24 298.54" class="ar"/><path d="M26.88 295.27L24 300.54L21.12 295.27z" class="ah"/><rect x="0.5" y="303.54" width="323" height="94.16" class="box-strong"/><text x="12" y="329.03" font-size="14.2" font-weight="600" class="fg">E2E</text><text x="12" y="353.75" font-size="14.2" class="muted"><tspan x="12" dy="0">全ページ・遷移・404 と</tspan><tspan x="12" dy="22.72">転送・History・axe・画面の幅 280〜1920px</tspan></text>
+</svg>
