@@ -47,7 +47,7 @@ History・Home の主な実績・About の「技術と作品の対応」は、�
 
 <!-- figure:mechanism -->
 
-<picture><source media="(min-width: 481px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/mechanism-narrow-dark.svg"><img src="docs/readme/mechanism-narrow-light.svg" width="100%" alt="キャラクターの仕組み。測る：文字の行・画像・線・枠の位置を測り、足場にする。つなぐ：足場の端を点にして、歩く・落ちる・跳ぶでつなぐ。探す：ダイクストラ法で、最短時間の経路を選ぶ。ついていく：スクロールとページの移動についていく"></picture><picture><source media="(max-width: 480px), (min-width: 668px) and (max-width: 767px), (min-width: 932px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/mechanism-compact-dark.svg"><img src="docs/readme/mechanism-compact-light.svg" width="100%" alt=""></picture><picture><source media="(max-width: 667px), (min-width: 768px) and (max-width: 931px), (min-width: 1266px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/mechanism-mid-dark.svg"><img src="docs/readme/mechanism-mid-light.svg" width="100%" alt=""></picture><picture><source media="(max-width: 1265px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/mechanism-dark.svg"><img src="docs/readme/mechanism-light.svg" alt=""></picture>
+<picture><source media="(min-width: 481px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/mechanism-narrow-dark.svg"><img src="docs/readme/mechanism-narrow-light.svg" width="100%" alt="キャラクターの仕組み。測る：文字の各行と画像・線・枠の位置を測り、足場にする。つなぐ：足場の端を点にして、歩く・落ちる・跳ぶでつなぐ。探す：ダイクストラ法で、最短時間の経路を選ぶ。ついていく：スクロールとページの移動についていく"></picture><picture><source media="(max-width: 480px), (min-width: 668px) and (max-width: 767px), (min-width: 932px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/mechanism-compact-dark.svg"><img src="docs/readme/mechanism-compact-light.svg" width="100%" alt=""></picture><picture><source media="(max-width: 667px), (min-width: 768px) and (max-width: 931px), (min-width: 1266px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/mechanism-mid-dark.svg"><img src="docs/readme/mechanism-mid-light.svg" width="100%" alt=""></picture><picture><source media="(max-width: 1265px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/mechanism-dark.svg"><img src="docs/readme/mechanism-light.svg" alt=""></picture>
 <!-- /figure -->
 
 <!-- figure:recording -->
@@ -71,14 +71,12 @@ History・Home の主な実績・About の「技術と作品の対応」は、�
 <picture><source media="(min-width: 481px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/stack-narrow-dark.svg"><img src="docs/readme/stack-narrow-light.svg" width="100%" alt="技術構成。原稿：Markdown（作品・活動）、YAML（出来事・記事）、TypeScript（プロフィール）。ビルド：Astro 7（静的出力）、TypeScript（strictest）、CSS（デザイントークン）。ビルド後の処理：BudouX（和文の改行位置）、subset-font（見出しのフォント）、sharp（共有用の画像）。配信：Cloudflare Workers（Static Assets）。ブラウザ：TypeScript（キャラクター、経路の可視化、ページ遷移、History の絞り込み）。プルリクエストは GitHub Actions（Vitest、Playwright、axe-core で検査）。main へのマージは Workers Builds（ビルドして配信へデプロイ）"></picture><picture><source media="(max-width: 480px), (min-width: 668px) and (max-width: 767px), (min-width: 932px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/stack-compact-dark.svg"><img src="docs/readme/stack-compact-light.svg" width="100%" alt=""></picture><picture><source media="(max-width: 667px), (min-width: 768px) and (max-width: 931px), (min-width: 1266px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/stack-mid-dark.svg"><img src="docs/readme/stack-mid-light.svg" width="100%" alt=""></picture><picture><source media="(max-width: 1265px)" srcset="docs/readme/hide.svg" width="0" height="0"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/stack-dark.svg"><img src="docs/readme/stack-light.svg" alt=""></picture>
 <!-- /figure -->
 
-| 項目           | 使っているもの                                                                                      |
-| -------------- | --------------------------------------------------------------------------------------------------- |
-| フレームワーク | Astro 7（静的出力）、TypeScript（strictest）、標準 CSS（デザイントークン）                          |
-| コンテンツ     | Astro Content Collections（作品・活動は Markdown、出来事・記事は YAML）。参照の誤りはビルドで止める |
-| 表示           | ページ間の View Transitions、ダークモード、和文の改行位置の調整（BudouX）                           |
-| 生成           | 共有用の画像（OG）、見出し用のフォント、sitemap、旧 URL の転送、セキュリティヘッダー（CSP）         |
-| 配信           | Cloudflare Workers Static Assets。main へのマージで Workers Builds が自動でデプロイ                 |
-| テスト         | Vitest、Playwright、axe-core                                                                        |
+- フレームワーク：Astro 7（静的出力）、TypeScript（strictest）、標準 CSS（デザイントークン）
+- コンテンツ：Astro Content Collections（作品・活動は Markdown、出来事・記事は YAML）。参照の誤りはビルドで止める
+- 表示：ページ間の View Transitions、ダークモード、和文の改行位置の調整（BudouX）
+- 生成：共有用の画像（OG）、見出し用のフォント、sitemap、旧 URL の転送、セキュリティヘッダー（CSP）
+- 配信：Cloudflare Workers Static Assets。main へのマージで Workers Builds が自動でデプロイ
+- テスト：Vitest、Playwright、axe-core
 
 <h2><!-- figure:head-quality -->
 <a id="quality"></a><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/head-quality-dark.svg"><img src="docs/readme/head-quality-light.svg" align="absbottom" alt="品質の確かめ方"></picture>

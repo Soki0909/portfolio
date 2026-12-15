@@ -28,8 +28,8 @@ export const TIERS = [
   { key: "wide", suffix: "", w: 838, fit: false, hide: "(max-width: 1265px)" },
 ];
 
-/** 図の文字の最小の大きさ（表示の倍率が最も小さくなるときに 12.5px 以上になる値） */
-export const MIN_TEXT = { narrow: 14.2, compact: 14.8, mid: 14.2, wide: 13 };
+/** 図の文字の最小の大きさ（表示の倍率が最も小さくなるときに 12.5px 以上になる値。スマホ用は画面の幅 320px で本文欄 254px） */
+export const MIN_TEXT = { narrow: 16.5, compact: 14.8, mid: 14.2, wide: 13 };
 
 /** GitHub の配色（Primer）に合わせた白黒。図は背景を塗らず、線と文字で組む */
 export const THEMES = {
@@ -103,6 +103,16 @@ export function wrap(str, size, maxWidth, opts = {}) {
       return cur ? [...out, cur] : out;
     });
   });
+  // 文節の頭の「・」は前の文節の終わりへ移す（行頭に「・」を置かない）
+  for (let i = 1; i < phrases.length; i++) {
+    const m = /^・+/.exec(phrases[i]);
+    if (m) [phrases[i - 1], phrases[i]] = [phrases[i - 1] + m[0], phrases[i].slice(m[0].length)];
+  }
+  // 「する」のような 2 字以下のひらがなだけの文節は、前の文節から離さない
+  for (let i = phrases.length - 1; i > 0; i--) {
+    if (/^[ぁ-ゖー]{1,2}[、。]?$/.test(phrases[i]) && fits(phrases[i - 1] + phrases[i]))
+      phrases.splice(i - 1, 2, phrases[i - 1] + phrases[i]);
+  }
   const lines = [];
   let line = "";
   for (const p of phrases) {
