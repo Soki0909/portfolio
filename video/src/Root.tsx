@@ -16,7 +16,7 @@ export const Root = () => (
       // 収録（pnpm record）が書いた take.json から長さを決める
       const take = (await (await fetch(staticFile("take/take.json"))).json()) as Take;
       const edit = makeEdit(take);
-      return { durationInFrames: edit.end - edit.start, props: { take } };
+      return { durationInFrames: edit.end - edit.start + edit.outro, props: { take } };
     }}
   />
 );

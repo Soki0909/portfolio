@@ -51,6 +51,8 @@ export class Capture {
   recording = false;
   /** 1 コマ描くたびに呼ぶ（カーソルの位置などを記録する） */
   onFrame: (index: number) => void = () => {};
+  /** コマを撮った直後に、ページの状態を測る（カーソルの種類など）。onFrame より先に呼ぶ */
+  probe: (() => Promise<void>) | null = null;
   private ticks: number | null = null;
   private writes: Promise<void>[] = [];
   private framesDir: string;
@@ -148,6 +150,7 @@ export class Capture {
     }
     // 変化のないコマは画像が返らない。直前のコマを使う
     this.frameFiles.push(this.last);
+    if (this.probe) await this.probe();
     this.onFrame(index);
   }
 

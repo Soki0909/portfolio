@@ -1,6 +1,16 @@
 /** 収録（record/）が書く take.json の形 */
 export type Rect = { x: number; y: number; width: number; height: number };
-export type FrameState = { x: number; y: number; down: boolean; visible: boolean; url: string };
+export type FrameState = {
+  x: number;
+  y: number;
+  down: boolean;
+  visible: boolean;
+  url: string;
+  /** カーソルの下の要素の CSS の cursor（default / pointer / grab / grabbing など） */
+  kind: string;
+  /** 追っている要素の箱（収録の follow で指定した名前ごと） */
+  boxes?: Record<string, Rect | null>;
+};
 export type Mark = { name: string; frame: number; rect?: Rect };
 export type Take = {
   fps: number;
