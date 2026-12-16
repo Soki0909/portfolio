@@ -17,7 +17,7 @@ const SITE_W = 44;
 /** 重力（サイトの px/s²） */
 const G = 3000;
 /** 目が動ける範囲（体の局所座標） */
-const LOOK = 1.3;
+export const LOOK = 1.3;
 /** サイトの局所座標 1 の大きさ（44px / 40） */
 const SITE_UNIT = SITE_W / 40;
 
@@ -218,6 +218,9 @@ export class Actor {
     this.moves = [[0, x, y]];
     this.poseAnims = [];
     this.hopAnims = [];
+    this.armAnims = [];
+    /** 気持ちの印（♪ など）のベースラインの上限（図の上端で切れないように） */
+    this.emoteMinY = -Infinity;
     this.hop0 = below ? 42 / SITE_UNIT : 0;
     this.faceTrack = [[0, face]];
     this.gait = [[0, "stand"]];
@@ -786,6 +789,129 @@ export class Actor {
     this.move();
     return this;
   }
+  /** 腕の動き（サイトの arm：opacity と回転。軸は体の左の肩） */
+  arm(dur, kfs, ease = EASE_IO) {
+    this.armAnims.push({ t0: this.t, dur, kfs, ease: cubic(ease) });
+  }
+  /** 腕で指す（サイトの point：下の文字を示す） */
+  point(ms = 1900) {
+    this.arm(ms / 1000, [
+      { o: 0, v: [0, 40] },
+      { o: 0.15, v: [1, -35] },
+      { o: 0.5, v: [1, -25] },
+      { o: 0.85, v: [1, -35] },
+      { o: 1, v: [0, 40] },
+    ]);
+    return this;
+  }
+  /** 手を振る（サイトの atEnd：ページの終わりで振る） */
+  wave(ms = 1300) {
+    this.arm(ms / 1000, [
+      { o: 0, v: [0, 0] },
+      { o: 0.12, v: [1, 40] },
+      { o: 0.32, v: [1, 80] },
+      { o: 0.52, v: [1, 35] },
+      { o: 0.72, v: [1, 80] },
+      { o: 0.9, v: [1, 40] },
+      { o: 1, v: [0, 0] },
+    ]);
+    return this;
+  }
+  /** 伸びをして、あくび（サイトの fidgets） */
+  stretch() {
+    this.expr("closed", 900);
+    this.pose(
+      1,
+      [
+        { o: 0, v: [1, 1, 0] },
+        { o: 0.4, v: [0.9, 1.14, 0] },
+        { o: 0.6, v: [0.9, 1.14, 0] },
+        { o: 1, v: [1, 1, 0] },
+      ],
+      EASE_IO,
+    );
+    this.t += 1;
+    this.move();
+    return this;
+  }
+  /** 座りこむ（サイトの fidgets は 1.8 秒。長く座るときは dur を延ばす） */
+  sit(dur = 1.8) {
+    const k = 0.27 / dur;
+    this.pose(
+      dur,
+      [
+        { o: 0, v: [1, 1, 0] },
+        { o: k, v: [1.08, 0.8, 0] },
+        { o: 1 - k, v: [1.08, 0.8, 0] },
+        { o: 1, v: [1, 1, 0] },
+      ],
+      EASE_IO,
+    );
+    this.t += dur;
+    this.move();
+    return this;
+  }
+  /** くるりと向きを変えて、戻る（サイトの fidgets） */
+  turnAround() {
+    this.setFace(-this.face);
+    this.t += 0.6;
+    this.setFace(-this.face);
+    this.t += 0.2;
+    this.move();
+    return this;
+  }
+  /** ？ と首をかしげる（サイトの fidgets） */
+  tilt() {
+    this.emote("?", 1100);
+    this.hop(
+      1.1,
+      [
+        { o: 0, v: [0, 0] },
+        { o: 0.3, v: [0, -9] },
+        { o: 0.7, v: [0, -9] },
+        { o: 1, v: [0, 0] },
+      ],
+      EASE_IO,
+    );
+    this.t += 1.1;
+    this.move();
+    return this;
+  }
+  /** 眠る（サイトの idle：目を閉じ、1.6 秒ごとに z） */
+  sleep(n = 2) {
+    this.expr("closed");
+    for (let i = 0; i < n; i++) {
+      this.emote("z", 1400);
+      this.t += 1.6;
+    }
+    this.expr("");
+    this.move();
+    return this;
+  }
+  /** はっと気づく（サイトの入口で押されたとき：目を見開いて ！） */
+  notice(lx = LOOK, ly = 0) {
+    this.look(lx, ly);
+    this.expr("wide", 700);
+    this.emote("!", 800);
+    this.t += 0.9;
+    this.look(0, 0);
+    this.move();
+    return this;
+  }
+  /** 面の内側へ沈む（emerge の逆。顔を出した所へ戻る） */
+  submerge() {
+    this.hop(
+      0.6,
+      [
+        { o: 0, v: [0] },
+        { o: 1, v: [42 / SITE_UNIT] },
+      ],
+      EASE_TURN,
+    );
+    this.t += 0.6;
+    this.move();
+    return this;
+  }
   /** 持ち物の反応（回る・裏返る・掲げる） */
   itemReaction() {
     this.reactions.push({ t: this.t, item: this.item });
@@ -866,6 +992,8 @@ export class Actor {
     const id = this.id;
     const u = this.u;
     const W = this.W;
+    // 確かめ用：出ている時間を測る道具（scripts/readme/presence.mjs）が読む
+    globalThis.__readmeActors?.push({ actor: this, T, width });
     const pc = (t) => `${((Math.min(Math.max(t, 0), T) / T) * 100).toFixed(3)}%`;
     const eps = 0.0005;
     let css = "";
@@ -896,18 +1024,40 @@ export class Actor {
       for (let t = 0; t <= T + 1e-9; t += step) out.push([t, ...fn(Math.min(t, T))]);
       return out;
     };
+    // 跳ねる（上下）と、首をかしげる（回転。軸は左上、サイトの .hop と同じ）
     const hopAt = (t) => {
-      let v = this.hop0;
+      let v = [this.hop0, 0];
       for (const a of this.hopAnims) {
         if (t < a.t0) continue;
-        v = t >= a.t0 + a.dur ? a.kfs.at(-1).v[0] : kfAt(a.kfs, a.ease((t - a.t0) / a.dur))[0];
+        const k = t >= a.t0 + a.dur ? a.kfs.at(-1).v : kfAt(a.kfs, a.ease((t - a.t0) / a.dur));
+        v = [k[0], k[1] ?? 0];
       }
-      return [v];
+      return v;
     };
     const hs = sampleTrack(hopAt);
     const hk = simplify(hs, 0.05).map((i) => hs[i]);
     css += anim(`${id}-hop`, `${id}-hop`);
-    css += `@keyframes ${id}-hop { ${hk.map(([t, v]) => `${pc(t)} { transform: translateY(${r(v)}px); }`).join(" ")} }\n`;
+    css += `@keyframes ${id}-hop { ${hk.map(([t, v, rot]) => `${pc(t)} { transform: translateY(${r(v)}px)${Math.abs(rot) > 0.01 ? ` rotate(${r(rot)}deg)` : ""}; }`).join(" ")} }\n`;
+    // 腕（指す・振る）
+    const armAt = (t) => {
+      let v = [0, 40];
+      for (const a of this.armAnims) {
+        if (t < a.t0 || t > a.t0 + a.dur) continue;
+        v = kfAt(a.kfs, a.ease((t - a.t0) / a.dur));
+      }
+      return v;
+    };
+    const hasArm = this.armAnims.length > 0;
+    if (hasArm) {
+      const as = sampleTrack(armAt);
+      const ak = simplify(as, 0.02).map((i) => as[i]);
+      css += anim(
+        `${id}-arm`,
+        `${id}-arm`,
+        "transform-box: view-box; transform-origin: 4px 14.7px;",
+      );
+      css += `@keyframes ${id}-arm { ${ak.map(([t, o, rot]) => `${pc(t)} { opacity: ${r(o * 1000) / 1000}; transform: rotate(${r(rot)}deg); }`).join(" ")} }\n`;
+    }
     const poseAt = (t) => {
       let cur = null;
       for (const a of this.poseAnims) {
@@ -958,7 +1108,7 @@ export class Actor {
       return v;
     };
     const exprChanges = [...this.exprs].sort((a, b) => a[0] - b[0]);
-    for (const e of ["", "happy", "squint", "wide"])
+    for (const e of ["", "happy", "squint", "wide", "closed"])
       css += stepTrack(
         `${id}-eye-${e || "open"}`,
         "opacity",
@@ -1019,10 +1169,14 @@ export class Actor {
       : "";
     const leg = (g) =>
       `<g class="${id}-legs-${g}"${g === "stand" ? "" : ' opacity="0"'}><rect x="6" y="24" width="3.2" height="4" class="${id}-leg"/><rect x="14.8" y="24" width="3.2" height="4" class="${id}-leg ${id}-leg-r"/></g>`;
-    const body = `<g class="b-ink">${itemsSvg}<path d="M4 24V12a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v12z"/>${gaits.map(leg).join("")}</g>
+    const armSvg = hasArm
+      ? `<rect x="-3" y="13.4" width="7" height="2.6" class="${id}-arm" opacity="0"/>`
+      : "";
+    const body = `<g class="b-ink">${itemsSvg}${armSvg}<path d="M4 24V12a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v12z"/>${gaits.map(leg).join("")}</g>
 <g class="${id}-eyes b-eyes"><g class="${id}-eye-open"><g class="${id}-blink"><rect x="8.2" y="13" width="2.6" height="4.2"/><rect x="13.2" y="13" width="2.6" height="4.2"/></g></g>
 <g class="${id}-eye-happy" opacity="0"><path d="M8 16.4l1.5-2.4 1.5 2.4M13 16.4l1.5-2.4 1.5 2.4" class="b-eyeln"/></g>
 <g class="${id}-eye-squint" opacity="0"><path d="M8.4 13.4l2.4 1.7-2.4 1.7M15.6 13.4l-2.4 1.7 2.4 1.7" class="b-eyeln"/></g>
+<g class="${id}-eye-closed" opacity="0"><rect x="8" y="15.2" width="3" height="1.1"/><rect x="13" y="15.2" width="3" height="1.1"/></g>
 <g class="${id}-eye-wide" opacity="0"><rect x="7.7" y="12.3" width="3.4" height="5.4"/><rect x="12.9" y="12.3" width="3.4" height="5.4"/></g>
 <g class="${id}-mouth" opacity="0"><rect x="11" y="19.4" width="2" height="1.4"/></g></g>${glassesSvg}`;
     const [x0, y0] = [pos[0][1], pos[0][2]];
@@ -1118,7 +1272,7 @@ export class Actor {
     this.emotes.forEach((e, i) => {
       const cls = `${id}-em${i}`;
       const ex = addX(e.x, e.face * W * 0.28);
-      const ey = e.y - W * 0.88;
+      const ey = Math.max(e.y - W * 0.88, this.emoteMinY);
       const oe = cubic(EASE_OUT);
       const kf = [
         [0, 0, 4, 0.6],
@@ -1261,7 +1415,7 @@ function reactionCss(id, reactions, T, pc) {
   const turn = cubic(EASE_TURN);
   const io = cubic(EASE_IO);
   const by = {};
-  for (const re of reactions) (by[re.item] ??= []).push(re.t);
+  for (const re of [...reactions].sort((a, b) => a.t - b.t)) (by[re.item] ??= []).push(re.t);
   let css = "";
   const track = (sel, origin, frames) => {
     const kf = [`0% { transform: none; }`];
@@ -1269,6 +1423,8 @@ function reactionCss(id, reactions, T, pc) {
       kf.push(`${pc(t0)} { transform: ${fn(0)}; }`);
       for (let k = 1; k <= 24; k++)
         kf.push(`${pc(t0 + (dur * k) / 24)} { transform: ${fn(ease(k / 24))}; }`);
+      // 終わったら元の向きへ戻す（サイトの animate も終われば元に戻る）。次の反応までの補間で回り続けないように
+      kf.push(`${pc(t0 + dur + 0.001)} { transform: none; }`);
     }
     kf.push(`100% { transform: none; }`);
     const name = sel.replace(/[^\w-]/g, "");

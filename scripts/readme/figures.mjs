@@ -17,8 +17,18 @@ import { eventLines, pageLines } from "../../src/data/companion.ts";
 import { LOGO_LETTERS } from "../../src/lib/logo.ts";
 import { lineSurface } from "./heads.mjs";
 import { THEMES, esc, round as r, svgDoc, textWidth, wrap } from "./lib.mjs";
-import { LH, drawLine, layoutInline } from "./md.mjs";
-import { Actor, X, atX, buddyStyle, cssX, freeSections, stepTrack, surface } from "./motion.mjs";
+import { H3, LH, drawLine, h3Lines, layoutInline } from "./md.mjs";
+import {
+  Actor,
+  LOOK,
+  X,
+  atX,
+  buddyStyle,
+  cssX,
+  freeSections,
+  stepTrack,
+  surface,
+} from "./motion.mjs";
 
 const pcOf = (T) => (t) => `${((Math.min(Math.max(t, 0), T) / T) * 100).toFixed(3)}%`;
 
@@ -141,8 +151,10 @@ const CHANGING = [
 
 /** 1 列。入れ子の svg（x・幅は割合）の中に描き、線は列の幅いっぱい */
 function listColumn(title, items, top, w) {
-  let svg = para(`**${title}**`, 0, top, w).svg;
-  let y = top + LH + 8;
+  // 列の見出しは表の中の小見出し（20px）。本文 16px より一段大きくして、列の切れ目を一目で分かるようにする
+  const head = h3Lines(title, 0, top, w);
+  let svg = head.svg;
+  let y = top + head.h + 8;
   svg += hline(y, "s-rule");
   y += 1;
   for (const it of items) {
@@ -301,30 +313,52 @@ function pages(t, theme) {
     return { x: an[0] ?? X(n.end - a.D.body / 2), y: s.y };
   };
   const g0 = anchor(nodes[0]);
+  // 筋書き「サイトを案内して回る」：入口へ跳び込んであいさつし、Home から各ページへ経路探索でたどる。
+  // 着いたページでは、そのページに着いたときの一言を言い、ページごとにちがう仕草で見せる
   a.place(X(g0.x.a - PB * 3), -PB * 0.2);
-  a.wait(1.2);
+  a.wait(0.5);
   a.leap(g0.x, g0.y, { crouch: false, rise: PB * 0.8, approach: false });
   a.expr("happy", 1000);
   a.say(pageLines.entrance.arrive[0]);
-  a.wait(2.2);
+  a.wait(0.6).wave().wait(0.6);
+  // ページごとの仕草（サイトの fidgets から、そのページに合うもの）
+  const gesture = {
+    home: () => a.hopTwice(),
+    works: () => a.peek(),
+    activities: () => {
+      a.itemReaction();
+      a.wait(0.8);
+    },
+    history: () => a.lookAround(),
+    articles: () => a.peek(),
+    about: () => a.tilt(),
+  };
   for (const n of nodes.slice(1)) {
     a.hush();
     a.travel(feet, anchor(n));
     const line = pageLines[n.key].arrive[0];
-    // 吹き出しは文字に重ねない：上が空いていれば上、右に収まれば右。どちらもなければ見回すだけ
+    // 吹き出しは文字に重ねない：上が空いていれば上、右に収まれば右。どちらもなければ仕草だけ
     if (wide && n.key === "home") {
       a.say(line);
-      a.wait(2.2);
+      a.wait(0.5);
+      gesture.home();
+      a.wait(0.9);
     } else if (a.fitsRight(line)) {
       a.say(line, { side: "right" });
-      a.wait(1.7);
-    } else a.lookAround().wait(0.4);
+      a.wait(0.4);
+      gesture[n.key]();
+      a.wait(0.5);
+    } else {
+      a.wait(0.2);
+      gesture[n.key]();
+      a.wait(0.3);
+    }
   }
   a.hush();
-  a.wait(0.6).hopTwice().wait(1.2);
+  a.wait(0.4).hopTwice().wait(0.6);
   // 下の本文へ跳び降りる
   a.leap(X(anchor(nodes.at(-1)).x.a + PB * 1.4), H + PB * 1.5, { sup: nodes.at(-1).surf });
-  const T = Math.ceil(a.t + 8);
+  const T = Math.ceil(a.t + 0.6);
   const out = a.render(T, theme, { width: t.w, rest: { ...g0, item: "question" } });
   return fluid(t, H, lines + body + out.markup, theme, out.css);
 }
@@ -370,6 +404,22 @@ function mechanism(t, theme) {
   const T = Math.ceil(a.t + 3.5);
   const pc = pcOf(T);
   const nx = (x) => (x.p * pw) / 100 + x.a;
+  // 1〜3 の絵にも同じキャラクターを立たせ、その手順を見守らせる（4 で経路をたどる前の、同じ場所・同じ持ち物）
+  const start = { x: X(0, 18), y: BARS[0].y };
+  const watcher = (n) => {
+    const w = new Actor({
+      id: `mb${n}`,
+      W: MB,
+      x: start.x,
+      y: start.y,
+      Wn: pw,
+      item: "box",
+      seed: 3 + n,
+    });
+    w.emoteMinY = 12;
+    return w;
+  };
+  const watchers = [];
   const P = (px) => `${r((px / pw) * 100 * 1000) / 1000}%`;
   let css = "";
   // 不透明度：at 秒に現れ、周の終わりに消える。動きを止めたときは現れた姿
@@ -475,6 +525,18 @@ function mechanism(t, theme) {
 @keyframes m1-scan { 0%, ${pc(t0)} { transform: translateY(${y0}px); opacity: 0; } ${pc(t0 + 0.05)} { opacity: 1; } ${pc(t0 + dur)} { transform: translateY(${y1}px); opacity: 1; } ${pc(t0 + dur + 0.2)}, 100% { transform: translateY(${y1}px); opacity: 0; } }
 `;
     feet.forEach((s, i) => show(`m1-f${i}`, t0 + ((s.y - y0) / (y1 - y0)) * dur));
+    // 走査の線を目で追い、足場が引かれ終わると持ち物を回して喜ぶ
+    const w = watcher(1);
+    w.wait(t0 - 0.3);
+    w.look(0, -LOOK);
+    w.wait(0.4);
+    w.look(0, LOOK);
+    w.wait(dur - 0.1);
+    w.look(0, 0);
+    w.itemReaction();
+    w.wait(0.9).hopTwice().wait(0.8);
+    while (w.t < T - 3.2) w.wait(0.6).sit(2).wait(0.4);
+    watchers.push(w);
     scenes.push(
       page +
         bars +
@@ -506,6 +568,24 @@ function mechanism(t, theme) {
       show(`m2-e${i}`, 1.8 + i * 0.3);
     });
     svg += stretch(inner);
+    // 点が現れるたびにそちらを見て、つなぐ線が引かれると気づいて喜ぶ
+    const w = watcher(2);
+    const me = nx(start.x);
+    anchors.forEach((p, i) => {
+      w.t = 0.8 + i * 0.25;
+      const dx = p.x - me;
+      w.look(
+        Math.abs(dx) < 4 ? 0 : Math.sign(dx) * LOOK * (dx * w.face > 0 ? 1 : -1),
+        p.y > start.y + 4 ? LOOK * 0.6 : 0,
+      );
+    });
+    w.t = 1.8;
+    w.look(0, 0);
+    w.notice(LOOK, LOOK * 0.5);
+    w.t = Math.max(w.t, 1.8 + edges.length * 0.3 + 0.2);
+    w.hopTwice().wait(0.6);
+    while (w.t < T - 3.5) w.wait(0.5).peek().wait(0.6);
+    watchers.push(w);
     scenes.push(svg);
   }
   // 3. 探す：調べた順に、足場までの時間（秒）が付き、最短の経路が残る
@@ -524,6 +604,20 @@ function mechanism(t, theme) {
     css += `.m-pulse { transform-box: fill-box; transform-origin: center; animation: m-pulse 1.5s ease-in-out infinite; }
 @keyframes m-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
 `;
+    // 秒数が付いていくあいだは首をかしげ、経路が決まるとひらめいて、行き先を腕で指す
+    const w = watcher(3);
+    w.t = 0.8;
+    while (w.t + 1.3 < tp) w.tilt().wait(0.2);
+    w.t = Math.max(w.t, tp);
+    w.notice(LOOK, LOOK * 0.6);
+    // 腕は体の後ろ側にあるので、行き先に背を向けて、目だけ行き先へ向けて指す
+    w.setFace(nx(goal.x) >= nx(start.x) ? -1 : 1);
+    w.look(-LOOK * 0.6, LOOK * 0.8);
+    w.point(1900).wait(2.1);
+    w.look(0, 0);
+    w.setFace(1);
+    w.hopTwice();
+    watchers.push(w);
     scenes.push(svg);
   }
   // 4. ついていく：キャラクターが、選んだ経路をたどる（歩く・端から小さく跳んで降りる）
@@ -539,6 +633,11 @@ function mechanism(t, theme) {
     svg += out.markup;
     scenes.push(svg);
   }
+  watchers.forEach((w, i) => {
+    const o = w.render(T, theme, { width: pw, rest: { ...start, item: "box" } });
+    css += o.css;
+    scenes[i] += o.markup;
+  });
 
   // 並べる：列ごとに入れ子の svg（x・幅は割合）。絵の下に番号・見出し・説明
   let body = "";
@@ -553,15 +652,16 @@ function mechanism(t, theme) {
       if (i >= 4) break;
       const s = STEPS[i];
       const tw = pw - 4;
-      const head = para(`**${s.title}**`, 22, y + PH + 10, tw - 22);
-      const desc = para(s.desc, 0, y + PH + 10 + head.h, tw);
-      const num = `<text x="0" y="${y + PH + 10 + 18}" font-size="13.6" class="mono s-sub">${i + 1}</text>`;
+      // 手順の見出しは図の中の小見出し（20px）、番号は等幅の 13.6px（本文のコードと同じ）
+      const head = h3Lines(s.title, 22, y + PH + 12, tw - 22);
+      const desc = para(s.desc, 0, y + PH + 12 + head.h + 2, tw);
+      const num = `<text x="0" y="${y + PH + 12 + H3.base - 1}" font-size="13.6" class="mono s-sub">${i + 1}</text>`;
       cells.push({
         i,
         c,
         svg: `<svg y="${y}" width="100%" height="${PH}" overflow="visible">${scenes[i]}</svg>${num}${head.svg}${desc.svg}`,
       });
-      rowH = Math.max(rowH, PH + 10 + head.h + desc.h);
+      rowH = Math.max(rowH, PH + 12 + head.h + 2 + desc.h);
     }
     for (const cell of cells)
       body += `<svg x="${r(cell.c * (wp + gapP) * 1000) / 1000}%" width="${r(wp * 1000) / 1000}%" overflow="visible">${cell.svg}</svg>`;
@@ -601,15 +701,16 @@ const STACK = [
 
 function stack(t, theme) {
   const side = t.w >= 400;
-  const lw = side ? 112 : 0;
+  const lw = side ? 120 : 0;
   let body = hline(1, "s-rule");
   let y = 2;
   for (const [k, v] of STACK) {
     const top = y + 10;
-    const a = para(`**${k}**`, 0, top, side ? lw - 12 : t.w);
-    const b = para(v, lw, side ? top : top + a.h, t.w - lw);
+    // 項目名は表の中の小見出し（20px）。横並びのときは中身の 1 行目とベースラインをそろえる
+    const a = h3Lines(k, 0, side ? top - (H3.base - 18) : top, side ? lw - 12 : t.w);
+    const b = para(v, lw, side ? top : top + a.h + 2, t.w - lw);
     body += a.svg + b.svg;
-    y = top + (side ? Math.max(a.h, b.h) : a.h + b.h) + 10;
+    y = top + (side ? Math.max(a.h - (H3.base - 18), b.h) : a.h + 2 + b.h) + 10;
     body += hline(y + 0.5, "s-hair");
     y += 1;
   }
@@ -638,6 +739,23 @@ function quality(t, theme) {
   let css = "";
   let H;
   const checks = [];
+  // 筋書き「順番に確かめて回る」：時計を持って手順の印を順に訪ね、手順ごとにちがう確かめ方をする。
+  // 1. 並列に走る検査は、時計の針を回してすぐ済ませる。2. ビルドは座って待つ。3. 公開物は字をのぞき込んで調べる。
+  // 4. E2E は、線の端まで走って戻る（狭い画面では見回す）。済んだ手順に ✓ が付く
+  const act = [
+    () => a.wait(0.1),
+    () => a.sit(2.2).wait(0.1),
+    () => a.peek(),
+    () => {
+      if (wide) {
+        const back = a.x;
+        a.walkTo(X(-a.D.body / 2 - 4, 100), { run: true });
+        a.wait(0.2);
+        a.walkTo(back, { run: true });
+        a.setFace(-1);
+      } else a.lookAround();
+    },
+  ];
   if (wide) {
     // 横に 4 列：上に手順をつなぐ線と印、下に見出しと説明
     const TOP = 40;
@@ -660,12 +778,13 @@ function quality(t, theme) {
     H = TOP + M + 14 + maxH + 4;
     // 線の上に跳び込み、印の右どなりへ順に歩いて（離れていれば走って）行く
     a.place(X(-QB * 1.2), -QB * 0.3);
-    a.wait(1.4);
+    a.wait(0.5);
     a.leap(checks[0].x, railY, { crouch: false, rise: QB * 0.8, approach: false });
     checks.forEach((c, i) => {
       if (i > 0) a.walkTo(c.x);
       a.setFace(-1);
       a.wait(0.2);
+      act[i]();
       a.itemReaction();
       a.mark(`c${i}`);
       a.wait(0.9);
@@ -693,28 +812,32 @@ function quality(t, theme) {
     marks = `<path d="M${mx} ${r(checks[0].y + M)}V${r(checks.at(-1).y)}" class="s-line"/>` + marks;
     H = y - 20 + 4;
     a.place(X(mx + QB * 2.5), -QB * 0.3);
-    a.wait(1.4);
+    a.wait(0.5);
     checks.forEach((c, i) => {
       if (i === 0) a.leap(c.x, c.y, { crouch: false, rise: QB * 0.6, approach: false });
       else a.leap(c.x, c.y, { sup: checks[i - 1].s, approach: false });
       a.setFace(1);
       a.wait(0.2);
+      act[i]();
       a.itemReaction();
       a.mark(`c${i}`);
       a.wait(0.9);
     });
   }
-  a.hopTwice().wait(1.4);
+  a.wait(0.3)
+    .notice(0, -LOOK * 0.5)
+    .hopTwice()
+    .wait(0.8);
   const rest = { x: a.x, y: a.y, item: "clock" };
   // 去る：横並びは右へ、縦積みは余白の中をまっすぐ下へ（文字の上を通らない）
   a.leap(wide ? X(a.x.a + QB * 1.4, a.x.p) : X(a.x.a - 2), H + QB * 1.5, { approach: false });
-  const T = Math.ceil(a.t + 7);
+  const T = Math.ceil(a.t + 0.8);
   const pc = pcOf(T);
   // 通った手順の印が塗りつぶされ、見出しの終わりに ✓ が付く（動きを止めたときは、すべて付いた姿）
   CHECKS.forEach((_, i) => {
     const at = a.tags[`c${i}`] + 0.36;
     css += `.qc${i} { animation: qc${i} ${r(T)}s linear infinite; }
-@keyframes qc${i} { 0%, ${pc(at - 0.001)} { opacity: 0; } ${pc(at + 0.15)}, ${pc(T - 1.2)} { opacity: 1; } ${pc(T - 0.8)}, 100% { opacity: 0; } }
+@keyframes qc${i} { 0%, ${pc(at - 0.001)} { opacity: 0; } ${pc(at + 0.15)}, ${pc(T - 0.5)} { opacity: 1; } ${pc(T - 0.15)}, 100% { opacity: 0; } }
 `;
   });
   const out = a.render(T, theme, { width: t.w, rest });
@@ -733,23 +856,51 @@ function footer(t, theme) {
   const lx = 0.3 * unit;
   const ly = TOP + 4.3 * unit;
   const FW = wide ? 44 : 36; // 大きい版はサイトと同じ大きさ
+  const logoBottom = ly + 10 * unit;
+  const ow = 150;
+  const oh = 46;
+  // OPEN の枠の位置（広い画面はロゴの右、狭い画面はロゴの下）
+  const oy = wide ? ly - 4.3 * unit + (14.3 * unit - oh) / 2 + 8 : logoBottom + 30;
+  const ox = wide ? X(-ow, 100) : X(0);
+  const H = wide ? Math.max(logoBottom, oy + oh + 24) + 10 : oy + oh + 24 + 10;
   const a = new Actor({ id: "fb", W: FW, x: X(0), y: -40, Wn: t.w, item: "flag" });
   const mx = lx + (21.2 + 14.7) * unit;
   const my = ly;
+  // 筋書き「見送り」：組み上がったロゴの「m」へ跳び込み、ページの終わりのサイトと同じく、お礼を言って手を振る。
+  // 「e」の上を走って OPEN の枠へ跳び移り、腕で枠を指して入口を教え（広い画面だけ一言）、座って見送る。
+  // 最後に枠から跳び降りて去る
   a.place(X(mx - FW * 3), -FW * 0.2);
-  a.wait(2.2);
+  a.wait(1.2);
   a.leap(X(mx), my, { crouch: false, rise: FW * 0.8, approach: false });
-  a.expr("happy", 1000);
+  a.look(0, -LOOK * 0.4);
+  a.expr("happy", 1300);
   const said = a.say(eventLines.end[0]);
-  a.t = said + 0.6;
-  a.hopTwice().wait(2.4);
-  // 去る：「m」と「e」の上（同じ高さ）を右の端まで走り、端から下へ跳び降りる
+  a.wave();
+  a.t = said + 0.4;
+  a.look(0, 0);
+  a.hopTwice().wait(0.6);
   const eEnd = lx + 48.6 * unit;
+  const logoTop = surface(X(lx + 21.2 * unit), X(eEnd), my);
   a.walkTo(X(eEnd - a.D.body / 2 - 2), { run: true });
-  a.leap(X(eEnd + FW * 1.2), ly + 10 * unit + FW * 1.6, {
-    sup: surface(X(lx + 21.2 * unit), X(eEnd), my),
-  });
-  const T = Math.ceil(a.t + 3);
+  // OPEN の枠の上の、真ん中より少し右
+  const onBox = X(ox.a + ow * 0.6, ox.p);
+  a.leap(onBox, oy, { sup: logoTop });
+  a.wait(0.3);
+  // 腕は体の後ろ側（左）にあり、左下を指す（サイトの point と同じ）。右を向いたまま、左下の OPEN の字を見て指す
+  a.setFace(1);
+  a.look(-LOOK * 0.6, LOOK * 0.8);
+  if (wide) a.say(pageLines.entrance.spots.open.say[0]);
+  a.point(2200);
+  a.wait(2.4);
+  a.look(0, 0);
+  a.hush();
+  a.sit(2.4).wait(0.3);
+  a.itemReaction();
+  a.wait(0.9);
+  const rest = { x: onBox, y: oy, item: "flag" };
+  // 枠から下へ跳び降りて去る
+  a.leap(X(onBox.a + FW * 1.3, onBox.p), H + FW * 1.6, { approach: false });
+  const T = Math.ceil(a.t + 0.6);
   const pc = pcOf(T);
   let i = 0;
   let pieces = "";
@@ -773,22 +924,11 @@ function footer(t, theme) {
   css += `.lp { transform-box: fill-box; transform-origin: center; animation-timing-function: cubic-bezier(.22,1,.36,1); }\n`;
   const fg = THEMES[theme].fg;
   let body = `<g transform="translate(${r(lx)} ${r(ly)}) scale(${r(unit)})" fill="${fg}" stroke="${fg}" stroke-width="0.22">${pieces}</g>`;
-  const logoBottom = ly + 10 * unit;
-  const ow = 150;
-  const oh = 46;
   const open = (x, y, anchor) =>
     `<rect x="${x + 0.5}" y="${r(y + 0.5)}" width="${ow - 1}" height="${oh - 1}" class="box-strong"/><text x="${x + ow / 2}" y="${r(y + oh / 2 + 5)}" font-size="15" letter-spacing="4" text-anchor="middle" class="fg mono">OPEN</text><text x="${anchor === "end" ? x + ow : x}" y="${r(y + oh + 24)}" font-size="13.6" class="muted mono"${anchor === "end" ? ' text-anchor="end"' : ""}>9me.dev</text>`;
-  let H;
-  if (wide) {
-    const oy = ly - 4.3 * unit + (14.3 * unit - oh) / 2 + 8;
-    body += `<svg x="100%" overflow="visible">${open(-ow, oy, "end")}</svg>`;
-    H = Math.max(logoBottom, oy + oh + 24) + 10;
-  } else {
-    const oy = logoBottom + 30;
-    body += open(0, oy);
-    H = oy + oh + 24 + 10;
-  }
-  const out = a.render(T, theme, { width: t.w, rest: { x: X(mx), y: my, item: "flag" } });
+  if (wide) body += `<svg x="100%" overflow="visible">${open(-ow, oy, "end")}</svg>`;
+  else body += open(0, oy);
+  const out = a.render(T, theme, { width: t.w, rest });
   return fluid(t, H, body + out.markup, theme, css + out.css);
 }
 

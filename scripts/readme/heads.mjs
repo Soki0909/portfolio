@@ -4,7 +4,7 @@
  * キャラクターの動きは motion.mjs（サイトの scripts/companion.ts と同じ式）で作る。
  * 足場はサイトと同じく、文字の行の字形の上端（行の中でいちばん高い字の上端で、平ら）。
  */
-import { Actor, Loot, X, buddyStyle, surface } from "./motion.mjs";
+import { Actor, LOOK, Loot, X, buddyStyle, surface } from "./motion.mjs";
 import { esc, round as r, svgDoc, textWidth, THEMES, wrap } from "./lib.mjs";
 
 /** 字の上端の高さ（em、ベースラインから） */
@@ -41,8 +41,8 @@ export const QUOTE = "見た目はスマートに、体験は遊び心豊かに�
  * 最後の行のベースラインは下端から 8px（GitHub の h1：32px・行の高さ 40px）。
  * 引用は GitHub の引用（16px、左に 0.25em の線、文字は補助の色）と同じ見た目。
  *
- * 動き：5 秒は何もしない（ふつうの見出し）。そのあと、サイトを直接開いたときと同じく、
- * 見出しの行の端から面の内側を通って顔を出し、見回して、小さく 2 回跳ね、行の端から降りて去る。
+ * 動き：表示してすぐ、サイトを直接開いたときと同じく、見出しの行の端から面の内側を通って顔を出す。
+ * 見出しの上でひと休みして、顔を出した所へ沈む（筋書きは下のコメント）。
  */
 export function title(tier, theme) {
   const c = THEMES[theme];
@@ -75,24 +75,39 @@ export function title(tier, theme) {
 
   const BW = 40;
   const S = surf.map((s) => surface(X(s.x1), X(s.x2), s.y));
-  // 顔を出す所：最初の行の右の端（サイトの目指す点：区間の右端から体の半分＋2px）
+  // 筋書き「見出しの上でひと休み」：サイトを直接開いたときと同じく、最初の行の右の端から顔を出す。
+  // 上の引用を見上げ、見出しの頭まで歩いて字をのぞき込み、座ってひと休みして伸びをし、
+  // 元の場所へ戻って面の内側へ沈む（沈んだ所からまた顔を出すので、1 周がつながる）
   const s0 = S[0];
   const a = new Actor({ id: "t", W: BW, x: X(0), y: s0.y, Wn: W, item: "glasses", below: true });
   const spawn = a.anchorsOf(s0)[0];
   a.x = spawn;
   a.moves = [[0, spawn, s0.y]];
-  a.wait(5).emerge().wait(0.8).lookAround().wait(0.7).hopTwice().wait(0.9);
+  const left = (s) => X(Math.min(s.x1.a + a.D.body / 2 + 6, (s.x1.a + s.x2.a) / 2));
+  a.wait(0.8).emerge().wait(0.5).lookAround().wait(0.3);
+  // 引用を見上げる
+  a.look(-LOOK * 0.4, -LOOK);
+  a.wait(1.1);
+  a.look(0, 0);
+  a.hopTwice().wait(0.5);
+  // 字を読みに行く行（2 行のときは下の行へ跳び降りる）
+  const read = narrow ? S[1] : s0;
   if (narrow) {
-    // 2 行目へ跳び降り、行の右の端まで歩く
-    const s1 = S[1];
-    a.travel(S, { x: a.anchorsOf(s1)[0], y: s1.y });
-    a.wait(0.8);
+    a.travel(S, { x: a.anchorsOf(read)[0], y: read.y });
+    a.wait(0.5);
   }
-  // 行の右の端から走り出て、図の下へ落ちる（読み進めた人についていく）
-  const last = S.at(-1);
-  a.walkTo(X(last.x2.a + BW * 0.35), { run: true });
-  a.fall({ vx0: a.D.run * 0.5, surfaces: [], floorY: H + BW * 1.5 });
-  const T = Math.ceil(a.t + 9);
+  // 2 行のときは、上の行の字に頭がぶつからない所（上の行の右の端より右）で止まる（サイトの measure と同じ考え方）
+  a.walkTo(narrow ? X(s0.x2.a + a.D.body / 2 + 6) : left(read));
+  a.wait(0.3).peek().wait(0.3);
+  a.itemReaction();
+  a.wait(1);
+  a.setFace(1);
+  a.sit(3.2).wait(0.3).stretch().wait(0.6);
+  // 元の場所へ戻って沈む
+  if (narrow) a.travel(S, { x: spawn, y: s0.y });
+  else a.walkTo(spawn);
+  a.wait(0.4).lookAround().wait(0.3).submerge();
+  const T = Math.ceil(a.t + 0.6);
   const out = a.render(T, theme, { width: W });
   body += out.markup;
   return {
@@ -109,9 +124,10 @@ export function title(tier, theme) {
 /**
  * 節の見出し。字は GitHub の h2（24px・太さ 600・行の高さ 30px）と同じ（中身を偽装）。
  * サイトの節の見出しと同じく、見出しの文字の上の右の端に、その場所の持ち物を置いておく（デザインをつける）。
- * 見えてしばらくすると、キャラクターが上から跳び込んできて、持っていた物と置いてある物を持ち替え、
- * 下の本文へ跳び降りて去る。しばらくして、もう一度来て持ち替え、元に戻す（1 周で元の姿に戻る）。
+ * キャラクターは上から跳び込んできて、持っていた物と置いてある物を持ち替え、見出しごとの筋書き（STORIES）で
+ * 見出しの上を動き回り、物を持ち替えて元に戻してから、下の本文へ跳び降りて去る（1 周で元の姿に戻る）。
  * キャラクターが持ってくる物は、ひとつ前の見出しの持ち物（見出しを順に下りてきたように見える）。
+ * 動きの部品（歩く・走る・跳ぶ・見回す・のぞき込む・座る・伸び・首をかしげる・腕を振る）はサイトと同じ。
  * <h2> の中に align="absbottom" で置くので、ベースラインは下端から 6px。
  */
 export const HEADS = [
@@ -126,6 +142,89 @@ export const HEADS = [
 const H2 = 64;
 const BW2 = 36;
 
+/**
+ * 見出しごとの筋書き。a はキャラクター、g は見出しの上の位置（left：見出しの頭、mid：中ほど、home：物の横）。
+ * 呼ばれたときは物を持ち替えた直後で、物の横に立っている。終わったら物の横へ戻る
+ */
+const STORIES = {
+  // 大切にしたこと：「？」を手に考えこみ、ひらめいて喜ぶ
+  ideas(a, g) {
+    a.wait(0.3).tilt().wait(0.3);
+    a.walkTo(g.mid);
+    a.wait(0.2).peek();
+    a.walkTo(g.left);
+    a.setFace(1);
+    a.look(LOOK * 0.4, -LOOK);
+    a.sit(3);
+    a.look(0, 0);
+    a.notice(0, -LOOK * 0.6);
+    a.itemReaction();
+    a.wait(0.8).hopTwice().wait(0.4);
+    a.walkTo(g.home);
+  },
+  // ページ構成：箱を抱えて、どのページへ行くか迷い、端から端へ走って確かめる
+  pages(a, g) {
+    a.walkTo(g.mid);
+    a.wait(0.2).lookAround().wait(0.2).tilt();
+    a.walkTo(g.left, { run: true });
+    a.itemReaction();
+    a.wait(0.9).turnAround().wait(0.3);
+    a.walkTo(g.mid, { run: true });
+    a.wait(0.2).peek();
+    a.itemReaction();
+    a.wait(0.9).hopTwice().wait(0.3);
+    a.walkTo(g.home);
+  },
+  // 技術構成：紙をめくりながら見出しを読み、座りこんで読みふける
+  stack(a, g) {
+    a.itemReaction();
+    a.wait(0.9);
+    a.walkTo(g.mid);
+    a.wait(0.2).peek();
+    a.walkTo(g.left);
+    a.setFace(1);
+    const t0 = a.t;
+    a.sit(4.2);
+    a.t = t0 + 1;
+    a.itemReaction();
+    a.t = t0 + 2.6;
+    a.itemReaction();
+    a.t = t0 + 4.2;
+    a.wait(0.3).stretch().wait(0.5);
+    a.walkTo(g.home);
+  },
+  // 品質の確かめ方：時計を見て見出しの頭まで走り、戻ってきて、間に合ったかを確かめる
+  quality(a, g) {
+    a.itemReaction();
+    a.wait(1);
+    a.walkTo(g.left, { run: true });
+    a.itemReaction();
+    a.wait(0.9).turnAround().wait(0.2);
+    a.walkTo(g.mid, { run: true });
+    a.itemReaction();
+    a.wait(0.8).notice(LOOK, -LOOK * 0.4);
+    a.hopTwice().wait(0.4);
+    a.walkTo(g.home);
+  },
+  // 開発の進め方：旗を振りながら一歩ずつ進み、頭で手を振って、また進んで戻る
+  workflow(a, g) {
+    const steps = 3;
+    const x0 = a.nx(g.home);
+    const x1 = a.nx(g.left);
+    for (let i = 1; i <= steps; i++) {
+      a.walkTo(X(x0 + ((x1 - x0) * i) / steps));
+      a.itemReaction();
+      a.wait(0.8);
+    }
+    a.setFace(1);
+    a.wave().wait(0.3);
+    a.lookAround().wait(0.2);
+    a.walkTo(g.home);
+    a.itemReaction();
+    a.wait(0.8);
+  },
+};
+
 export function heading(h, theme) {
   const size = 24;
   const baseline = H2 - 6;
@@ -135,79 +234,113 @@ export function heading(h, theme) {
   let body = `<text x="0" y="${baseline}" font-size="${size}" font-weight="600" class="fg">${esc(h.title)}</text>`;
   const S = [surface(X(0), X(ls.x2), ls.y)];
   const a = new Actor({ id, W: BW2, x: X(-BW2 * 3), y: -BW2, Wn: W, item: h.from });
-  // 置いてある物（サイトの slotOn：区間の右端から、物の幅の半分＋2px）
-  const lootX = X(ls.x2 - BW2 * 0.2 - 2);
-  const loot = h.item ? new Loot({ id: `${id}-l`, item: h.item, x: lootX, y: ls.y, W: BW2 }) : null;
-  if (loot) a.loots.push(loot);
-  const visit = (enter) => {
-    // 上の左から跳び込む（入口でロゴへ跳び込むときと同じ：かがまず、高さ 0.8W）
-    a.t = enter;
+  // ♪ などは図の上端で切れない高さに出す
+  a.emoteMinY = 15;
+  const left = X(a.D.body / 2 + 3);
+  const mid = X(ls.x2 * 0.5);
+  // 上の左から跳び込む（入口でロゴへ跳び込むときと同じ：かがまず、高さ 0.8W）
+  const enter = (tx) => {
     a.place(X(-BW2 * 1.5), -BW2 * 0.6);
-    const sz = loot.size(loot.item(a.t));
-    const stand = X(lootX.a - (sz.w / 2 + BW2 * 0.3));
-    a.leap(stand, ls.y, { crouch: false, rise: BW2 * 0.8, approach: false });
-    a.wait(0.25).swap(loot).wait(1.4);
-    // 下の本文へ跳び降りる（物を跳び越えて、図の下の右へ）
-    a.leap(X(ls.x2 + BW2 * 1.2), H2 + BW2 * 1.2, { sup: S[0] });
+    a.leap(tx, ls.y, { crouch: false, rise: BW2 * 0.8, approach: false });
   };
-  let T;
+  // 下の本文へ跳び降りる（物を跳び越えて、図の下の右へ）
+  const exit = () => a.leap(X(ls.x2 + BW2 * 1.2), H2 + BW2 * 1.2, { sup: S[0] });
   let css = "";
-  if (loot) {
-    visit(1.4);
-    const back = a.t + 12;
-    visit(back);
-    T = Math.ceil(a.t + 12);
+  let T;
+  if (h.item) {
+    // 置いてある物（サイトの slotOn：区間の右端から、物の幅の半分＋2px）
+    const lootX = X(ls.x2 - BW2 * 0.2 - 2);
+    const loot = new Loot({ id: `${id}-l`, item: h.item, x: lootX, y: ls.y, W: BW2 });
+    a.loots.push(loot);
+    a.t = 0.6;
+    const sz = loot.size(loot.item(a.t));
+    const home = X(lootX.a - (sz.w / 2 + BW2 * 0.3));
+    enter(home);
+    a.wait(0.25).swap(loot).wait(0.6);
+    STORIES[h.key](a, { left, mid, home });
+    a.wait(0.3).swap(loot).wait(0.8);
+    exit();
+    T = Math.ceil(a.t + 0.6);
   } else {
     // 「キャラクター」の見出し：サイトの経路探索の表示（scripts/companion-viz.ts）と同じ描き方で、
-    // 足場の線・点・行き先・跳ぶ経路を出し、キャラクターがその経路で跳び込む。着いたら表示を消し、ふつうの見出しに戻る
+    // 足場の線・点・行き先・跳ぶ経路を出し、キャラクターがその経路で跳び込む。着いたら表示を消す。
+    // 筋書き「自己紹介」：手を振ってあいさつし、見出しの頭まで歩いてのぞき込み、座ってひと休み。
+    // 去る前にもう一度、跳び降りる先までの経路を出してから跳ぶ
     const ax = a.anchorsOf(S[0])[0];
-    const axn = ax.a;
     const x0 = -BW2 * 1.5;
     const y0 = -BW2 * 0.6;
-    const plans = [];
-    const visitViz = (enter) => {
-      const tShow = enter;
-      a.t = enter + 1.3;
-      a.place(X(x0), y0);
-      a.leap(ax, ls.y, { crouch: false, rise: BW2 * 0.8, approach: false });
-      const landed = a.t;
-      a.wait(0.5).lookAround().wait(0.4).hopTwice().wait(1.2);
-      a.leap(X(ls.x2 + BW2 * 1.2), H2 + BW2 * 1.2, { sup: S[0] });
-      plans.push({ tShow, landed });
-    };
-    visitViz(1.0);
-    visitViz(a.t + 12);
-    T = Math.ceil(a.t + 10);
+    const ex = ls.x2 + BW2 * 1.2;
+    const ey = H2 + BW2 * 1.2;
+    const tShow = 0.5;
+    a.t = tShow + 1.2;
+    enter(ax);
+    const landed = a.t;
+    a.wait(0.3).wave().wait(0.3).lookAround().wait(0.2);
+    a.walkTo(left);
+    a.wait(0.2).peek();
+    a.setFace(1);
+    a.sit(2.6).wait(0.2).stretch().wait(0.4);
+    a.walkTo(ax);
+    a.wait(0.3).hopTwice().wait(0.3);
+    const tShow2 = a.t;
+    a.look(LOOK * 0.6, LOOK * 0.6);
+    a.wait(1.2);
+    const tExit = a.t;
+    exit();
+    const tGone = a.t;
+    T = Math.ceil(a.t + 0.6);
     const c = THEMES[theme];
     const pc = (t) => `${((Math.min(Math.max(t, 0), T) / T) * 100).toFixed(3)}%`;
-    // 跳ぶ経路（放物線。頂点は高いほうの端から 0.8W 上）
-    const apex = Math.min(y0, ls.y) - BW2 * 0.8;
-    const t1 = Math.sqrt(2 * (y0 - apex));
-    const TT = t1 + Math.sqrt(2 * (ls.y - apex));
-    let d = "";
-    for (let i = 0; i <= 20; i++) {
-      const tt = (TT * i) / 20;
-      d += `${i ? "L" : "M"}${r(x0 + ((axn - x0) * tt) / TT)} ${r(y0 - t1 * tt + 0.5 * tt * tt)}`;
-    }
+    // 跳ぶ経路（放物線。頂点は高いほうの端から rise 上）
+    const arc = (xa, ya, xb, yb, rise) => {
+      const apex = Math.min(ya, yb) - rise;
+      const t1 = Math.sqrt(2 * (ya - apex));
+      const TT = t1 + Math.sqrt(2 * (yb - apex));
+      let d = "";
+      for (let i = 0; i <= 20; i++) {
+        const tt = (TT * i) / 20;
+        d += `${i ? "L" : "M"}${r(xa + ((xb - xa) * tt) / TT)} ${r(ya - t1 * tt + 0.5 * tt * tt)}`;
+      }
+      return d;
+    };
+    const axn = ax.a;
+    const exitRise = Math.min(BW2 * 0.4 + Math.abs(ex - axn) * 0.08, BW2 * 1.2);
+    // [図形, 出る時刻, 消える時刻]
     const parts = [
       [
         `<line x1="0" y1="${r(ls.y - 0.5)}" x2="${r(ls.x2)}" y2="${r(ls.y - 0.5)}" class="v-free"/>`,
-        0,
+        [
+          [tShow, landed + 0.9],
+          [tShow2, tGone],
+        ],
       ],
-      [`<rect x="${r(axn - 3)}" y="${r(ls.y - 7)}" width="6" height="6" class="v-anchor"/>`, 0.3],
-      [`<path d="${d}" class="v-arc"/>`, 0.6],
-      [`<circle cx="${r(axn)}" cy="${r(ls.y - 4)}" r="7" class="v-ring"/>`, 0.6],
+      [
+        `<rect x="${r(axn - 3)}" y="${r(ls.y - 7)}" width="6" height="6" class="v-anchor"/>`,
+        [
+          [tShow + 0.3, landed + 0.9],
+          [tShow2 + 0.2, tExit + 0.2],
+        ],
+      ],
+      [
+        `<path d="${arc(x0, y0, axn, ls.y, BW2 * 0.8)}" class="v-arc"/>`,
+        [[tShow + 0.6, landed + 0.9]],
+      ],
+      [
+        `<circle cx="${r(axn)}" cy="${r(ls.y - 4)}" r="7" class="v-ring"/>`,
+        [[tShow + 0.6, landed + 0.9]],
+      ],
+      [`<path d="${arc(axn, ls.y, ex, ey, exitRise)}" class="v-arc"/>`, [[tShow2 + 0.4, tGone]]],
     ];
-    parts.forEach(([svg, dt], i) => {
+    parts.forEach(([svg, spans], i) => {
       const cls = `${id}-v${i}`;
       const kf = [`0% { opacity: 0; }`];
-      for (const p of plans) {
+      for (const [on, off] of spans)
         kf.push(
-          `${pc(p.tShow + dt - 0.001)} { opacity: 0; }`,
-          `${pc(p.tShow + dt + 0.2)} { opacity: 1; }`,
+          `${pc(on - 0.001)} { opacity: 0; }`,
+          `${pc(on + 0.2)} { opacity: 1; }`,
+          `${pc(off - 0.4)} { opacity: 1; }`,
+          `${pc(off + 0.2)} { opacity: 0; }`,
         );
-        kf.push(`${pc(p.landed + 0.3)} { opacity: 1; }`, `${pc(p.landed + 0.9)} { opacity: 0; }`);
-      }
       kf.push(`100% { opacity: 0; }`);
       css += `.${cls} { opacity: 0; animation: ${cls} ${r(T)}s linear infinite; }\n@keyframes ${cls} { ${kf.join(" ")} }\n`;
       body += `<g class="${cls}">${svg}</g>`;

@@ -353,3 +353,24 @@ function wrapSized(src, size, maxW) {
   if (line) lines.push(line.trimEnd());
   return lines;
 }
+
+/**
+ * 表や図の中の見出し。GitHub の h3 と同じ 20px・太さ 600・行の高さ 25px。
+ * 本文 16px との比 1.25 は、黄金比の平方根（約 1.272）の段に近い（docs/readme/README.md「文字の大きさ」）。
+ * 戻り値は para と同じ形 { svg, h, lines }（lines の w は行の幅）。ベースラインは行の上端から 20px
+ */
+export const H3 = { size: 20, lh: 25, base: 20 };
+export function h3Lines(src, x, top, maxW, { color = "fg" } = {}) {
+  const ls = wrapSized(src, H3.size, maxW);
+  const svg = ls
+    .map(
+      (l, i) =>
+        `<text x="${r(x)}" y="${r(top + i * H3.lh + H3.base)}" class="${color}" font-size="${H3.size}" font-weight="600" xml:space="preserve">${esc(l)}</text>`,
+    )
+    .join("");
+  return {
+    svg,
+    h: ls.length * H3.lh,
+    lines: ls.map((l) => ({ text: l, w: textWidth(l, H3.size, { weight: 600 }) })),
+  };
+}
