@@ -2426,7 +2426,9 @@ export function initCompanion() {
     const t = pickOne(cands);
     if (!t) return;
     mode = "busy";
-    await leap(t.x, t.y);
+    // 今いる所から直接跳ぶ。文字の部品は狭いので、走って寄ると部品の縁に立ったり、
+    // 届かないときに縁から走り出て落ちたりする（approach は読み進めるページ向け）
+    await leap(t.x, t.y, { approach: false });
     mode = "stand";
     rest = { x, y };
     anchored = true;
@@ -2461,7 +2463,8 @@ export function initCompanion() {
         }
         idle();
       },
-      stage ? 2600 + Math.random() * 2600 : 5000 + Math.random() * 6000,
+      // 入口は一定の間（1.5 秒）を置いて次の動きへ
+      stage ? 1500 : 5000 + Math.random() * 6000,
     );
   };
 
