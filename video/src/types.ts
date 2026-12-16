@@ -10,6 +10,8 @@ export type FrameState = {
   kind: string;
   /** 追っている要素の箱（収録の follow で指定した名前ごと） */
   boxes?: Record<string, Rect | null>;
+  /** ページの様子：スクロール位置と、キャラクターの持ち物・台詞 */
+  page?: { scrollY: number; maxY: number; holding: string; say: string };
 };
 export type Mark = { name: string; frame: number; rect?: Rect };
 export type Take = {

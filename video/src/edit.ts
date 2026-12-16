@@ -1,15 +1,15 @@
 /**
- * 編集の台本（v2、#344・#346）：どこから映すか、カメラをいつどこへ向けるか。
+ * 編集の台本（v3、#353。v2 は #344・#346）：どこから映すか、カメラをいつどこへ向けるか。
  * コマ番号は収録の印（scenario.ts の mark / click）から相対で決めるので、収録の秒数が変わっても追従する。
  *
- * カメラの規則（#343）：
- * - 寄るのは操作のまとまりごとに 1 回。寄るなら 1.45 倍以上。カーソルが動き出すのと同時に寄り始める
- * - 引くのは、ページが変わるとき・行き先を見せるときだけ。理由は各キーの why に書く
+ * カメラの規則（#343・#350）：
+ * - 寄るのは「Open を押す」「掴む」「持ち替え」「カードを押す」「終わりの一言」だけ。寄るなら 1.45 倍以上
+ * - スクロールと遷移は等倍。ページの構成と見た目を見せる
  * - サイトのアニメーション（組み上がり・遷移）の最中は、カメラを止めておく
- * - 最後は等倍で終える
+ * - 最後は終わりの一言に寄ったまま、終わりの画面へ切り替える
  */
 import { BASE, frame, markOf, toOut, union, type Key, type Point } from "./camera.ts";
-import type { Take } from "./types.ts";
+import type { Rect, Take } from "./types.ts";
 
 export type Edit = {
   /** 映し始めるコマ（収録のコマ番号） */
@@ -17,9 +17,7 @@ export type Edit = {
   /** 映し終えるコマ（含まない） */
   end: number;
   keys: Key[];
-  /** 配色がダークへ変わるコマ（URL のバーも合わせる） */
-  dark: number;
-  /** 最後に出す「9me.dev」の長さ（コマ） */
+  /** 最後に出す終わりの画面の長さ（コマ） */
   outro: number;
 };
 
@@ -29,14 +27,22 @@ export function makeEdit(take: Take): Edit {
   const rect = (n: string) => m(n).rect!;
   const { width: VW, height: VH } = take.viewport;
 
-  /** キャラクターの位置（出力の点）。画面の外にいるときは null */
+  /** キャラクターの位置（出力の点。吹き出しと持ち物が入るよう少し上）。画面の外にいるときは null */
   const buddy = (f: number): Point | null => {
     const b = take.states[f]?.boxes?.["buddy"];
     if (!b) return null;
-    const c = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    const c = { x: b.x + b.width / 2, y: b.y + b.height / 2 - 8 };
     if (c.x < 0 || c.x > VW || c.y < 40 || c.y > VH) return null;
     return toOut(c);
   };
+
+  /** キャラクターの箱を、頭の上の吹き出しまで広げる */
+  const withBubble = (r: Rect): Rect => ({
+    x: r.x - 70,
+    y: r.y - 46,
+    width: r.width + 140,
+    height: r.height + 46,
+  });
 
   const keys: Key[] = [
     // 1. 入口：ロゴが組み上がるあいだは等倍で止める（サイトの動きが主役）
@@ -63,31 +69,33 @@ export function makeEdit(take: Take): Edit {
       dur: 1.2,
       why: "行き先を見せる（掴んだところからロゴまで）",
     },
-    // 6. スクロール：寄ったまま、キャラクターを追う（画面の中ほどにいるあいだは動かない）
+    // 6. 放したら等倍へ戻す。スクロールはページの構成を見せるので引きのまま
+    { at: at("drop", 30), to: BASE, dur: 1.0, why: "スクロールでページの構成を見せる" },
+    // 7. 止まったら、キャラクターに大きく寄って追う。物を拾いに跳んで行き、持ち替えるまで
     {
-      at: at("scroll1", -4),
-      to: { ...BASE, scale: 1.6 },
-      follow: buddy,
-      why: "スクロールについてくるキャラクターを追う",
+      at: at("scrolled", 12),
+      to: { ...BASE, scale: 2.6 },
+      dur: 0.9,
+      track: buddy,
+      why: "持ち替えに向かうキャラクターを追う",
     },
-    // 7. カードへ：カーソルが向かうのと同時に、同じ倍率のまま横に動く（倍率の小さな変化は震えに見える）
+    // 8. カードへ：カーソルが向かうのと同時に、カードが入る広さへ引きながら動く
     {
       at: at("toCard", 2),
       to: frame(rect("toCard"), { scale: 1.6 }),
-      why: "代表作品のカードを押すところ",
-    },
-    // 8. 押したら引く：カードの画像が詳細へ移る遷移
-    { at: at("card", 3), to: BASE, dur: 1.0, why: "遷移（作品の詳細へ）" },
-    // 9. 配色の切り替えボタンへ大きく寄る（小さいアイコンなので 2.3 倍）。押す前に止まるよう少し速く
-    {
-      at: at("toTheme", 2),
-      to: frame(rect("toTheme"), { scale: 2.3 }),
       dur: 0.85,
-      why: "配色の切り替えボタンを押すところ",
+      why: "代表作品のカードを押すところ（押す前に止まるよう少し速く）",
     },
-    // 10. 押したら、広がる円を追って引く：ページ全体がダークになる
-    { at: at("theme", 4), to: BASE, dur: 1.2, why: "円が広がってページ全体の配色が変わる" },
+    // 9. 押したら引く：カードの画像が詳細へ移る遷移。詳細は等倍のまま一番下までスクロールする
+    { at: at("card", 3), to: BASE, dur: 1.0, why: "遷移と、詳細ページの構成を見せる" },
+    // 10. 一番下：フッターのロゴに乗ったキャラクターと、終わりの一言（吹き出し）へ寄る
+    {
+      at: at("end", -30),
+      to: frame(union(rect("footer"), withBubble(rect("end"))), { scale: 2.0 }),
+      dur: 1.1,
+      why: "終わりの一言（最後の場面）",
+    },
   ];
 
-  return { start: 6, end: take.frames.length, keys, dark: at("theme", 10), outro: 96 };
+  return { start: 6, end: take.frames.length, keys, outro: 150 };
 }

@@ -20,7 +20,11 @@ export type FrameState = {
   kind: string;
   /** 追っている要素の箱（follow で指定した名前ごと） */
   boxes?: Record<string, Rect | null>;
+  /** ページの様子：スクロール位置と、キャラクターの持ち物・台詞（編集で場面を探すため） */
+  page?: PageInfo;
 };
+
+export type PageInfo = { scrollY: number; maxY: number; holding: string; say: string };
 
 export type Mark = { name: string; frame: number; rect?: Rect };
 
@@ -39,6 +43,7 @@ export class Director {
   readonly marks: Mark[] = [];
   private kind = "default";
   private boxes: Record<string, Rect | null> = {};
+  private info: PageInfo | undefined;
   private followed: Record<string, string> = {};
 
   constructor(cap: Capture, start: Point) {
@@ -54,6 +59,7 @@ export class Director {
         url: this.url,
         kind: this.kind,
         ...boxes,
+        ...(this.info ? { page: { ...this.info } } : {}),
       });
     };
   }
@@ -86,12 +92,20 @@ export class Director {
             boxes[name] =
               b && b.width > 0 ? { x: b.x, y: b.y, width: b.width, height: b.height } : null;
           }
-          return { kind, boxes };
+          const c = document.querySelector<HTMLElement>("[data-companion]");
+          const info = {
+            scrollY: scrollY,
+            maxY: document.documentElement.scrollHeight - innerHeight,
+            holding: c?.dataset.holding ?? "",
+            say: c?.querySelector("[data-say]")?.textContent ?? "",
+          };
+          return { kind, boxes, info };
         },
         [this.cursor.x, this.cursor.y, this.followed] as const,
       );
       this.kind = r.kind;
       this.boxes = r.boxes;
+      this.info = r.info;
     } catch {
       // 遷移の途中など。直前の値のまま
     }
@@ -270,6 +284,20 @@ export class Director {
       still = Math.abs(r.x - prev.x) + Math.abs(r.y - prev.y) < 0.5 ? still + 1 : 0;
       prev = r;
     }
+  }
+
+  /** 直近のコマのページの様子 */
+  get pageInfo() {
+    return this.info;
+  }
+
+  /** 条件を満たすまで 1 コマずつ進める（キャラクターの持ち替え・台詞を待つ）。満たしたら true */
+  async until(test: (p: PageInfo) => boolean, maxSec: number) {
+    for (let i = 0; i < sec(maxSec); i++) {
+      if (this.info && test(this.info)) return true;
+      await this.cap.frame();
+    }
+    return !!this.info && test(this.info);
   }
 
   /** カーソルの真下の要素が selector の中にあるか */
