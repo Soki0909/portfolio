@@ -276,15 +276,17 @@ export class Director {
 
   /**
    * 一定の速さで流れるようにスクロールする（スーっと）。始めと終わりの ramp 秒だけ滑らかに速さを
-   * 上げ下げし、あいだは等速。scroll() のように一気に動かさないので、キャラクターがついてくる様子が見える
+   * 上げ下げし、あいだは等速。scroll() のように一気に動かさないので、キャラクターがついてくる様子が見える。
+   * 終わりだけ長く減速したいときは rampOut を渡す（省くと ramp と同じ）
    */
-  async glide(dy: number, duration: number, ramp = 0.5) {
+  async glide(dy: number, duration: number, ramp = 0.5, rampOut = ramp) {
     const n = Math.max(1, sec(duration));
     const r = Math.min(sec(ramp), Math.floor(n / 2));
+    const ro = Math.min(sec(rampOut), n - r);
     // 速さの形：smoothstep で上がり、等速、smoothstep で下がる。合計が dy になるよう正規化する
     const shape = (i: number) => {
       const up = r ? Math.min(1, (i + 0.5) / r) : 1;
-      const down = r ? Math.min(1, (n - i - 0.5) / r) : 1;
+      const down = ro ? Math.min(1, (n - i - 0.5) / ro) : 1;
       const s = (t: number) => t * t * (3 - 2 * t);
       return s(Math.min(up, down));
     };

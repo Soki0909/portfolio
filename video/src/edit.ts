@@ -131,5 +131,6 @@ export function makeEdit(take: Take): Edit {
     },
   ];
 
-  return { start: 6, end: take.frames.length, keys, outro: 150 };
+  // 30 秒に収める：入口はロゴの部品が出始める所から、最後は言い終えて 1.1 秒で切り替える
+  return { start: 24, end: Math.min(take.frames.length, at("said", 66)), keys, outro: 114 };
 }
