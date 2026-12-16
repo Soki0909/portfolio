@@ -1,9 +1,10 @@
 /**
- * 編集の台本（v3、#353。v2 は #344・#346）：どこから映すか、カメラをいつどこへ向けるか。
+ * 編集の台本（v4。v3 は #353、v2 は #344・#346）：どこから映すか、カメラをいつどこへ向けるか。
  * コマ番号は収録の印（scenario.ts の mark / click）から相対で決めるので、収録の秒数が変わっても追従する。
  *
  * カメラの規則（#343・#350）：
- * - 寄るのは「Open を押す」「掴む」「持ち替え」「カードを押す」「終わりの一言」だけ。寄るなら 1.45 倍以上
+ * - 寄るのは「Open を押す」「持ち替え → 掴んで運ぶ → カードを押す」「終わりの一言」だけ。寄るなら 1.45 倍以上
+ * - 持ち替えは、物へ向かう最後の長い移動（走る → 跳ぶ）が始まる所から寄って追う
  * - スクロールと遷移は等倍。ページの構成と見た目を見せる
  * - サイトのアニメーション（組み上がり・遷移）の最中は、カメラを止めておく
  * - 最後は終わりの一言に寄ったまま、終わりの画面へ切り替える
@@ -38,11 +39,43 @@ export function makeEdit(take: Take): Edit {
 
   /** キャラクターの箱を、頭の上の吹き出しまで広げる */
   const withBubble = (r: Rect): Rect => ({
-    x: r.x - 70,
+    x: r.x - 100,
     y: r.y - 46,
-    width: r.width + 140,
+    width: r.width + 200,
     height: r.height + 46,
   });
+
+  /**
+   * 物へ向かう最後の長い移動が始まるコマ。持ち替えたコマから遡り、横へ走る・跳ぶあいだは続け、
+   * 0.2 秒より長く止まるか、真下へ落ちる所（スクロールに置いていかれて降りてくる）で区切る
+   */
+  const approachStart = (from: number, to: number) => {
+    const c = (f: number) => {
+      const b = take.states[f]?.boxes?.["buddy"];
+      return b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null;
+    };
+    const vel = (f: number) => {
+      const a = c(f - 4);
+      const b = c(f);
+      return a && b ? { dx: (b.x - a.x) / 4, dy: (b.y - a.y) / 4 } : { dx: 0, dy: 0 };
+    };
+    const moving = (f: number) => {
+      const { dx, dy } = vel(f);
+      const falling = dy > 3 && dy > 2 * Math.abs(dx);
+      return Math.hypot(dx, dy) > 1.5 && !falling;
+    };
+    let f = to;
+    while (f > from && !moving(f)) f--;
+    let start = f;
+    for (let gap = 0; f > from && gap <= 12; f--) {
+      if (moving(f)) {
+        start = f;
+        gap = 0;
+      } else gap++;
+    }
+    return start;
+  };
+  const approach = approachStart(at("scrolled"), at("swap"));
 
   const keys: Key[] = [
     // 1. 入口：ロゴが組み上がるあいだは等倍で止める（サイトの動きが主役）
@@ -55,38 +88,39 @@ export function makeEdit(take: Take): Edit {
     },
     // 3. 押したら引く：ページが変わり、ロゴがヘッダーへ移る。Home の組み上がりは等倍で止めて見せる
     { at: at("open", 3), to: BASE, dur: 0.9, why: "遷移（ページが変わる）" },
-    // 4. キャラクターへ大きく寄る（小さいので 2.2 倍）。カーソルが向かい始めるのと同時
+    // 4. Home は等倍のまま、流れるようにスクロールする（ページの構成と、ついてくるキャラクター）
+    // 5. 物へ向かう長い移動（横へ走る → 跳ぶ）が始まる所で、キャラクターに大きく寄って追う。
+    //    大きく跳ぶあいだだけ引き、着いたら寄り直して持ち替えを見せる
     {
-      at: at("toBuddy", 2),
-      to: frame(rect("grab"), { scale: 2.2 }),
-      dur: 0.95,
-      why: "キャラクターを掴むところ（開いた手 → 閉じた手）",
-    },
-    // 5. 運び始めたら、行き先（ロゴ）が入るまで引く。運ぶ時間に合わせて動く
-    {
-      at: at("carry", 0),
-      to: frame(union(rect("grab"), rect("drop")), { scale: 1.6 }),
-      dur: 1.2,
-      why: "行き先を見せる（掴んだところからロゴまで）",
-    },
-    // 6. 放したら等倍へ戻す。スクロールはページの構成を見せるので引きのまま
-    { at: at("drop", 30), to: BASE, dur: 1.0, why: "スクロールでページの構成を見せる" },
-    // 7. 止まったら、キャラクターに大きく寄って追う。物を拾いに跳んで行き、持ち替えるまで
-    {
-      at: at("scrolled", 12),
-      to: { ...BASE, scale: 2.6 },
-      dur: 0.9,
+      at: approach - 30,
+      to: { ...BASE, scale: 2.4 },
+      minScale: 1.5,
+      dur: 0.6,
       track: buddy,
       why: "持ち替えに向かうキャラクターを追う",
     },
-    // 8. カードへ：カーソルが向かうのと同時に、カードが入る広さへ引きながら動く
+    // 6. 同じ倍率のまま、掴むところへ（持ち替えた場所で掴むので、ほぼ動かない）
+    {
+      at: at("toBuddy", 2),
+      to: frame(rect("grab"), { scale: 2.4 }),
+      dur: 0.7,
+      why: "キャラクターを掴むところ（開いた手 → 閉じた手）",
+    },
+    // 7. 運び始めたら、行き先（作品のカード）が入るまで引く。運ぶ時間に合わせて動く
+    {
+      at: at("carry", 0),
+      to: frame(union(withBubble(rect("grab")), withBubble(rect("drop"))), { scale: 1.5 }),
+      dur: 1.2,
+      why: "好きな所へ運べることを見せる（掴んだところから、次に開くカードの上まで）",
+    },
+    // 8. 同じ倍率のまま、カードを押すところへ
     {
       at: at("toCard", 2),
-      to: frame(rect("toCard"), { scale: 1.6 }),
-      dur: 0.85,
-      why: "代表作品のカードを押すところ（押す前に止まるよう少し速く）",
+      to: frame(rect("toCard"), { scale: 1.5 }),
+      dur: 0.8,
+      why: "作品のカードを押すところ",
     },
-    // 9. 押したら引く：カードの画像が詳細へ移る遷移。詳細は等倍のまま一番下までスクロールする
+    // 9. 押したら引く：カードの画像が詳細へ移る遷移。詳細は等倍のまま一番下まで流す
     { at: at("card", 3), to: BASE, dur: 1.0, why: "遷移と、詳細ページの構成を見せる" },
     // 10. 一番下：フッターのロゴに乗ったキャラクターと、終わりの一言（吹き出し）へ寄る
     {

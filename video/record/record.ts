@@ -13,8 +13,10 @@ const file = process.argv[2]
 const { scenario, SITE } = (await import(file)) as typeof import("../scenario.ts");
 const outDir = fileURLToPath(new URL("../public/take/", import.meta.url));
 const VIEW = { width: 1280, height: 720 };
+/** Math.random の種。キャラクターの台詞や跳び方が変わるので、選んだ値を固定する（試すときは DEMO_SEED） */
+const SEED = Number(process.env["DEMO_SEED"] ?? 9);
 
-const cap = new Capture({ ...VIEW, scale: 2, outDir, quality: 94, seed: 9 });
+const cap = new Capture({ ...VIEW, scale: 2, outDir, quality: 94, seed: SEED });
 const started = Date.now();
 await cap.launch();
 const d = new Director(cap, { x: VIEW.width + 40, y: VIEW.height * 0.8 });

@@ -274,6 +274,41 @@ export class Director {
     }
   }
 
+  /**
+   * 一定の速さで流れるようにスクロールする（スーっと）。始めと終わりの ramp 秒だけ滑らかに速さを
+   * 上げ下げし、あいだは等速。scroll() のように一気に動かさないので、キャラクターがついてくる様子が見える
+   */
+  async glide(dy: number, duration: number, ramp = 0.5) {
+    const n = Math.max(1, sec(duration));
+    const r = Math.min(sec(ramp), Math.floor(n / 2));
+    // 速さの形：smoothstep で上がり、等速、smoothstep で下がる。合計が dy になるよう正規化する
+    const shape = (i: number) => {
+      const up = r ? Math.min(1, (i + 0.5) / r) : 1;
+      const down = r ? Math.min(1, (n - i - 0.5) / r) : 1;
+      const s = (t: number) => t * t * (3 - 2 * t);
+      return s(Math.min(up, down));
+    };
+    const w = Array.from({ length: n }, (_, i) => shape(i));
+    const sum = w.reduce((a, b) => a + b, 0);
+    let acc = 0;
+    let done = 0;
+    for (let i = 0; i < n; i++) {
+      acc += (dy * w[i]!) / sum;
+      const delta = Math.round(acc) - done;
+      done += delta;
+      await this.cap.step(() =>
+        delta
+          ? this.cap.cdp.send("Input.dispatchMouseEvent", {
+              type: "mouseWheel",
+              ...this.cursor,
+              deltaX: 0,
+              deltaY: delta,
+            })
+          : undefined,
+      );
+    }
+  }
+
   /** 要素が止まるまで待つ（動き回るキャラクターを掴む前など）。最大 maxSec 秒 */
   async waitStill(selector: string, maxSec = 3, stillFrames = 12) {
     let prev = await this.rect(selector);

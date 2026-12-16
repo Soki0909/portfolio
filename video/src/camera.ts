@@ -98,38 +98,69 @@ export type Key = {
    * 直前・直後に見えていた位置を使う。寄り始めは dur をかけて、元のカメラから軌跡へ移る
    */
   track?: (f: number) => Point | null;
+  /**
+   * 追うとき、相手が速く動くあいだだけ引く倍率の下限（省くと引かない）。大きく跳ぶ相手を同じ倍率で追うと、
+   * 画面が速く流れすぎて見ていられない（Screen Studio の、速い動きのあいだは引く自動ズームと同じ考え）
+   */
+  minScale?: number;
 };
 
 /** 追うときの平滑化の幅（ガウス関数の標準偏差、秒） */
 const TRACK_SIGMA = 0.3;
+/** 追う相手の速さ（出力の px/秒）がこの範囲のとき、倍率を to.scale から minScale へ下げる（走るくらいでは引かない） */
+const TRACK_SLOW = 600;
+const TRACK_FAST = 1500;
 
 export type Move = { key: Key; from: Pose; start: number; frames: number; via: Pose | null };
 
-/** 相手の軌跡を、見えない区間を埋めてから前後対称に平滑化する */
-function smoothPath(get: (f: number) => Point | null, f0: number, f1: number, fps: number) {
+/** 数の列を前後対称に平滑化する（ガウス関数。端はその値が続くものとする） */
+function gauss(v: number[], sig: number) {
+  const r = Math.ceil(sig * 3);
+  const w = Array.from({ length: 2 * r + 1 }, (_, i) =>
+    Math.exp(-((i - r) ** 2) / (2 * sig * sig)),
+  );
+  return v.map((_, i) => {
+    let a = 0;
+    let sum = 0;
+    for (let k = -r; k <= r; k++) {
+      a += v[clamp(i + k, 0, v.length - 1)]! * w[k + r]!;
+      sum += w[k + r]!;
+    }
+    return a / sum;
+  });
+}
+
+/**
+ * 相手の軌跡を、見えない区間を埋めてから前後対称に平滑化し、各コマのカメラにする。
+ * minScale があれば、平滑化した速さに応じて倍率を下げる（倍率も対数で平滑化する）
+ */
+function trackPoses(key: Key, to: Pose, f0: number, f1: number, fps: number): Pose[] | null {
   const raw: (Point | null)[] = [];
-  for (let f = f0; f < f1; f++) raw.push(get(f));
+  for (let f = f0; f < f1; f++) raw.push(key.track!(f));
   const first = raw.find((p) => p) ?? null;
   if (!first) return null;
   let last = first;
   const filled = raw.map((p) => (last = p ?? last));
   const sig = TRACK_SIGMA * fps;
-  const r = Math.ceil(sig * 3);
-  const w = Array.from({ length: 2 * r + 1 }, (_, i) =>
-    Math.exp(-((i - r) ** 2) / (2 * sig * sig)),
+  const xs = gauss(
+    filled.map((p) => p.x),
+    sig,
   );
-  return filled.map((_, i) => {
-    let x = 0;
-    let y = 0;
-    let sum = 0;
-    for (let k = -r; k <= r; k++) {
-      const p = filled[clamp(i + k, 0, filled.length - 1)]!;
-      x += p.x * w[k + r]!;
-      y += p.y * w[k + r]!;
-      sum += w[k + r]!;
-    }
-    return { x: x / sum, y: y / sum };
-  });
+  const ys = gauss(
+    filled.map((p) => p.y),
+    sig,
+  );
+  const hi = Math.log(to.scale);
+  const lo = Math.log(key.minScale ?? to.scale);
+  const ls = gauss(
+    xs.map((_, i) => {
+      const j = Math.max(1, Math.min(i, xs.length - 1));
+      const v = Math.hypot(xs[j]! - xs[j - 1]!, ys[j]! - ys[j - 1]!) * fps;
+      return hi + (lo - hi) * clamp((v - TRACK_SLOW) / (TRACK_FAST - TRACK_SLOW), 0, 1);
+    }),
+    sig,
+  );
+  return xs.map((x, i) => keepInside({ scale: Math.exp(ls[i]!), cx: x, cy: ys[i]! }));
 }
 
 /**
@@ -144,7 +175,7 @@ export function cameraTrack(keys: Key[], length: number, fps: number) {
   let cur = BASE;
   let ki = 0;
   let move: Move | null = null;
-  let path: Point[] | null = null;
+  let path: Pose[] | null = null;
   for (let f = 0; f < length; f++) {
     while (ki < sorted.length && sorted[ki]!.at <= f) {
       const key = sorted[ki]!;
@@ -175,14 +206,13 @@ export function cameraTrack(keys: Key[], length: number, fps: number) {
         via,
       };
       moves.push(move);
-      path = key.track ? smoothPath(key.track, f, sorted[ki + 1]?.at ?? length, fps) : null;
+      path = key.track ? trackPoses(key, to, f, sorted[ki + 1]?.at ?? length, fps) : null;
       if (key.track && !path) warnings.push(`「${key.why}」で追う相手が一度も見えない`);
       ki++;
     }
     if (move) {
       const e = CAMERA_BEZIER(clamp((f - move.start) / move.frames, 0, 1));
-      const p = path?.[f - move.start];
-      const to = p ? keepInside({ scale: move.key.to.scale, cx: p.x, cy: p.y }) : move.key.to;
+      const to = path?.[f - move.start] ?? move.key.to;
       cur = move.via ? poseVia(move.from, move.via, to, e) : poseAlong(move.from, to, e);
     }
     poses.push(cur);
