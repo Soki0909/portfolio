@@ -93,17 +93,44 @@ export type Key = {
   /** 何のための動きか（記録・検査用） */
   why: string;
   /**
-   * 動く相手を追う（次のキーまで）。倍率は to.scale。相手が画面の中ほど（遊び）にいるあいだは動かず、
-   * 外へ出かけたときだけ、弾まないばねでゆっくり追う。相手が画面の外（null）のあいだは止まる
+   * 動く相手を追う（次のキーまで）。倍率は to.scale。収録済みの軌跡を前後対称に平滑化して中心に置く
+   * （ばねで後から追うと、大きく跳ぶ相手に遅れて画面から外れる）。相手が画面の外（null）のあいだは、
+   * 直前・直後に見えていた位置を使う。寄り始めは dur をかけて、元のカメラから軌跡へ移る
    */
-  follow?: (f: number) => Point | null;
+  track?: (f: number) => Point | null;
 };
 
-/** 追うときの遊び（見えている範囲の半分に対する割合）と、ばねの強さ */
-const FOLLOW_DEADZONE = 0.45;
-const FOLLOW_OMEGA = 3.2;
+/** 追うときの平滑化の幅（ガウス関数の標準偏差、秒） */
+const TRACK_SIGMA = 0.3;
 
 export type Move = { key: Key; from: Pose; start: number; frames: number; via: Pose | null };
+
+/** 相手の軌跡を、見えない区間を埋めてから前後対称に平滑化する */
+function smoothPath(get: (f: number) => Point | null, f0: number, f1: number, fps: number) {
+  const raw: (Point | null)[] = [];
+  for (let f = f0; f < f1; f++) raw.push(get(f));
+  const first = raw.find((p) => p) ?? null;
+  if (!first) return null;
+  let last = first;
+  const filled = raw.map((p) => (last = p ?? last));
+  const sig = TRACK_SIGMA * fps;
+  const r = Math.ceil(sig * 3);
+  const w = Array.from({ length: 2 * r + 1 }, (_, i) =>
+    Math.exp(-((i - r) ** 2) / (2 * sig * sig)),
+  );
+  return filled.map((_, i) => {
+    let x = 0;
+    let y = 0;
+    let sum = 0;
+    for (let k = -r; k <= r; k++) {
+      const p = filled[clamp(i + k, 0, filled.length - 1)]!;
+      x += p.x * w[k + r]!;
+      y += p.y * w[k + r]!;
+      sum += w[k + r]!;
+    }
+    return { x: x / sum, y: y / sum };
+  });
+}
 
 /**
  * すべてのコマのカメラを先に計算する。前の動きの途中で次のキーが来たら警告を残す。
@@ -117,9 +144,7 @@ export function cameraTrack(keys: Key[], length: number, fps: number) {
   let cur = BASE;
   let ki = 0;
   let move: Move | null = null;
-  // 追うときのばねの状態
-  let want = { x: 0, y: 0 };
-  let vel = { x: 0, y: 0, s: 0 };
+  let path: Point[] | null = null;
   for (let f = 0; f < length; f++) {
     while (ki < sorted.length && sorted[ki]!.at <= f) {
       const key = sorted[ki]!;
@@ -129,6 +154,7 @@ export function cameraTrack(keys: Key[], length: number, fps: number) {
       }
       // 倍率がほぼ同じまま遠くへ動くときだけ（寄り・引きを伴う動きは、もともと 1 点を止めたまま動く）
       const far =
+        !key.track &&
         cur.scale > 1.05 &&
         to.scale > 1.05 &&
         Math.abs(Math.log(to.scale / cur.scale)) < 0.15 &&
@@ -145,47 +171,19 @@ export function cameraTrack(keys: Key[], length: number, fps: number) {
         key: { ...key, to },
         from: cur,
         start: f,
-        frames: key.follow ? 1 : Math.max(1, Math.round(sec * fps)),
+        frames: Math.max(1, Math.round(sec * fps)),
         via,
       };
       moves.push(move);
-      want = { x: cur.cx, y: cur.cy };
-      vel = { x: 0, y: 0, s: 0 };
+      path = key.track ? smoothPath(key.track, f, sorted[ki + 1]?.at ?? length, fps) : null;
+      if (key.track && !path) warnings.push(`「${key.why}」で追う相手が一度も見えない`);
       ki++;
     }
-    if (move?.key.follow) {
-      const target = move.key.follow(f);
-      const s = cur.scale;
-      if (target) {
-        // 遊びの外へ出た分だけ、狙う点をずらす
-        const hx = (OUT.width / 2 / s) * FOLLOW_DEADZONE;
-        const hy = (OUT.height / 2 / s) * FOLLOW_DEADZONE;
-        if (target.x > want.x + hx) want.x = target.x - hx;
-        if (target.x < want.x - hx) want.x = target.x + hx;
-        if (target.y > want.y + hy) want.y = target.y - hy;
-        if (target.y < want.y - hy) want.y = target.y + hy;
-      }
-      const goal = keepInside({ scale: move.key.to.scale, cx: want.x, cy: want.y });
-      want = { x: goal.cx, y: goal.cy };
-      const dt = 1 / fps / 4;
-      let { cx, cy, scale } = cur;
-      let ls = Math.log(scale);
-      const lg = Math.log(goal.scale);
-      const w = FOLLOW_OMEGA;
-      for (let k = 0; k < 4; k++) {
-        vel.x += (w * w * (goal.cx - cx) - 2 * w * vel.x) * dt;
-        vel.y += (w * w * (goal.cy - cy) - 2 * w * vel.y) * dt;
-        vel.s += (w * w * (lg - ls) - 2 * w * vel.s) * dt;
-        cx += vel.x * dt;
-        cy += vel.y * dt;
-        ls += vel.s * dt;
-      }
-      cur = keepInside({ scale: Math.exp(ls), cx, cy });
-    } else if (move) {
+    if (move) {
       const e = CAMERA_BEZIER(clamp((f - move.start) / move.frames, 0, 1));
-      cur = move.via
-        ? poseVia(move.from, move.via, move.key.to, e)
-        : poseAlong(move.from, move.key.to, e);
+      const p = path?.[f - move.start];
+      const to = p ? keepInside({ scale: move.key.to.scale, cx: p.x, cy: p.y }) : move.key.to;
+      cur = move.via ? poseVia(move.from, move.via, to, e) : poseAlong(move.from, to, e);
     }
     poses.push(cur);
   }
