@@ -1419,9 +1419,11 @@ export function initCompanion() {
    * 支えがなくなったので落ちる（投げられたときも）。最初に触れた足場に着地する。
    * thrown：投げられた。横の勢いがゆっくり落ち、どの足場にも着地する
    */
+  /** 投げられて足場の上を滑るときの減速（px/s²） */
+  const SKID = 1300;
   const fall = async (vx0 = 0, minY = -Infinity, onlyFree = false, vy0 = 0, thrown = false) => {
     phase = "fall";
-    trace("fall", { y, minY, onlyFree, vy0 });
+    trace("fall", { y, minY, onlyFree, vy0, thrown });
     mode = "air";
     const y0 = y;
     const v0bottom = scrollY + innerHeight;
@@ -1431,20 +1433,39 @@ export function initCompanion() {
     // 落ち始めに測り直す（文字の大きさや画面の幅が変わった直後でも、今の足場に着地する）
     let w = refresh(y - innerHeight * 0.5, y + innerHeight * 1.5);
     let span = spanOf(w);
+    const docW = document.documentElement.clientWidth;
+    /** 壁で跳ね返った時刻 */
+    let bounced = -Infinity;
+    /** 投げられて、下に何もない所で組んだ足場 */
+    let caught: Bar | null = null;
     for (;;) {
       const now = await tick();
       const dt = Math.min(0.04, (now - last) / 1000);
       last = now;
       vy = Math.min(vy + G * dt, 2800);
       vx *= Math.exp(-dt * (thrown ? 1.2 : 10));
-      // 足場がある横の範囲の外へは流れない（範囲の外の x のまま、ページの最後まで落ち続けない）
       const ny = y + vy * dt;
       if (ny > w.y2 - 40 || ny < w.y1 + 40) {
         w = refresh(Math.min(y, ny) - innerHeight * 0.5, Math.max(y, ny) + innerHeight * 1.5);
         span = spanOf(w);
       }
-      const nx = clamp(x + vx * dt, span[0], span[1]);
-      if (nx !== x + vx * dt) vx = -vx * 0.3;
+      // 横の壁：投げられたときは画面の端（内容の外の余白まで飛ぶ）。
+      // ほかは足場がある横の範囲（範囲の外の x のまま、ページの最後まで落ち続けない）。
+      // 範囲の外で落ち始めたときは、範囲の端へ瞬間移動せず、落ちながら滑らかに寄る
+      let nx: number;
+      if (!thrown && (x < span[0] || x > span[1])) {
+        const to = clamp(x, span[0], span[1]);
+        nx = Math.abs(to - x) < 0.5 ? to : x + (to - x) * (1 - Math.exp(-dt * 14));
+        if (Math.sign(vx) === Math.sign(x - to)) vx = 0;
+      } else {
+        const lo = thrown ? W / 2 : span[0];
+        const hi = thrown ? docW - W / 2 : span[1];
+        nx = clamp(x + vx * dt, lo, hi);
+        if (nx !== x + vx * dt) {
+          vx = -vx * (thrown ? 0.35 : 0.3);
+          bounced = now;
+        }
+      }
       // ページの床より下へは落ちない（ページが短くなったときも止まる）
       const floor = document.documentElement.scrollHeight - 1;
       let hit: Surface | null =
@@ -1464,18 +1485,86 @@ export function initCompanion() {
         }
       x = nx;
       if (vy > 900) expr("wide");
+      // 投げられて、下に何もない所（内容の外の余白など）にいる：勢いが落ち着いたら
+      // （壁で跳ね返ったあと・横の勢いが弱まったあとの下りで。画面の下に着く前には必ず）、
+      // 落ちていく少し先に足場を組み、そこへ着地する（空中でぴたりと止まらない）
+      if (
+        thrown &&
+        !caught &&
+        !hit &&
+        vy >= 0 &&
+        y > scrollY + header() + W &&
+        (now - bounced > 120 || bounced < 0) &&
+        (bounced > 0 || Math.abs(vx) < 220 || ny > scrollY + innerHeight - W * 2) &&
+        overVoid(w, nx, ny)
+      ) {
+        // 0.14 秒先の高さ（画面の下端より上）。横は、その高さに着く時刻の位置
+        const t0 = 0.14;
+        const by = Math.max(
+          ny + 2,
+          Math.min(ny + vy * t0 + 0.5 * G * t0 * t0, scrollY + innerHeight - 6),
+        );
+        const t = (-vy + Math.sqrt(vy * vy + 2 * G * (by - ny))) / G;
+        const bx = clamp(nx + vx * t, W / 2, docW - W / 2);
+        caught = makeBar(bx, by);
+        w.surfaces.push({
+          x1: caught.x - caught.w / 2,
+          x2: caught.x + caught.w / 2,
+          y: caught.y,
+          free: [],
+          made: caught,
+        });
+        trace("catch", { x, y, vx, vy, bx, by: caught.y });
+      }
       if (hit) {
         y = hit.y;
-        trace("land", { y });
         render();
+        let drop = y - Math.min(y0, y);
+        if (thrown && Math.abs(vx) > 150 && !hit.made) {
+          // 投げられた勢いが残っている：着いた足場の上を滑って止まる（着いた所でぴたりと止まらない）。
+          // 足場の端から外れたら、残った勢いのまま落ちる
+          trace("skid", { x, y, vx, vy });
+          squash(0.06 + clamp(vy / 2800, 0, 1) * 0.25, 280);
+          dust(4, clamp(Math.abs(vx) / 1600, 0.2, 1));
+          vy = 0;
+          drop = 0;
+          phase = "skid";
+          let off = false;
+          for (;;) {
+            const t = await tick();
+            const d = Math.min(0.04, (t - last) / 1000);
+            last = t;
+            vx -= Math.sign(vx) * Math.min(Math.abs(vx), SKID * d);
+            let sx = x + vx * d;
+            if (sx < W / 2 || sx > docW - W / 2) {
+              sx = clamp(sx, W / 2, docW - W / 2);
+              vx = -vx * 0.35;
+              bounced = t;
+            }
+            off = !w.surfaces.some((q) => Math.abs(q.y - y) < 2 && sx >= q.x1 && sx <= q.x2);
+            x = sx;
+            render();
+            if (off || Math.abs(vx) < 30) break;
+          }
+          if (off) {
+            phase = "fall";
+            continue;
+          }
+        }
+        trace("land", { y });
         if (el.dataset.expr === "wide") expr();
-        await land(y - Math.min(y0, y));
-        return;
+        await land(drop);
+        if (caught && hit.made !== caught) dropBar(caught);
+        return { bar: hit.made && hit.made === caught ? caught : null };
       }
       y = ny;
       render();
     }
   };
+
+  /** 真下に着地できる足場がない（内容の外の余白など。ページの床は数えない） */
+  const overVoid = (w: World, px: number, py: number) =>
+    !w.surfaces.some((s) => !s.floor && px >= s.x1 && px <= s.x2 && s.y >= py - 0.5);
 
   /** 自分で作る足場：棒が足もとに組み上がる */
   const makeBar = (bx: number, by: number) => {
@@ -2449,6 +2538,8 @@ export function initCompanion() {
   let holdAt = { cx: 0, cy: 0 };
   let holdHist: [number, number, number][] = [];
   const HANG = () => W * 0.62;
+  /** これより速く動かしながら放すと投げる（px/s） */
+  const THROW = 320;
 
   const grab = () => {
     if (grabbed || !started) return;
@@ -2497,40 +2588,47 @@ export function initCompanion() {
   };
 
   /**
-   * 放した所の真下に足場がなく、足場のある横の範囲の外にいるとき：足もとに棒を組み、
-   * 範囲の内側で高さの近い足場へ跳んで戻る。戻ったら true
+   * 下に足場のない所（内容の外の余白など）で止まったとき：足もとに棒を組んで立ち、
+   * 見えている高さの近い足場へ跳んで戻る。戻ったら true。impact は着いた勢い（落ちた高さ）
    */
-  const rescue = async () => {
+  const rescue = async (made: Bar | null = null) => {
     const w = refresh(y - innerHeight * 0.75, y + innerHeight * 0.75);
-    const [lo, hi] = spanOf(w);
-    if (x >= lo - 1 && x <= hi + 1) return false;
-    const tx = clamp(x, lo + W * 0.3, hi - W * 0.3);
     const v = view();
-    // 見えている高さの足場を優先し、その中で今の高さに近いものへ
-    let best: Surface | null = null;
+    // 見えている高さの足場を優先し、その中で今の位置に近い所（立てる幅のある区間）へ
+    let best: { x: number; y: number } | null = null;
     let score = Infinity;
     for (const s of w.surfaces) {
-      if (s.floor || tx < s.x1 || tx > s.x2) continue;
+      // 自分で組んだ足場（今立っている棒など）へは戻らない
+      if (s.floor || s.made) continue;
       const seen = s.y > v.top + W && s.y < v.bottom - W * 0.2;
-      const d = Math.abs(s.y - y) + (seen ? 0 : innerHeight);
-      if (d < score) {
-        best = s;
-        score = d;
+      for (const [a, b] of s.free) {
+        if (b - a < D.body) continue;
+        const px = clamp(x, Math.max(a, v.left) + D.body / 2, Math.min(b, v.right) - D.body / 2);
+        if (px < a || px > b) continue;
+        const d = Math.abs(px - x) + Math.abs(s.y - y) + (seen ? 0 : innerHeight);
+        if (d < score) {
+          best = { x: px, y: s.y };
+          score = d;
+        }
       }
     }
-    if (!best) return false;
-    trace("rescue", { x, y, tx, ty: best.y });
-    const bar = makeBar(x, y);
+    if (!best) {
+      if (made) dropBar(made);
+      return false;
+    }
+    trace("rescue", { x, y, tx: best.x, ty: best.y });
+    // 投げられて組んだ足場には着地済み。そっと放されたときは、ここで足もとに組む
+    const bar = made ?? makeBar(x, y);
     mode = "stand";
     render();
-    await land(W * 0.3);
+    if (!made) await land(W * 0.3);
     expr();
     sayEvent("drop");
     await wait(420);
     if (grabbed) throw GRAB;
     try {
-      if (best.y < y - W * 1.5) await spring(tx, best.y);
-      else await leap(tx, best.y, { approach: false });
+      if (best.y < y - W * 1.5) await spring(best.x, best.y);
+      else await leap(best.x, best.y, { approach: false });
     } finally {
       dropBar(bar);
     }
@@ -2567,14 +2665,22 @@ export function initCompanion() {
     trace("release", { x, y, vx, vy });
     running = true;
     try {
-      // 足場のない横（画面の左右の端など）で放されたら、足もとに棒を組んで立ち、
-      // 足場のある所へ跳んで戻る（落ち始めに足場の範囲へ瞬間移動しない）
-      if (!(await rescue())) {
-        await fall(vx, -Infinity, false, vy, true);
-        expr();
-        mode = "stand";
-        sayEvent("drop");
-        await wait(250);
+      // 勢いをつけて放されたら投げられる（その場で止まらない）。
+      // そっと放されたとき、下に足場がなければ、足もとに棒を組んで立ち、足場のある所へ跳んで戻る
+      const thrown = Math.hypot(vx, vy) > THROW;
+      const w = refresh(y - innerHeight * 0.5, y + innerHeight * 1.5);
+      let done = false;
+      if (!thrown && overVoid(w, x, y)) done = await rescue();
+      if (!done) {
+        const r = await fall(vx, -Infinity, false, vy, true);
+        // 組んだ足場に着いたら、足場のある所へ跳んで戻る（戻る先がなければ、そのまま落ちる）
+        if (r.bar && !(await rescue(r.bar))) await fall();
+        if (!r.bar) {
+          expr();
+          mode = "stand";
+          sayEvent("drop");
+          await wait(250);
+        }
       }
     } catch (e) {
       if (e !== GRAB) mode = "stand";
