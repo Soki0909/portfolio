@@ -17,6 +17,8 @@ const CARD = 'main article[data-card]:has(a[href="/works/recooplay"])';
 const HOME_SCROLL = 600;
 const HOME_SPEED = 300;
 const DETAIL_SPEED = 520;
+/** 詳細の一番下の手前で減速する長さ（秒） */
+const END_EASE = 2.0;
 
 export async function scenario(d: Director) {
   d.follow("buddy", BUDDY);
@@ -82,20 +84,26 @@ export async function scenario(d: Director) {
   await d.wait(1.3);
   await d.mark("detail", "main");
 
-  // 8. 詳細を、一定の速さで一番下まで流す。キャラクターが跳び移りながらついてくる
+  // 8. 詳細を、一定の速さで一番下まで流す。キャラクターが跳び移りながらついてくる。
+  //    一番下の手前は長くゆっくり減速し、そのあいだにキャラクターがフッターまで降りきる。
+  //    サイトは、一番下に着いてキャラクターが立ち止まると終わりの一言を言う
   await d.moveTo({ x: 640, y: 420 }, { duration: 0.5 });
   await d.mark("down");
   const p = d.pageInfo!;
   const rest = p.maxY - p.scrollY + 40;
-  await d.glide(rest, rest / DETAIL_SPEED, 0.6);
+  // 等速の部分が DETAIL_SPEED になる長さ（加減速の部分は平均して半分の速さ）
+  await d.glide(rest, rest / DETAIL_SPEED + (0.6 + END_EASE) / 2, 0.6, END_EASE);
   await d.mark("bottom");
   d.hide();
 
   // 9. 一番下：キャラクターが手を振って、終わりの一言を言う。言い終えてから少し見せて終える
   // 台詞は src/data/companion.ts の eventLines.end。「最後まで見てくれてありがとう」を使う（乱数の種で選ぶ）
   const END = "最後まで見てくれてありがとう";
-  if (!(await d.until((p) => !!p.say && END.startsWith(p.say), 4)))
-    throw new Error(`終わりの一言が「${END}」にならない（DEMO_SEED を変える）`);
+  const OTHER = "ここでおしまい";
+  if (!(await d.until((p) => !!p.say && (END.startsWith(p.say) || OTHER.startsWith(p.say)), 5)))
+    throw new Error("終わりの一言が出ない");
+  if (!END.startsWith(d.pageInfo!.say) && process.env["DEMO_ANY_END"] !== "1")
+    throw new Error(`終わりの一言が「${OTHER}」になった（DEMO_SEED を変える）`);
   await d.mark("end", BUDDY);
   await d.until((p) => p.say === END, 3);
   await d.mark("said", BUDDY);
