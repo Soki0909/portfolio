@@ -1,79 +1,90 @@
 /**
- * 操作シナリオ（#336）。秒数は実際の時間。編集で早送り・コマの差し替えはしない。
+ * 操作シナリオ（v2、#344）。秒数は実際の時間。編集で早送り・コマの差し替えはしない。
+ *
+ * 間の取り方（#343）：
+ * - サイトのアニメーションが見せ場のとき（ロゴの組み上がり・遷移・キャラクターが跳ぶところ）は、
+ *   カーソルを動かさずに待つ。画面で動くものを一つにして、視線を割らない
+ * - カーソルは操作の少し前に着き、押す前に一拍おく（ホバーの変化を見せる）
+ * - 操作の結果は、止まってから 1 秒前後見せる
  */
 import type { Director } from "./record/director.ts";
 
 export const SITE = "https://9me.dev";
 
+const BUDDY = "[data-companion] [data-buddy-hop]";
+const CARD = 'main article[data-card]:has(a[href="/works/recooplay"])';
+
 export async function scenario(d: Director) {
-  // 1. 入口：ロゴが部品から組み上がる
+  d.follow("buddy", BUDDY);
+
+  // 1. 入口：ロゴが部品から組み上がるのを、等倍のまま見せる
   await d.open(`${SITE}/`);
   await d.mark("entrance", "[data-logo-wrap]");
-  await d.wait(2.0);
+  await d.wait(1.5);
 
-  // 2. ロゴの横の余白を押すと、部品が飛び出して文字がほどける
-  const logo = await d.rect("[data-logo-wrap]");
-  await d.moveTo({ x: logo.x - 70, y: logo.y + logo.height * 0.35 });
-  await d.click("burst1");
-  await d.wait(0.45);
-  await d.moveTo({ x: logo.x + logo.width + 60, y: logo.y + logo.height * 0.7 }, { duration: 0.7 });
-  await d.click("burst2");
-  await d.wait(0.7);
-
-  // 3. Open へ（ホバーで反転）→ クリック
-  await d.moveTo("[data-entrance-link]", { duration: 0.75 });
-  await d.wait(0.35);
+  // 2. カーソルが入ってきて Open へ（ホバーで白黒が反転）→ 一拍おいて押す
+  await d.mark("toOpen", "[data-entrance-link]");
+  await d.moveTo("[data-entrance-link]", { duration: 0.9 });
+  await d.wait(0.5);
   await d.click("open");
 
-  // 4. View Transition でロゴがヘッダーへ移り、Home が組み上がる
-  await d.wait(1.0);
+  // 3. View Transition でロゴがヘッダーへ移り、Home のロゴと眼鏡が組み上がる。カーソルは止めて待つ
+  await d.wait(1.2);
   await d.mark("home", "main");
-
-  // 5. キャラクターを掴んで、ロゴの上へ運ぶ
-  const hop = "[data-companion] [data-buddy-hop]";
-  // 歩いていても追いかけて掴む（毎コマ位置を測り直す）。外れたら追い直す
-  await d.moveTo(hop, { track: true, duration: 0.7, offset: { x: 0.5, y: 0.6 } });
-  for (let i = 0; i < 4 && !(await d.isOver("[data-companion]")); i++) {
-    await d.moveTo(hop, { track: true, duration: 0.2, offset: { x: 0.5, y: 0.6 } });
-  }
-  if (!(await d.isOver("[data-companion]"))) throw new Error("キャラクターを掴めない位置にいる");
-  await d.mark("grab", hop);
-  await d.press();
-  await d.wait(0.4);
-  const big = await d.rect("main [data-kume]");
-  await d.moveTo({ x: big.x + big.width * 0.62, y: big.y - 30 }, { duration: 0.9, bow: 0.15 });
-  await d.wait(0.15);
-  await d.release();
-  await d.mark("drop", hop);
   await d.wait(0.9);
 
-  // 6. 下へスクロールし、代表作品のカードにホバー
-  await d.moveTo({ x: 900, y: 520 }, { duration: 0.6 });
-  await d.mark("scroll");
-  await d.scroll(430, 1.4);
-  await d.wait(0.5);
-  const card = 'main article[data-card]:has(a[href="/works/recooplay"])';
-  await d.mark("cards", card);
-  await d.moveTo(card, { duration: 0.7, offset: { x: 0.55, y: 0.3 } });
-  await d.wait(0.7);
-  await d.click("card");
-
-  // 7. 作品の詳細
-  await d.wait(1.3);
-  await d.mark("detail", "main");
-
-  // 8. ダークモード
-  await d.moveTo("[data-theme-button]", { duration: 0.8 });
+  // 4. キャラクターを掴む：歩いていても毎コマ追って真上へ。開いた手 → 押すと閉じた手
+  await d.mark("toBuddy", BUDDY);
+  await d.moveTo(BUDDY, { track: true, duration: 0.8, offset: { x: 0.5, y: 0.55 } });
+  for (let i = 0; i < 4 && !(await d.isOver("[data-companion]")); i++) {
+    await d.moveTo(BUDDY, { track: true, duration: 0.2, offset: { x: 0.5, y: 0.55 } });
+  }
+  if (!(await d.isOver("[data-companion]"))) throw new Error("キャラクターを掴めない位置にいる");
+  // 真上に着いたら、少しのあいだ一緒に動いて（開いた手を見せて）から押す。止まって待つと歩いて離れる
+  await d.moveTo(BUDDY, { track: true, duration: 0.25, offset: { x: 0.5, y: 0.55 }, bow: 0 });
+  if (!(await d.isOver("[data-companion]"))) throw new Error("キャラクターから外れた");
+  await d.mark("grab", BUDDY);
+  // 押したらすぐ真上へ持ち上げる。サイトは押して 6px 動かすと掴む（押したまま待つと 0.32 秒後）。
+  // 待つと、そのあいだにキャラクターが歩いて離れ、あとからカーソルへ吸い寄せられて見える
+  await d.press();
+  await d.wait(0.05);
+  await d.moveTo({ x: d.cursor.x, y: d.cursor.y - 30 }, { duration: 0.3, bow: 0 });
+  // 持ち上げたまま一拍（ぶら下がる様子を見せる）
   await d.wait(0.3);
-  await d.click("theme");
+  const logo = await d.rect("main [data-kume]");
+  await d.mark("carry", "main [data-kume]");
+  await d.moveTo({ x: logo.x + logo.width * 0.7, y: logo.y - 24 }, { duration: 1.2 });
+  await d.wait(0.2);
+  await d.release();
+  await d.mark("drop", BUDDY);
   await d.wait(1.1);
 
-  // 9. ヘッダーのロゴで Home へ戻る（ダークのまま、ロゴと眼鏡が組み上がる）
-  await d.moveTo(".site-header a.brand", { duration: 0.8 });
-  await d.wait(0.25);
-  await d.click("back");
-  await d.wait(0.7);
+  // 5. スクロールに、キャラクターが跳び移りながらついてくる。2 回に分けて止め、追いつく様子を見せる
+  await d.moveTo({ x: 700, y: 430 }, { duration: 0.5 });
+  await d.mark("scroll1");
+  await d.scroll(300, 0.9);
+  await d.wait(1.4);
+  await d.mark("scroll2");
+  await d.scroll(300, 0.9);
+  await d.wait(1.3);
+
+  // 6. 代表作品のカード → 作品の詳細（カードの画像が詳細へ移る遷移）
+  await d.mark("toCard", CARD);
+  await d.moveTo(CARD, { offset: { x: 0.55, y: 0.35 } });
+  await d.wait(0.5);
+  await d.click("card");
+  await d.wait(1.4);
+  await d.mark("detail", "main");
+  await d.wait(0.4);
+
+  // 7. ダークモード：押した位置から円が広がって配色が変わる
+  await d.mark("toTheme", "[data-theme-button]");
+  await d.moveTo("[data-theme-button]");
+  await d.wait(0.4);
+  await d.click("theme");
+  await d.wait(1.5);
   d.hide();
-  await d.wait(2.0);
+  await d.mark("dark");
+  await d.wait(0.8);
   await d.mark("end");
 }

@@ -8,7 +8,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { BAR, cameraTrack, OUT, VIEW_SCALE, WIN } from "./camera.ts";
+import { BAR, cameraTrack, OUT, WIN } from "./camera.ts";
 import { Cursor } from "./Cursor.tsx";
 import { makeEdit } from "./edit.ts";
 import { fontFaces, MONO, SANS } from "./fonts.ts";
@@ -22,11 +22,13 @@ export const Demo = ({ take }: DemoProps) => {
   const frame = useCurrentFrame();
   const edit = useMemo(() => (take ? makeEdit(take) : null), [take]);
   const track = useMemo(
-    () => (take && edit ? cameraTrack(edit.keys, take.frames.length) : []),
+    () => (take && edit ? cameraTrack(edit.keys, take.frames.length, take.fps).poses : []),
     [take, edit],
   );
   if (!take || !edit) return <AbsoluteFill style={{ background: BG }} />;
 
+  const shown = edit.end - edit.start;
+  if (frame >= shown) return <EndCard from={shown} />;
   const src = Math.min(edit.start + frame, take.frames.length - 1);
   const cam = track[src]!;
   const file = take.frames[src]!;
@@ -45,7 +47,7 @@ export const Demo = ({ take }: DemoProps) => {
           left: 0,
           top: 0,
           transformOrigin: "0 0",
-          transform: `translate(${OUT.width / 2 - cam.x * cam.z}px, ${OUT.height / 2 - cam.y * cam.z}px) scale(${cam.z})`,
+          transform: `translate(${OUT.width / 2 - cam.cx * cam.scale}px, ${OUT.height / 2 - cam.cy * cam.scale}px) scale(${cam.scale})`,
         }}
       >
         <div
@@ -75,11 +77,10 @@ export const Demo = ({ take }: DemoProps) => {
               src={staticFile(`take/frames/${file}`)}
               style={{ width: WIN.width, height: WIN.height - BAR, display: "block" }}
             />
-            <Cursor states={take.states} src={src} scale={VIEW_SCALE} />
           </div>
         </div>
       </div>
-      <Outro start={edit.outro - edit.start} />
+      <Cursor states={take.states} src={src} pose={cam} />
     </AbsoluteFill>
   );
 };
@@ -113,39 +114,35 @@ const UrlBar = ({ url, dark }: { url: string; dark: number }) => {
 
 const mix = (a: number, b: number, t: number) => Math.round(a + (b - a) * t);
 
-/** 締め：枠の下に URL を出す */
-const Outro = ({ start }: { start: number }) => {
-  const frame = useCurrentFrame();
+/**
+ * 締め：ダークになったページから、同じ暗さの画面へ切り替えて「9me.dev」を出す。
+ * 溶暗は使わず切り替える（参考動画の実測、#343）。文字は短く上がって止まる（弾まない）
+ */
+const EndCard = ({ from }: { from: number }) => {
+  const frame = useCurrentFrame() - from;
   const { fps } = useVideoConfig();
-  const t = interpolate(frame, [start, start + 0.7 * fps], [0, 1], {
+  const t = interpolate(frame, [2, 2 + 0.45 * fps], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
-    easing: Easing.bezier(0.16, 1, 0.3, 1),
+    easing: Easing.bezier(0.15, 0.9, 0.75, 0.95),
   });
   return (
-    <div
-      style={{
-        position: "absolute",
-        left: 0,
-        right: 0,
-        top: 902,
-        textAlign: "center",
-        opacity: t,
-        translate: `0 ${(1 - t) * 16}px`,
-      }}
-    >
+    <AbsoluteFill style={{ background: "#121212", alignItems: "center", justifyContent: "center" }}>
+      <style>{fontFaces}</style>
       <div
         style={{
           fontFamily: SANS,
           fontWeight: 600,
-          fontSize: 64,
-          letterSpacing: "-0.01em",
-          color: "#111",
+          fontSize: 120,
+          letterSpacing: "-0.02em",
+          color: "#f2f2f2",
           lineHeight: 1,
+          opacity: t,
+          translate: `0 ${(1 - t) * 28}px`,
         }}
       >
         9me.dev
       </div>
-    </div>
+    </AbsoluteFill>
   );
 };

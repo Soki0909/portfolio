@@ -1,11 +1,16 @@
 /**
- * 収録の入口：`pnpm record`。public/take/ にコマの画像と take.json（カーソル・印・URL）を書く。
+ * 収録の入口：`pnpm record [シナリオ.ts]`。public/take/ にコマの画像と take.json（カーソル・印・URL）を書く。
  */
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { Capture } from "./capture.ts";
 import { Director } from "./director.ts";
-import { scenario, SITE } from "../scenario.ts";
 
+// 引数でシナリオのファイルを差し替えられる（試し撮り用）。既定は scenario.ts
+const file = process.argv[2]
+  ? pathToFileURL(resolve(process.argv[2])).href
+  : new URL("../scenario.ts", import.meta.url).href;
+const { scenario, SITE } = (await import(file)) as typeof import("../scenario.ts");
 const outDir = fileURLToPath(new URL("../public/take/", import.meta.url));
 const VIEW = { width: 1280, height: 720 };
 

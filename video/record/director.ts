@@ -16,6 +16,10 @@ export type FrameState = {
   /** カーソルを映すか（画面の外から入る前は映さない） */
   visible: boolean;
   url: string;
+  /** カーソルの下の要素の CSS の cursor（auto は default 扱い）。サイトが指定した形をそのまま描く */
+  kind: string;
+  /** 追っている要素の箱（follow で指定した名前ごと） */
+  boxes?: Record<string, Rect | null>;
 };
 
 export type Mark = { name: string; frame: number; rect?: Rect };
@@ -33,13 +37,69 @@ export class Director {
   private url = "";
   readonly states: FrameState[] = [];
   readonly marks: Mark[] = [];
+  private kind = "default";
+  private boxes: Record<string, Rect | null> = {};
+  private followed: Record<string, string> = {};
 
   constructor(cap: Capture, start: Point) {
     this.cap = cap;
     this.cursor = { ...start };
+    cap.probe = () => this.probe();
     cap.onFrame = () => {
-      this.states.push({ ...this.cursor, down: this.down, visible: this.visible, url: this.url });
+      const boxes = Object.keys(this.followed).length ? { boxes: { ...this.boxes } } : {};
+      this.states.push({
+        ...this.cursor,
+        down: this.down,
+        visible: this.visible,
+        url: this.url,
+        kind: this.kind,
+        ...boxes,
+      });
     };
+  }
+
+  /**
+   * 撮ったコマの時点のページを測る。カーソルの下の要素から親へたどり、最初に指定のある cursor を使う。
+   * 遷移の途中などで測れないときは、直前の値を使う
+   */
+  private async probe() {
+    try {
+      const r = await this.page.evaluate(
+        ([x, y, follow]) => {
+          let el = document.elementFromPoint(x as number, y as number);
+          let kind = "default";
+          while (el) {
+            const c = getComputedStyle(el).cursor;
+            if (c && c !== "auto") {
+              kind = c;
+              break;
+            }
+            el = el.parentElement;
+          }
+          const boxes: Record<
+            string,
+            { x: number; y: number; width: number; height: number } | null
+          > = {};
+          for (const [name, sel] of Object.entries(follow as Record<string, string>)) {
+            const e = document.querySelector(sel);
+            const b = e?.getBoundingClientRect();
+            boxes[name] =
+              b && b.width > 0 ? { x: b.x, y: b.y, width: b.width, height: b.height } : null;
+          }
+          return { kind, boxes };
+        },
+        [this.cursor.x, this.cursor.y, this.followed] as const,
+      );
+      this.kind = r.kind;
+      this.boxes = r.boxes;
+    } catch {
+      // 遷移の途中など。直前の値のまま
+    }
+  }
+
+  /** 要素の箱を毎コマ記録する（カメラで追うため） */
+  follow(name: string, selector: string) {
+    this.followed[name] = selector;
   }
 
   private get page() {
@@ -103,9 +163,13 @@ export class Director {
     });
   }
 
+  /** 弧をふくらませる向き。移動のたびに左右を入れ替え、同じ癖が続かないようにする */
+  private bend = 1;
+
   /**
-   * カーソルを動かす。緩急は 3 次の in-out、経路は少しだけ弧を描く（手で動かしたように見せる）。
-   * 所要時間を省くと、距離から決める
+   * カーソルを動かす。agent-screenplay（MIT）の動かし方にならう：
+   * 緩急は最小躍度（10-15-6 の 5 次式）、経路は 2 次ベジェのゆるい弧（距離の 12%、最大 80px）、
+   * 所要時間は距離から 0.42〜1.05 秒
    */
   async moveTo(
     t: Target,
@@ -114,21 +178,28 @@ export class Director {
     let to = await this.point(t, opts.offset);
     const from = { ...this.cursor };
     const dist = Math.hypot(to.x - from.x, to.y - from.y);
-    const duration = opts.duration ?? Math.min(1.1, Math.max(0.45, 0.35 + dist / 1400));
+    const duration =
+      opts.duration ?? (dist < 4 ? 0.15 : Math.min(1.05, Math.max(0.42, 0.38 + dist / 1700)));
     const n = Math.max(1, sec(duration));
-    const bow = (opts.bow ?? 0.08) * dist;
-    // 進行方向に対して左へふくらませる
-    const nx = dist ? -(to.y - from.y) / dist : 0;
-    const ny = dist ? (to.x - from.x) / dist : 0;
+    const arc = (opts.bow ?? Math.min(80, dist * 0.12)) * this.bend;
+    this.bend = -this.bend;
     this.visible = true;
     for (let i = 1; i <= n; i++) {
       // 動く相手（キャラクターなど）は、毎コマ位置を測り直して追う
       if (opts.track) to = await this.point(t, opts.offset);
-      const k = easeInOut(i / n);
-      const b = Math.sin(Math.PI * k) * bow;
+      const u = i / n;
+      const e = u * u * u * (10 - 15 * u + 6 * u * u);
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const c = {
+        x: (from.x + to.x) / 2 - (dy / len) * arc,
+        y: (from.y + to.y) / 2 + (dx / len) * arc,
+      };
+      const a = 1 - e;
       this.cursor = {
-        x: from.x + (to.x - from.x) * k + nx * b,
-        y: from.y + (to.y - from.y) * k + ny * b,
+        x: a * a * from.x + 2 * a * e * c.x + e * e * to.x,
+        y: a * a * from.y + 2 * a * e * c.y + e * e * to.y,
       };
       await this.cap.step(() => this.sendMove(this.cursor));
     }
