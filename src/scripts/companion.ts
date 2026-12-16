@@ -2811,25 +2811,61 @@ export function initCompanion() {
   const hopAround = async () => {
     if (!world) return false;
     const v = view();
-    const cands: { x: number; y: number }[] = [];
+    const cands: { x: number; y: number; from?: number }[] = [];
+    const back: typeof cands = [];
     // 入口は画面の中を広く移り歩く（ほかのページは近くの足場だけ）
     const far = stage ? W * 12 : W * 6;
     const high = stage ? W * 4 : W * 3;
+    // 入口は文字の部品（幅が体の 1 体分ほど）を跳び移る。leap に任せて走って寄ると、部品の端から
+    // 体が外へ出て、下へ届かないときは端から走り出て床まで落ちる。入口では、今の足場の上で
+    // 体がはみ出さない所から 1 回の跳躍で届く所だけを選び、踏み切り点まで歩いてから直接跳ぶ
+    const sup = stage ? supportOf(world) : null;
+    const span: readonly number[] | null | undefined =
+      sup && (sup.made ? [sup.x1, sup.x2] : sup.free.find(([a, b]) => x >= a - 1 && x <= b + 1));
+    const lo = span ? Math.min(x, span[0]! + D.body / 2) : x;
+    const hi = span ? Math.max(x, span[1]! - D.body / 2) : x;
+    /**
+     * 踏み切り点（今の足場の上）。1 回の跳躍で届かなければ null。
+     * 入口は読み進めるページではないので、同じ高さ・上へも体 3.2 個分まで跳ぶ（部品の細いスマホ幅でも移り歩ける）
+     */
+    const takeoff = (px: number, py: number) => {
+      const { min } = leapSpan(py - y);
+      const max = Math.max(leapSpan(py - y).max, W * 3.2);
+      const dir = Math.sign(px - x);
+      const from = clamp(px - dir * clamp(Math.abs(px - x), min, max), lo, hi);
+      const d = Math.abs(px - from);
+      return d >= min - 1 && d <= max + 1 && Math.sign(px - from) === dir ? from : null;
+    };
     for (const s of world.surfaces)
       if (s.y > v.top + D.head && s.y < v.bottom - 8)
-        for (const px of anchorsOf(s, v.left, v.right))
+        for (const px of anchorsOf(s, v.left, v.right)) {
           if (
-            Math.abs(px - x) > W &&
-            Math.abs(px - x) < far &&
-            Math.abs(s.y - y) < high &&
-            !(lastSpot && Math.abs(px - lastSpot.x) < W && Math.abs(s.y - lastSpot.y) < 2)
+            Math.abs(px - x) <= (stage ? W * 0.7 : W) ||
+            Math.abs(px - x) >= far ||
+            Math.abs(s.y - y) >= high
           )
-            cands.push({ x: px, y: s.y });
-    const t = pickOne(cands);
+            continue;
+          // 前にいた所へは戻らない。入口では、ほかに行ける所がないときだけ戻る（k の縦棒の上など）
+          const prev =
+            !!lastSpot && Math.abs(px - lastSpot.x) < W && Math.abs(s.y - lastSpot.y) < 2;
+          if (!stage) {
+            if (!prev) cands.push({ x: px, y: s.y });
+            continue;
+          }
+          const from = takeoff(px, s.y);
+          if (from !== null) (prev ? back : cands).push({ x: px, y: s.y, from });
+        }
+    const t = pickOne(cands.length ? cands : back);
     if (!t) return false;
     lastSpot = { x, y };
     mode = "busy";
-    await leap(t.x, t.y);
+    if (t.from === undefined) await leap(t.x, t.y);
+    else {
+      if (Math.abs(t.from - x) > 1) await walkTo(t.from);
+      if (grabbed) throw GRAB;
+      // 歩くあいだにスクロールされたら跳ばない（踏み切り点に着いていない）
+      if (Math.abs(t.from - x) <= 1) await leap(t.x, t.y, { approach: false });
+    }
     mode = "stand";
     rest = { x, y };
     anchored = true;
@@ -2842,7 +2878,7 @@ export function initCompanion() {
           busy = true;
           interrupt = false;
           try {
-            // 入口では眠らず、数秒ごとに別の所へ移る（話したあとも移る）
+            // 入口では眠らず、1.5 秒ずつ止まりながら別の所へ移る（話したあとも移る）
             if (stage) {
               if (chatter()) await wait(1600);
               if (!(await hopAround())) await pickOne(fidgets)!();
@@ -2869,7 +2905,8 @@ export function initCompanion() {
         }
         idle();
       },
-      stage ? 2600 + Math.random() * 2600 : 5000 + Math.random() * 6000,
+      // 入口は一定の間（1.5 秒）を置いて次の動きへ
+      stage ? 1500 : 5000 + Math.random() * 6000,
     );
   };
 
