@@ -5,6 +5,7 @@ pnpm-lock.yaml
 playwright-report
 test-results
 src/content/**/*.md
+scripts/readme/metrics.json
 video/public
 video/out
 video/pnpm-lock.yaml

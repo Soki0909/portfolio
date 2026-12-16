@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="866">
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+.mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+.fg { fill: #f0f6fc; } .muted { fill: #9198a1; } .bgc { fill: #0d1117; }
+.box { fill: none; stroke: #3d444d; stroke-width: 1; }
+.box-strong { fill: none; stroke: #f0f6fc; stroke-width: 1; }
+.box-faint { fill: #151b23; stroke: #3d444d; stroke-width: 1; }
+.ln { fill: none; stroke: #3d444d; stroke-width: 1; }
+.ln-strong { fill: none; stroke: #f0f6fc; stroke-width: 1; }
+.ln-dash { fill: none; stroke: #9198a1; stroke-width: 1; stroke-dasharray: 3 3; }
+.ar { fill: none; stroke: #f0f6fc; stroke-width: 1.2; }
+.ar-muted { fill: none; stroke: #9198a1; stroke-width: 1; stroke-dasharray: 3 3; }
+.ah { fill: #f0f6fc; }
+.ink { fill: #f0f6fc; } .paper { fill: #0d1117; stroke: #f0f6fc; stroke-width: 1.4; }
+.inkln { fill: none; stroke: #f0f6fc; stroke-width: 1.6; stroke-linecap: square; }
+.inkln-thin { fill: none; stroke: #f0f6fc; stroke-width: 1; }
+.eyec { fill: #0d1117; } .eyeln { fill: none; stroke: #0d1117; stroke-width: 1.2; }
+.codebg { fill: rgba(101, 108, 118, 0.2); } .stripe { fill: #151b23; }
+.uline { fill: none; stroke: #f0f6fc; stroke-width: 1; }
+.dot-open { fill: none; stroke: #f0f6fc; stroke-width: 1; }
+.route { fill: none; stroke: #f0f6fc; stroke-width: 1.6; stroke-linejoin: round; }
+text { white-space: pre; }
+.s-ink { fill: #ececea; } .s-sub { fill: #a3a3a1; } .s-surface { fill: #1d1d1c; }
+.s-rule { fill: none; stroke: #ececea; stroke-width: 2; }
+.s-line { fill: none; stroke: #ececea; stroke-width: 1; }
+.s-frame { fill: none; stroke: #ececea; stroke-width: 1.5; }
+.s-hair { fill: none; stroke: #303030; stroke-width: 1; }
+.s-dash { fill: none; stroke: #a3a3a1; stroke-width: 1; stroke-dasharray: 3 3; }
+.s-paper { fill: #0d1117; stroke: #ececea; stroke-width: 1.4; }
+.s-bg { fill: #0d1117; }
+.s-hairf { fill: #303030; }
+.b-ink, .b-ink * { fill: #f0f6fc; }
+.b-paper { fill: #0d1117; stroke: #f0f6fc; stroke-width: 1.6; }
+.b-line { fill: none; stroke: #f0f6fc; stroke-width: 1.6; stroke-linecap: square; }
+.b-thin { stroke-width: 1.1; }
+.b-glasses { fill: none; stroke: #0d1117; stroke-width: 1.1; }
+.b-eyes { fill: #0d1117; }
+.b-eyeln { fill: none; stroke: #0d1117; stroke-width: 1.3; stroke-linecap: square; }
+.b-say { fill: #0d1117; stroke: #f0f6fc; stroke-width: 1; }
+.b-saytext { fill: #f0f6fc; }
+.b-cover { fill: #0d1117; }
+.b-dust { fill: #f0f6fc; }
+.b-emote { fill: #f0f6fc; font-weight: 700; }
+.b-loot .b-glasses { stroke: #f0f6fc; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<line x1="0" y1="1" x2="100%" y2="1" class="s-rule"/><text x="0" y="32" class="fg" font-size="20" font-weight="600" xml:space="preserve">原稿</text><text x="0" y="57" class="fg" font-size="16" xml:space="preserve">Markdown（作品・活動）、YAML</text><text x="0" y="81" class="fg" font-size="16" xml:space="preserve">（出来事・記事）、TypeScript</text><text x="0" y="105" class="fg" font-size="16" xml:space="preserve">（プロフィール）</text><line x1="0" y1="121.5" x2="100%" y2="121.5" class="s-hair"/><text x="0" y="152" class="fg" font-size="20" font-weight="600" xml:space="preserve">読み込み</text><text x="0" y="177" class="fg" font-size="16" xml:space="preserve">Astro Content Collections。参照の</text><text x="0" y="201" class="fg" font-size="16" xml:space="preserve">誤りはビルドで止める</text><line x1="0" y1="217.5" x2="100%" y2="217.5" class="s-hair"/><text x="0" y="248" class="fg" font-size="20" font-weight="600" xml:space="preserve">ビルド</text><text x="0" y="273" class="fg" font-size="16" xml:space="preserve">Astro 7（静的出力）、TypeScript</text><text x="0" y="297" class="fg" font-size="16" xml:space="preserve">（strictest）、標準 CSS</text><text x="0" y="321" class="fg" font-size="16" xml:space="preserve">（デザイントークン）</text><line x1="0" y1="337.5" x2="100%" y2="337.5" class="s-hair"/><text x="0" y="368" class="fg" font-size="20" font-weight="600" xml:space="preserve">生成</text><text x="0" y="393" class="fg" font-size="16" xml:space="preserve">共有用の画像（OG、sharp）、</text><text x="0" y="417" class="fg" font-size="16" xml:space="preserve">見出し用のフォント</text><text x="0" y="441" class="fg" font-size="16" xml:space="preserve">（subset-font）、sitemap、旧</text><text x="0" y="465" class="fg" font-size="16" xml:space="preserve">URL の転送、</text><text x="0" y="489" class="fg" font-size="16" xml:space="preserve">セキュリティヘッダー（CSP）</text><line x1="0" y1="505.5" x2="100%" y2="505.5" class="s-hair"/><text x="0" y="536" class="fg" font-size="20" font-weight="600" xml:space="preserve">表示</text><text x="0" y="561" class="fg" font-size="16" xml:space="preserve">ページ間の View Transitions、</text><text x="0" y="585" class="fg" font-size="16" xml:space="preserve">ダークモード、和文の改行位置の</text><text x="0" y="609" class="fg" font-size="16" xml:space="preserve">調整（BudouX）</text><line x1="0" y1="625.5" x2="100%" y2="625.5" class="s-hair"/><text x="0" y="656" class="fg" font-size="20" font-weight="600" xml:space="preserve">配信</text><text x="0" y="681" class="fg" font-size="16" xml:space="preserve">Cloudflare Workers Static Assets。</text><text x="0" y="705" class="fg" font-size="16" xml:space="preserve">main へのマージで Workers</text><text x="0" y="729" class="fg" font-size="16" xml:space="preserve">Builds が自動でデプロイ</text><line x1="0" y1="745.5" x2="100%" y2="745.5" class="s-hair"/><text x="0" y="776" class="fg" font-size="20" font-weight="600" xml:space="preserve">検査</text><text x="0" y="801" class="fg" font-size="16" xml:space="preserve">プルリクエストごとに GitHub</text><text x="0" y="825" class="fg" font-size="16" xml:space="preserve">Actions で Vitest、Playwright、</text><text x="0" y="849" class="fg" font-size="16" xml:space="preserve">axe-core</text><line x1="0" y1="865.5" x2="100%" y2="865.5" class="s-hair"/>
+</svg>
