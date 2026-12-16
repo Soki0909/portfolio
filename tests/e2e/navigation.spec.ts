@@ -414,6 +414,137 @@ test.describe("相棒", () => {
     });
   }
 
+  // ロゴの下端の高さで E の右に放すと、足場のある範囲（E の右端）へ瞬間移動していた（#363）
+  test("入口でロゴの横にそっと放すと、離した所に足場を組む（瞬間移動しない）", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "desktop", "PC の幅で、ロゴの横に足場のない所がある");
+    await page.goto("/?buddy-debug");
+    const c = page.locator("[data-companion]");
+    await expect(c).toHaveClass(/is-on/, { timeout: 6000 });
+    const state = () =>
+      page.evaluate(() =>
+        (window as unknown as { __buddy: { state(): Record<string, unknown> } }).__buddy.state(),
+      );
+    const logo = (await page.locator("[data-logo-wrap] svg").boundingBox())!;
+    for (const [dx, fy] of [
+      [12, 1],
+      [40, 1],
+      [-24, 1],
+      [24, 0.5],
+    ] as const) {
+      await expect
+        .poll(
+          async () => {
+            const s = await state();
+            return s.mode === "stand" && !s.running && !s.busy;
+          },
+          { timeout: 10000 },
+        )
+        .toBe(true);
+      const b = (await c.locator(".body").boundingBox())!;
+      await page.mouse.move(b.x + b.width / 2, b.y + 3);
+      await page.mouse.down();
+      const tx = dx > 0 ? logo.x + logo.width + dx : logo.x + dx;
+      await page.mouse.move(tx, logo.y + logo.height * fy, { steps: 16 });
+      await expect(c).toHaveClass(/is-held/);
+      await page.waitForTimeout(400);
+      const x0 = await page.evaluate(() => {
+        const el = document.querySelector("[data-companion] .body")!;
+        const xs: number[] = [];
+        Object.assign(window, { __xs: xs });
+        const rec = () => {
+          xs.push(el.getBoundingClientRect().left);
+          if (xs.length < 30) requestAnimationFrame(rec);
+        };
+        requestAnimationFrame(rec);
+        return el.getBoundingClientRect().left;
+      });
+      await page.mouse.up();
+      await expect(page.locator(".buddy-bar")).toHaveCount(1, { timeout: 2000 });
+      await page.waitForTimeout(500);
+      const xs = await page.evaluate(() => (window as unknown as { __xs: number[] }).__xs);
+      // 足場の上で立ち止まっている（跳び始める前は横へ動かない）
+      for (const v of xs.slice(0, 20)) expect(Math.abs(v - x0), `${dx},${fy}`).toBeLessThan(3);
+      await expect(page.locator(".buddy-bar")).toHaveCount(0, { timeout: 4000 });
+    }
+  });
+
+  test("勢いをつけて放すと投げられ、内容の外の余白まで飛ぶ", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "PC の幅で、内容の外に余白がある");
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto("/home?buddy-debug");
+    const c = page.locator("[data-companion]");
+    await expect(c).toHaveClass(/is-on/, { timeout: 6000 });
+    const state = () =>
+      page.evaluate(() =>
+        (window as unknown as { __buddy: { state(): Record<string, unknown> } }).__buddy.state(),
+      );
+    await expect.poll(async () => (await state()).comfortable, { timeout: 10000 }).toBe(true);
+    const b = (await c.locator(".body").boundingBox())!;
+    // 掴んだポインターの id（投げる動きは、同じ id のイベントを続けて送る）
+    await page.evaluate(() =>
+      document.addEventListener(
+        "pointerdown",
+        (e) => Object.assign(window, { __pid: e.pointerId }),
+        { capture: true, once: true },
+      ),
+    );
+    await page.mouse.move(b.x + b.width / 2, b.y + 3);
+    await page.mouse.down();
+    await page.mouse.move(960, 480, { steps: 12 });
+    await expect(c).toHaveClass(/is-held/);
+    await page.waitForTimeout(400);
+    await page.evaluate(() => {
+      const el = document.querySelector("[data-companion] .body")!;
+      const xs: number[] = [];
+      Object.assign(window, { __xs: xs });
+      const rec = () => {
+        const r = el.getBoundingClientRect();
+        xs.push(r.left + r.width / 2);
+        if (xs.length < 120) requestAnimationFrame(rec);
+      };
+      requestAnimationFrame(rec);
+    });
+    // 右上へ速く動かしながら放す。テストの負荷で動きと放す間が空くと「止めてから放した」と
+    // 判定されるので、動かす・放すを続けて送る
+    await page.evaluate(() => {
+      const hop = document.querySelector("[data-companion] [data-buddy-hop]")!;
+      const pointerId = (window as unknown as { __pid: number }).__pid;
+      const send = (type: string, x: number, y: number) =>
+        hop.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId,
+            clientX: x,
+            clientY: y,
+            bubbles: true,
+            isPrimary: true,
+          }),
+        );
+      for (let k = 1; k <= 4; k++) send("pointermove", 960 + k * 8, 480 - k * 2);
+      send("pointerup", 992, 472);
+    });
+    await page.mouse.up();
+    await page.waitForTimeout(2200);
+    const xs = await page.evaluate(() => (window as unknown as { __xs: number[] }).__xs);
+    const hero = (await page.locator(".hero").boundingBox())!;
+    const trace = await page.evaluate(() =>
+      (window as unknown as { __buddy: { trace(): string } }).__buddy.trace(),
+    );
+    // 放したあとも右へ進み続け、内容の右端を越えて余白まで飛ぶ
+    expect(Math.max(...xs), trace).toBeGreaterThan(hero.x + hero.width + 40);
+    // 落ち着いたら目指す点に立つ
+    await expect
+      .poll(
+        async () => {
+          const s = await state();
+          return s.mode === "stand" && !s.running && s.anchored && s.restFree;
+        },
+        { timeout: 10000 },
+      )
+      .toBe(true);
+  });
+
   test("入口にもいて、画面を押しても見える", async ({ page }) => {
     await page.goto("/");
     const c = page.locator("[data-companion]");
