@@ -34,8 +34,8 @@ importers:
         specifier: 1.65.2
         version: 1.65.2
       budoux:
-        specifier: 0.10.4
-        version: 0.10.4
+        specifier: 0.10.5
+        version: 0.10.5
       linkedom:
         specifier: 0.18.15
         version: 0.18.15
@@ -1231,8 +1231,8 @@ packages:
     resolution: {integrity: sha512-DkVaaQHymRhpYEYo9x1oo7Q7B0Y6KJUsjm3c9eTyFDby4MHLBTwZ6ZDWBel5zrYxj1WsZgC5oLpiz+93MluXeA==}
     engines: {node: '>=20.19.0'}
 
-  budoux@0.10.4:
-    resolution: {integrity: sha512-pJ/hvOg5laDomwrg6eMWi00M3LwKysraItF6JtkNr0Rkw+vMVfOwOzuNmj20R6NSGG1Qmmg0lZaI9i9pZMstaw==}
+  budoux@0.10.5:
+    resolution: {integrity: sha512-OpW3vYMtCd+V90ItkUNhvkF0y/R8wTm2xyg350RK65u5kdkwXht1ZWvX/9iCzhZ1ahIHGtiS+uY50JaTg3W98g==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -3520,7 +3520,7 @@ snapshots:
 
   boolbase@2.0.0: {}
 
-  budoux@0.10.4:
+  budoux@0.10.5:
     dependencies:
       commander: 15.1.0
       linkedom: 0.18.15
