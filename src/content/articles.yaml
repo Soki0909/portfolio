@@ -15,3 +15,12 @@
   note: 共著（第3著者）
   url: https://www.interaction-ipsj.org/proceedings/2026/data/bib/2D60.html
   related: [works/4dx-home]
+
+- id: rich-readme
+  kind: article
+  title: 人に見せるREADMEをもっとリッチにしよう
+  date: "2026-12-19"
+  venue: Zenn
+  note: 学生ハッカソン Advent Calendar 2026 19日目
+  url: https://zenn.dev/9me/articles/a56f10b524878f
+  related: [works/recooplay]
