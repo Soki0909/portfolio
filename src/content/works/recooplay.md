@@ -13,6 +13,7 @@ tech: [Rust, Tauri, React, TypeScript, WebSocket, WebRTC, Windows API, SVG, CSS]
 links:
   - { label: GitHub, url: "https://github.com/jphacks/kz_2613", kind: repo }
   - { label: 紹介動画, url: "https://youtu.be/FlAFLxX7QEQ", kind: video }
+  - { label: READMEの記事を読む, url: "https://zenn.dev/9me/articles/a56f10b524878f", kind: article }
   - { label: 大会情報, url: "https://jphacks.com/2026/result/", kind: info }
 ---
 

@@ -1,4 +1,13 @@
 # 記事（外部サイトに掲載）と発表
+- id: rich-readme
+  kind: article
+  title: 人に見せるREADMEをもっとリッチにしよう
+  date: "2026-12-19"
+  venue: Zenn
+  note: 学生ハッカソン Advent Calendar 2026 19日目
+  url: https://zenn.dev/9me/articles/a56f10b524878f
+  related: [works/recooplay]
+
 - id: portfolio-intro
   kind: article
   title: 新しくポートフォリオを作りました！
