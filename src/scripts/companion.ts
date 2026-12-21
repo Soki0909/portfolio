@@ -116,7 +116,13 @@ interface Flags {
   bb: number;
   bottom: boolean;
 }
-const flagsOf = new WeakMap<Element, Flags>();
+/** 要素ごとの判定の控え。幅で変わる指定（狭い画面だけの線や隠し方）があるので、大きさが変わったら捨てる */
+let flagsOf = new WeakMap<Element, Flags>();
+let clippedOf = new WeakMap<Element, boolean>();
+addEventListener("resize", () => {
+  flagsOf = new WeakMap();
+  clippedOf = new WeakMap();
+});
 const visible = (c: string) =>
   c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c) && !/\/\s*0\)$/.test(c);
 
@@ -130,7 +136,7 @@ function flags(el: HTMLElement): Flags {
   f = {
     bg:
       (visible(cs.backgroundColor) && cs.backgroundColor !== bodyBg) ||
-      cs.backgroundImage !== "none",
+      (cs.backgroundImage !== "none" && !thinBackground(cs.backgroundSize)),
     bt: width(cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor),
     bb: width(cs.borderBottomWidth, cs.borderBottomStyle, cs.borderBottomColor),
     bottom: el.dataset.perch === "bottom",
@@ -140,12 +146,48 @@ function flags(el: HTMLElement): Flags {
 }
 
 /**
- * 相棒自身の部品などは足場にしない。
- * まだ現れていない要素（data-reveal）は足場に含める：画面の外を落ちるときに素通りしないように。
- * 画面に入るとすぐ現れ、少し下にずれていた分は足もとの確認（checkSupport）で合わせる
+ * 背景の画像が線ほどの細さか（リンクの下線は幅 0 の背景で、ポインターが乗ると伸びる）。
+ * 箱いっぱいの背景ではないので、箱の上端を足場にしない
+ */
+function thinBackground(size: string) {
+  return size
+    .split(",")[0]!
+    .trim()
+    .split(/\s+/)
+    .some((v) => /^-?[\d.]+(px|%)$/.test(v) && parseFloat(v) < (v.endsWith("%") ? 1 : 4));
+}
+
+/**
+ * 相棒自身の部品と、画面に描かれていない要素は足場にしない（#382）。
+ * 見えないのに箱だけ返す要素が、何もない所に足場を作っていた
  */
 function hiddenEl(el: Element) {
-  return !!el.closest(SKIP);
+  return !!el.closest(SKIP) || !rendered(el) || clipped(el);
+}
+
+/**
+ * 描かれている要素か。閉じた <details> の中身（開いたときの位置の箱を返す）、display: none・
+ * visibility: hidden の中、透明（ポインターが乗ると現れる矢印など）を除く
+ */
+function rendered(el: Element) {
+  return typeof el.checkVisibility === "function"
+    ? el.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+    : true;
+}
+
+/** 読み上げ専用に切り抜いた箱（clip: rect(0 0 0 0)）の中か。中身は箱からはみ出した位置を返す */
+function clipped(el: Element | null): boolean {
+  if (!el || el === document.body) return false;
+  let v = clippedOf.get(el);
+  if (v === undefined) {
+    const cs = getComputedStyle(el);
+    v =
+      cs.clip === "rect(0px, 0px, 0px, 0px)" ||
+      cs.clipPath.startsWith("inset(50%") ||
+      clipped(el.parentElement);
+    clippedOf.set(el, v);
+  }
+  return v;
 }
 
 interface World {
