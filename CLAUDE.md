@@ -51,7 +51,7 @@ src/
   pages/              ルーティング（index=入口、home、works、activities、about、articles、history、404）
   scripts/            クライアント JS：site.ts（見出しの線・ロゴと眼鏡の組み上がり）、entrance.ts（入口）、
                       transitions.inline.js（ページ間遷移。head に直接埋め込む）、history.ts（History）、
-                      companion.ts（相棒）、companion-viz.ts（相棒の経路探索の可視化）
+                      companion.ts（相棒）、companion-viz.ts・companion-viz-model.ts・companion-viz-panel.ts（相棒の経路探索の可視化：描画・表示用の状態・操作部。docs/design/route-viz.md）
   styles/             tokens.css（デザイントークン）、global.css
 integrations/         ビルド後に dist/_redirects を生成、見出しのフォントを作る
 scripts/verify-dist.mjs  公開物の安全検査（相棒の場所の参照も）

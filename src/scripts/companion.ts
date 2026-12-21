@@ -430,8 +430,12 @@ export interface VizPlan {
   /** 探索したときの見積もり時間（秒）と手数。直接跳ぶときは null */
   cost: number | null;
   steps: number | null;
-  /** 探索で確定した足場（左端・高さ・そこまでの時間） */
-  explored: [number, number, number][];
+  /** 探索で確定した足場（そこまでの時間の短い順。ダイクストラ法が確定した順と同じ） */
+  explored: { x1: number; x2: number; y: number; cost: number }[];
+  /** 探索の木：確定した各足場へ、いちばん早く着く一手（跳ぶ・降りる・歩いて移る）の線 */
+  tree: { pts: [number, number][]; cost: number }[];
+  /** 選んだ経路で着く足場の点と、そこまでの時間（秒） */
+  waypoints: { x: number; y: number; cost: number }[];
   at: number;
 }
 export interface VizScan {
@@ -442,18 +446,9 @@ export interface VizScan {
     free: [number, number][];
     made: boolean;
     floor: boolean;
-    /** 探索で確定した、そこまでの時間（秒） */
-    cost: number | undefined;
   }[];
   obstacles: Box[];
   anchors: [number, number][];
-  band: [number, number];
-  wide: [number, number];
-  /** いま実行している計画（なければ落ち着いている） */
-  plan: VizPlan | null;
-  /** スクロールの速さから見込んだ、目標帯の中心のずれ（px。下が正）と、そのときの速さ（px/秒） */
-  lead: number;
-  vel: number;
   loots: { x: number; y: number; item: string }[];
 }
 export interface VizLive {
@@ -476,6 +471,18 @@ export interface VizLive {
     T: number;
     at: number;
   } | null;
+  /** いま実行している計画（なければ落ち着いている） */
+  plan: VizPlan | null;
+  /** 画面（ヘッダーの下〜下端。ページの座標） */
+  view: { top: number; bottom: number };
+  /** 止まっているときの目標帯の中心（画面の高さのおよそ 48%） */
+  restMid: number;
+  /** 目標帯（スクロールの速さに応じてずれる。探索はこの中の目指す点を行き先にする） */
+  band: [number, number];
+  /** 続けてスクロールしているとき、跳ぶあいだに流れる分（速さ × 0.4 秒）だけ先の目標帯。ほかは null */
+  lead: [number, number] | null;
+  /** 落ち着いていられる範囲 */
+  wide: [number, number];
 }
 export interface VizProbe {
   scan: () => VizScan;
@@ -1194,6 +1201,8 @@ export function initCompanion() {
   let plan: VizPlan | null = null;
   /** 経路に沿って進んでいる最中（一歩ごとの跳躍で、計画を上書きしない） */
   let following = false;
+  /** 経路探索の表示が開いている（探索の木などの表示用のデータは、そのときだけ組み立てる） */
+  let vizShown = false;
   /** 直接跳ぶときの見込み：走って踏み切り点へ寄り、放物線で跳ぶ（approach・leap と同じ決め方） */
   const aim = (tx: number, ty: number, how: string, run = true, lift?: number) => {
     if (following) return;
@@ -1229,6 +1238,8 @@ export function initCompanion() {
       cost: null,
       steps: null,
       explored: [],
+      tree: [],
+      waypoints: [],
       at: performance.now(),
     };
   };
@@ -1983,10 +1994,13 @@ export function initCompanion() {
       path,
       from,
       goal,
+      /** 確定した足場：番号・そこまでの時間・一つ前の足場・着く x・着く一手 */
       explored: () => {
-        const out: [number, number][] = [];
-        for (let i = 0; i < n; i++) if (fin[i]) out.push([i, dist[i]!]);
-        return out;
+        const out: { i: number; cost: number; prev: number; x: number; via: Edge | null }[] = [];
+        for (let i = 0; i < n; i++)
+          if (fin[i])
+            out.push({ i, cost: dist[i]!, prev: prev[i]!, x: entry[i]!, via: via[i] ?? null });
+        return out.sort((a, b) => a.cost - b.cost);
       },
     };
   }
@@ -2228,62 +2242,53 @@ export function initCompanion() {
     return true;
   }
 
+  /** 一手（歩いて移る・跳ぶ・降りる）を、表示する線にする。cx はその足場に着いたときの x */
+  const edgeSegs = (e: Edge, A: Surface, B: Surface, cx: number) => {
+    const segs: VizSeg[] = [];
+    const walk = (x1: number, y1: number, x2: number, y2: number) =>
+      segs.push({
+        kind: "walk",
+        pts: [
+          [x1, y1],
+          [x2, y2],
+        ],
+      });
+    if (e.kind === "walk") {
+      walk(cx, A.y, e.x, A.y);
+      cx = clamp(e.x, B.x1, B.x2);
+      if (Math.abs(B.y - A.y) > 0.5) walk(cx, A.y, cx, B.y);
+    } else if (e.kind === "jump") {
+      walk(cx, A.y, e.fromX, A.y);
+      const rise = Math.max(0, A.y - B.y) + W * 0.45 + Math.abs(e.x - e.fromX) * 0.08;
+      segs.push({ kind: "arc", pts: arc(e.fromX, A.y, e.x, B.y, rise) });
+      cx = e.x;
+    } else {
+      const ex = e.edgeX - e.dir;
+      walk(cx, A.y, ex, A.y);
+      const lx = clamp(e.edgeX + e.dir * Math.max(16, W * 0.7), B.x1 + 2, B.x2 - 2);
+      segs.push({ kind: "arc", pts: arc(ex, A.y, lx, B.y, W * 0.45 + Math.abs(lx - ex) * 0.08) });
+      cx = lx;
+    }
+    return { segs, cx };
+  };
+
   /**
-   * 経路の最初の一歩を進む（目指す点に着いていれば、そこまで歩く）。
-   * 歩いているあいだに画面が大きく動いたら、経路が古くなっているのでやめる（次の一手で選び直す。#154）
+   * 探索の結果を、表示するもの（選んだ経路の線・経由点・行き先・確定した足場・探索の木）にする。
+   * どれも探索が実際に求めた値で、表示のために探索し直さない
    */
-  /** 探索の結果を、表示する線（歩く・跳ぶ放物線）にする */
-  const segsOf = (r: NonNullable<ReturnType<typeof search>>, w: World) => {
+  const vizOf = (r: NonNullable<ReturnType<typeof search>>, w: World) => {
     const S = w.surfaces;
     const segs: VizSeg[] = [];
+    const waypoints: VizPlan["waypoints"] = [];
+    const found = vizShown ? r.explored() : [];
+    const costOf = new Map(found.map((f) => [f.i, f.cost]));
     let cx = x;
     r.path.forEach((e, k) => {
-      const A = S[r.from[k]!]!;
       const B = S[e.to]!;
-      if (e.kind === "walk") {
-        segs.push({
-          kind: "walk",
-          pts: [
-            [cx, A.y],
-            [e.x, A.y],
-          ],
-        });
-        cx = clamp(e.x, B.x1, B.x2);
-        if (Math.abs(B.y - A.y) > 0.5)
-          segs.push({
-            kind: "walk",
-            pts: [
-              [cx, A.y],
-              [cx, B.y],
-            ],
-          });
-      } else if (e.kind === "jump") {
-        segs.push({
-          kind: "walk",
-          pts: [
-            [cx, A.y],
-            [e.fromX, A.y],
-          ],
-        });
-        const rise = Math.max(0, A.y - B.y) + W * 0.45 + Math.abs(e.x - e.fromX) * 0.08;
-        segs.push({ kind: "arc", pts: arc(e.fromX, A.y, e.x, B.y, rise) });
-        cx = e.x;
-      } else {
-        const ex = e.edgeX - e.dir;
-        segs.push({
-          kind: "walk",
-          pts: [
-            [cx, A.y],
-            [ex, A.y],
-          ],
-        });
-        const lx = clamp(e.edgeX + e.dir * Math.max(16, W * 0.7), B.x1 + 2, B.x2 - 2);
-        segs.push({
-          kind: "arc",
-          pts: arc(ex, A.y, lx, B.y, W * 0.45 + Math.abs(lx - ex) * 0.08),
-        });
-        cx = lx;
-      }
+      const step = edgeSegs(e, S[r.from[k]!]!, B, cx);
+      segs.push(...step.segs);
+      cx = step.cx;
+      waypoints.push({ x: cx, y: B.y, cost: costOf.get(e.to) ?? 0 });
     });
     const gy = S[r.goal]!.y;
     segs.push({
@@ -2293,18 +2298,35 @@ export function initCompanion() {
         [r.restX, gy],
       ],
     });
-
-    return { segs, goal: { x: r.restX, y: S[r.goal]!.y } };
+    const entryOf = new Map(found.map((f) => [f.i, f.x]));
+    const tree: VizPlan["tree"] = [];
+    for (const f of found) {
+      if (!f.via || f.prev < 0) continue;
+      const A = S[f.prev]!;
+      // 着いたあとの歩きを除いた、移る動きの線（跳ぶ・降りるは放物線）
+      const { segs: es } = edgeSegs(f.via, A, S[f.i]!, entryOf.get(f.prev) ?? A.x1);
+      const move = es.filter((sg) => sg.kind === "arc");
+      tree.push({ pts: (move.length ? move : es.slice(-1)).flatMap((sg) => sg.pts), cost: f.cost });
+    }
+    return {
+      segs,
+      goal: { x: r.restX, y: gy },
+      waypoints,
+      tree,
+      explored: found.map((f) => ({ x1: S[f.i]!.x1, x2: S[f.i]!.x2, y: S[f.i]!.y, cost: f.cost })),
+    };
   };
 
+  /**
+   * 経路の最初の一歩を進む（目指す点に着いていれば、そこまで歩く）。
+   * 歩いているあいだに画面が大きく動いたら、経路が古くなっているのでやめる（次の一手で選び直す。#154）
+   */
   async function advance(r: NonNullable<ReturnType<typeof search>>, w: World): Promise<boolean> {
-    const S = w.surfaces;
     plan = {
       how: intent,
-      ...segsOf(r, w),
+      ...vizOf(r, w),
       cost: r.cost,
       steps: r.steps,
-      explored: r.explored().map(([i, c]) => [S[i]!.x1, S[i]!.y, c] as [number, number, number]),
       at: performance.now(),
     };
     following = true;
@@ -3139,58 +3161,65 @@ export function initCompanion() {
 
   /* ---------- 経路探索の可視化（フッターの切り替え。scripts/companion-viz.ts） ---------- */
   const probe: VizProbe = {
+    // 足場を測るが、相棒の world は書き換えない（表示の有無で動きを変えない。#374）
     scan: () => {
       const v = view();
       const h = v.bottom - v.top;
-      const w = refresh(v.top - h * 0.3, v.bottom + h * 0.3);
-      const band = bandOf(v);
-      const wide = { ...band, y1: v.top + D.head + h * 0.2, y2: v.bottom - h * 0.22 };
-      const S = w.surfaces;
-      const p = plan;
-      const costAt = (q: Surface) =>
-        p?.explored.find(([x1, y1]) => Math.abs(x1 - q.x1) < 2 && Math.abs(y1 - q.y) < 2)?.[2];
+      const w = measure(v.top - h * 0.3, v.bottom + h * 0.3, bars, D.head, D.body + 6);
       const anchors: [number, number][] = [];
-      for (const q of S)
+      for (const q of w.surfaces)
         if (q.y >= v.top && q.y <= v.bottom)
           for (const a of anchorsOf(q, v.left, v.right)) anchors.push([a, q.y]);
       return {
-        surfaces: S.map((q) => ({
+        surfaces: w.surfaces.map((q) => ({
           x1: q.x1,
           x2: q.x2,
           y: q.y,
           free: q.free,
           made: !!q.made,
           floor: !!q.floor,
-          cost: costAt(q),
         })),
         obstacles: w.obstacles,
         anchors,
-        band: [band.y1, band.y2],
-        wide: [wide.y1, wide.y2],
-        plan: p,
-        lead: (band.y1 + band.y2) / 2 - (v.top + h * 0.48),
-        vel: velocity(),
         loots: loots.map((l) => ({ x: l.x, y: l.y, item: l.item })),
       };
     },
-    live: () => ({
-      x,
-      y,
-      W,
-      body: D.body,
-      head: D.head,
-      mode,
-      phase,
-      intent,
-      vel: velocity(),
-      flight,
-    }),
+    // 毎フレーム呼ぶ。目標帯はスクロールに合わせて求め直す（測定より安い）
+    live: () => {
+      const v = view();
+      const h = v.bottom - v.top;
+      const band = bandOf(v);
+      const lead = sustained() ? leadOf(band, v) : null;
+      return {
+        x,
+        y,
+        W,
+        body: D.body,
+        head: D.head,
+        mode,
+        phase,
+        intent,
+        vel: velocity(),
+        flight,
+        plan,
+        view: { top: v.top, bottom: v.bottom },
+        // 速さが 0 のときの目標帯の中心（bandOf と同じ式）
+        restMid:
+          (Math.max(v.top + D.head + 8, v.top + D.head + h * 0.34) +
+            Math.min(v.bottom - 8, v.top + h * 0.62)) /
+          2,
+        band: [band.y1, band.y2],
+        lead: lead ? [lead.y1, lead.y2] : null,
+        wide: [v.top + D.head + h * 0.2, v.bottom - h * 0.22],
+      };
+    },
   };
   const vizButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-viz-toggle]")];
   let vizEnabled = false;
   let unmountViz: (() => void) | null = null;
   const setViz = async (on: boolean) => {
     vizEnabled = on;
+    vizShown = on;
     try {
       if (on) localStorage.setItem(VIZ_STORE, "1");
       else localStorage.removeItem(VIZ_STORE);

@@ -614,6 +614,42 @@ test.describe("相棒", () => {
     await expect(page.locator("[data-viz-toggle]")).toHaveAttribute("aria-pressed", "false");
   });
 
+  test("経路探索：凡例・しくみを開閉でき、バーは画面を塞がない", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("kume-buddy-viz", "1"));
+    await page.goto("/about");
+    const hud = page.locator(".buddy-viz-hud");
+    await expect(hud).toBeVisible();
+    // 常に出すのは細いバーだけ（画面の高さの 1 割以下）
+    const bar = await hud.locator(".bar").boundingBox();
+    const vh = page.viewportSize()!.height;
+    expect(bar!.height).toBeLessThanOrEqual(vh * 0.1);
+    await expect(hud.locator("[data-now]")).not.toBeEmpty();
+    const legendBtn = hud.getByRole("button", { name: "凡例" });
+    const howBtn = hud.getByRole("button", { name: "しくみ" });
+    const legend = page.locator("#buddy-viz-legend");
+    const how = page.locator("#buddy-viz-how");
+    await expect(legend).toBeHidden();
+    await legendBtn.click();
+    await expect(legendBtn).toHaveAttribute("aria-expanded", "true");
+    await expect(legend).toBeVisible();
+    await expect(legend).toContainText("選んだ経路");
+    // 開くのは 1 つだけ
+    await howBtn.click();
+    await expect(legend).toBeHidden();
+    await expect(how).toBeVisible();
+    await expect(how).toContainText("ダイクストラ法");
+    // Escape で閉じ、押したボタンへフォーカスを戻す
+    await page.keyboard.press("Escape");
+    await expect(how).toBeHidden();
+    await expect(howBtn).toBeFocused();
+    // 内部の値：凡例の項目と値の行が増え、閲覧者ごとに覚える
+    await howBtn.click();
+    await how.getByText("内部の値も表示").click();
+    await expect(hud.locator("[data-vals]")).toBeVisible();
+    await page.reload();
+    await expect(page.locator(".buddy-viz-hud [data-vals]")).toBeVisible();
+  });
+
   test("経路探索の読み込み中にオフにすると表示が開かない", async ({ page }) => {
     const module = "**/_astro/companion-viz.*.js";
     const { promise: resume, resolve } = Promise.withResolvers<void>();
