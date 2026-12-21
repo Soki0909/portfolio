@@ -331,6 +331,58 @@ test.describe("相棒", () => {
     expect(found, "境目のある足場が見つかる").toBe(true);
   });
 
+  test("見えていない要素には足場を作らない：閉じた折りたたみの中身・透明な矢印（#382）", async ({
+    page,
+  }) => {
+    type S = { x1: number; x2: number; y: number; made?: boolean; floor?: boolean };
+    const surfaces = () =>
+      page.evaluate(() =>
+        (window as unknown as { __buddy: { world(): { surfaces: S[] } } }).__buddy
+          .world()
+          .surfaces.filter((s) => !s.made && !s.floor)
+          .map((s) => ({ x1: s.x1, x2: s.x2, y: s.y })),
+      );
+
+    // About：閉じた「それより前の受賞・発表」の下から、次の見出しまでは何も描かれていない
+    await page.goto("/about?buddy-debug");
+    await expect(page.locator("[data-companion]")).toHaveClass(/is-on/);
+    const details = page.locator("details:not([open])").first();
+    await details.evaluate((d) => scrollTo(0, d.getBoundingClientRect().top + scrollY - 200));
+    const gap = await details.evaluate((d) => {
+      const top = d.querySelector("summary")!.getBoundingClientRect().bottom + scrollY;
+      const next = d.closest("section")!.nextElementSibling!.getBoundingClientRect().top + scrollY;
+      return [top + 1, next - 1] as const;
+    });
+    expect(gap[1] - gap[0]).toBeGreaterThan(20);
+    const inGap = (await surfaces()).filter((s) => s.y > gap[0] && s.y < gap[1]);
+    expect(inGap).toEqual([]);
+
+    // Works：ポインターが乗るまで透明なカードの矢印
+    await page.goto("/works?buddy-debug");
+    await expect(page.locator("[data-companion]")).toHaveClass(/is-on/);
+    await page
+      .locator(".card .arrow")
+      .first()
+      .evaluate((a) => scrollTo(0, a.getBoundingClientRect().top + scrollY - innerHeight / 2));
+    const arrows = await page.locator(".card .arrow").evaluateAll((list) =>
+      list
+        .map((a) => a.getBoundingClientRect())
+        .filter((r) => r.bottom > 0 && r.top < innerHeight)
+        .map((r) => ({
+          x1: r.left + scrollX,
+          x2: r.right + scrollX,
+          y1: r.top + scrollY,
+          y2: r.bottom + scrollY,
+        })),
+    );
+    expect(arrows.length).toBeGreaterThan(0);
+    const S = await surfaces();
+    for (const a of arrows)
+      expect(
+        S.filter((s) => s.x1 >= a.x1 - 1 && s.x2 <= a.x2 + 1 && s.y >= a.y1 - 1 && s.y <= a.y2 + 1),
+      ).toEqual([]);
+  });
+
   test("掴んで運べ、放すと落ちて目指す点へ戻る。リンクは押されない", async ({ page }) => {
     await page.goto("/works?buddy-debug");
     const c = page.locator("[data-companion]");
