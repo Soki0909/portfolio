@@ -114,10 +114,12 @@ export const statusOf = (plan: VizPlan | null, intent: string) => {
   }
   if (plan.cost !== null) {
     if (!plan.steps) return "同じ足場の上を、目指す点まで歩く";
-    const sec = plan.cost.toFixed(1);
+    // 数と単位の間は改行しない空白、「・」の後は WORD JOINER（2 行に折るときは「、」の後で折る）
+    const n = (v: number | string, unit: string) => `${v}\u00a0${unit}`;
+    const route = `${n(plan.steps, "手")}・\u2060${n(plan.cost.toFixed(1), "秒")}`;
     return plan.explored.length
-      ? `足場 ${plan.explored.length} 本を調べ、${plan.steps} 手・${sec} 秒の経路を選んだ`
-      : `最短経路：${plan.steps} 手・${sec} 秒`;
+      ? `足場\u00a0${n(plan.explored.length, "本")}を調べ、${route}の経路を選んだ`
+      : `最短経路：${route}`;
   }
   return plan.how;
 };

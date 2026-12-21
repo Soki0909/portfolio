@@ -371,6 +371,7 @@ const item = page.item;
     justify-content: center;
     min-width: 0;
     margin: 0;
+    min-height: 3.25rem;
     padding: 0.25rem var(--space-3);
     line-height: 1.35;
   }
@@ -389,11 +390,15 @@ const item = page.item;
     overflow: visible;
   }
 
+  /* 判断の一文は 2 行まで（バーの高さは 2 行分で固定し、文の長さで変えない）。省略すると読めないので折り返す */
   .buddy-viz-hud .now {
+    display: -webkit-box;
     overflow: hidden;
     color: var(--color-muted);
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .buddy-viz-hud .tab,
@@ -448,6 +453,8 @@ const item = page.item;
     font-family: var(--font-mono);
     font-size: var(--text-2xs);
     font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
 
   .buddy-viz-hud[data-detail] .vals {
@@ -716,16 +723,7 @@ const item = page.item;
     }
 
     .buddy-viz-hud .text {
-      min-height: 3.25rem;
       padding-inline: var(--space-2);
-    }
-
-    /* 判断の一文は 2 行まで（高さは変えない） */
-    .buddy-viz-hud .now {
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-      white-space: normal;
     }
 
     .buddy-viz-hud .tab {

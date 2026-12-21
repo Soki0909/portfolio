@@ -113,6 +113,24 @@ export function mountViz(probe: VizProbe, close: () => void) {
     ctx.lineTo(x2, y);
     ctx.stroke();
   };
+  /**
+   * 同じ色・太さ・濃さの線をまとめて 1 回で描く。線ごとに stroke すると、足場が数百本ある画面では
+   * 描く命令が多すぎて、Android の実機でスクロール中のフレームが落ちた（GPU の処理が倍になった）
+   */
+  const batch = (add: () => void) => {
+    ctx.beginPath();
+    add();
+    ctx.stroke();
+  };
+  const seg = (x1: number, y1: number, x2: number, y2: number) => {
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+  };
+  const poly = (pts: Pt[], sx: number, sy: number) => {
+    if (pts.length < 2) return;
+    ctx.moveTo(pts[0]![0] - sx, pts[0]![1] - sy);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i]![0] - sx, pts[i]![1] - sy);
+  };
   const arrowHead = (x: number, y: number, dir: 1 | -1, s: number) => {
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -255,14 +273,19 @@ export function mountViz(probe: VizProbe, close: () => void) {
       ctx.globalAlpha = 0.22;
       ctx.strokeStyle = pal.ground;
       ctx.lineWidth = 1;
-      for (const o of scan.obstacles) {
-        if (o.y2 < sy || o.y1 > sy + vh) continue;
-        ctx.strokeRect(o.x1 - sx + 0.5, o.y1 - sy + 0.5, o.x2 - o.x1 - 1, o.y2 - o.y1 - 1);
-      }
+      batch(() => {
+        for (const o of scan!.obstacles) {
+          if (o.y2 < sy || o.y1 > sy + vh) continue;
+          ctx.rect(o.x1 - sx + 0.5, o.y1 - sy + 0.5, o.x2 - o.x1 - 1, o.y2 - o.y1 - 1);
+        }
+      });
       // 落ち着いていられる範囲
       ctx.globalAlpha = 0.5;
       ctx.setLineDash([2, 4]);
-      for (const yy of live.wide) hline(0, vw, Math.round(yy - sy) + 0.5);
+      batch(() => {
+        for (const yy of live.wide)
+          seg(0, Math.round(yy - sy) + 0.5, vw, Math.round(yy - sy) + 0.5);
+      });
       ctx.setLineDash([]);
     }
 
@@ -271,34 +294,37 @@ export function mountViz(probe: VizProbe, close: () => void) {
 
     // 足場：立ち止まれる区間（ふさがった区間は内部の値のときだけ）
     ctx.strokeStyle = pal.ground;
-    for (const s of scan.surfaces) {
-      if (s.floor || !inView(s.y)) continue;
-      const y = Math.round(s.y - sy) + 0.5;
-      if (detail) {
-        ctx.globalAlpha = pal.groundA * 0.7;
-        ctx.lineWidth = 1;
-        ctx.setLineDash([1, 3]);
-        hline(s.x1 - sx, s.x2 - sx, y);
-        ctx.setLineDash([]);
-      }
-      ctx.globalAlpha = pal.groundA;
-      ctx.lineWidth = s.made ? 2.5 : 1;
-      for (const [a, b] of s.free) hline(a - sx, b - sx, y);
+    const shown = scan.surfaces.filter((s) => !s.floor && inView(s.y));
+    const yOf = (s: VizScan["surfaces"][number]) => Math.round(s.y - sy) + 0.5;
+    if (detail) {
+      ctx.globalAlpha = pal.groundA * 0.7;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([1, 3]);
+      batch(() => {
+        for (const s of shown) seg(s.x1 - sx, yOf(s), s.x2 - sx, yOf(s));
+      });
+      ctx.setLineDash([]);
+    }
+    ctx.globalAlpha = pal.groundA;
+    for (const made of [false, true]) {
+      ctx.lineWidth = made ? 2.5 : 1;
+      batch(() => {
+        for (const s of shown)
+          if (s.made === made) for (const [a, b] of s.free) seg(a - sx, yOf(s), b - sx, yOf(s));
+      });
     }
 
     // 予測：帯の中の目指す点（行き先の候補）。帯の外は内部の値のときだけ
     const [bb1, bb2] = live.band;
     ctx.lineWidth = 1.5;
-    for (const [ax, ay] of scan.anchors) {
-      if (!inView(ay)) continue;
-      const inBand = ay >= bb1 && ay <= bb2;
-      if (!inBand && !detail) continue;
+    for (const inBand of detail ? [false, true] : [true]) {
       ctx.globalAlpha = inBand ? 0.95 : 0.4;
       ctx.strokeStyle = inBand ? pal.predict : pal.ground;
-      ctx.beginPath();
-      ctx.moveTo(ax - sx, ay - sy - 2);
-      ctx.lineTo(ax - sx, ay - sy - 8);
-      ctx.stroke();
+      batch(() => {
+        for (const [ax, ay] of scan!.anchors)
+          if (inView(ay) && (ay >= bb1 && ay <= bb2) === inBand)
+            seg(ax - sx, ay - sy - 2, ax - sx, ay - sy - 8);
+      });
     }
 
     // 置いてある物（拾いに行く先になる）
@@ -341,23 +367,39 @@ export function mountViz(probe: VizProbe, close: () => void) {
     if (t) {
       const p = t.plan;
       // 探索：確定した足場と、各足場へいちばん早く着く一手（確定した順に灯す）
+      // 灯りきったものはまとめて描き、灯っている途中のものだけ 1 本ずつ濃さを変えて描く
       ctx.strokeStyle = pal.path;
+      ctx.lineWidth = 1.5;
+      const lit: typeof p.explored = [];
       for (const e of p.explored) {
         if (!inView(e.y)) continue;
         const a = tracks.nodeAlpha(t, e.cost, now);
-        if (a <= 0) continue;
-        ctx.globalAlpha = 0.55 * a;
-        ctx.lineWidth = 1.5;
-        hline(e.x1 - sx, e.x2 - sx, Math.round(e.y - sy) + 0.5);
+        if (a >= 1) lit.push(e);
+        else if (a > 0) {
+          ctx.globalAlpha = 0.55 * a;
+          hline(e.x1 - sx, e.x2 - sx, Math.round(e.y - sy) + 0.5);
+        }
       }
+      ctx.globalAlpha = 0.55;
+      batch(() => {
+        for (const e of lit)
+          seg(e.x1 - sx, Math.round(e.y - sy) + 0.5, e.x2 - sx, Math.round(e.y - sy) + 0.5);
+      });
       ctx.setLineDash([2, 3]);
       ctx.lineWidth = 1;
+      const litTree: typeof p.tree = [];
       for (const e of p.tree) {
         const a = tracks.nodeAlpha(t, e.cost, now);
-        if (a <= 0) continue;
-        ctx.globalAlpha = 0.5 * a;
-        stroke(e.pts, sx, sy);
+        if (a >= 1) litTree.push(e);
+        else if (a > 0) {
+          ctx.globalAlpha = 0.5 * a;
+          stroke(e.pts, sx, sy);
+        }
       }
+      ctx.globalAlpha = 0.5;
+      batch(() => {
+        for (const e of litTree) poly(e.pts, sx, sy);
+      });
       ctx.setLineDash([]);
       if (detail) {
         ctx.font = `9px ${font}`;
@@ -479,9 +521,15 @@ export function mountViz(probe: VizProbe, close: () => void) {
       valsAt = now;
       const n = scan?.surfaces.length ?? 0;
       const shift = Math.round((live.band[0] + live.band[1]) / 2 - live.restMid);
-      panel.values(
-        `${live.mode}${live.phase ? ` / ${live.phase}` : ""} · ${Math.round(live.vel)} px/秒 · 帯のずれ ${shift} px · 足場 ${n} 本 · 確定 ${live.plan?.explored.length ?? 0} 本`,
-      );
+      // 項目の中では折らない（「確定／0 本」と分かれないように）。折るのは項目の区切りだけ
+      const items = [
+        `${live.mode}${live.phase ? ` / ${live.phase}` : ""}`,
+        `${Math.round(live.vel)} px/秒`,
+        `帯のずれ ${shift} px`,
+        `足場 ${n} 本`,
+        `確定 ${live.plan?.explored.length ?? 0} 本`,
+      ];
+      panel.values(items.map((s) => s.replaceAll(" ", "\u00a0")).join(" · "));
     }
     const settled = smooth(live, now);
     const next = `${scrollX},${scrollY},${Math.round(live.x)},${Math.round(live.y)}`;
