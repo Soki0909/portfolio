@@ -81,12 +81,14 @@ export function mountViz(probe: VizProbe, close: () => void) {
 
   /* ---------- キャンバスの大きさ ---------- */
   let dpr = 1;
+  // 描く大きさは、キャンバスが実際に表示されている大きさに合わせる。innerWidth だと PC では
+  // スクロールバーの分だけ広く描いて横に縮み、右へ行くほど線が本文からずれた（最大 15px）
   let vw = innerWidth;
   let vh = innerHeight;
   const resize = () => {
     dpr = Math.min(2, devicePixelRatio || 1);
-    vw = innerWidth;
-    vh = innerHeight;
+    vw = canvas.clientWidth || innerWidth;
+    vh = canvas.clientHeight || innerHeight;
     canvas.width = Math.round(vw * dpr);
     canvas.height = Math.round(vh * dpr);
     scanAt = -Infinity;
@@ -97,6 +99,9 @@ export function mountViz(probe: VizProbe, close: () => void) {
   let scanY = NaN;
   let lastMode = "";
   resize();
+  // 窓の大きさのほか、スクロールバーの出入り・アドレスバーの伸び縮みでも表示の大きさは変わる
+  const sizeObserver = new ResizeObserver(resize);
+  sizeObserver.observe(canvas);
   addEventListener("resize", resize);
 
   /* ---------- 描く道具 ---------- */
@@ -545,6 +550,7 @@ export function mountViz(probe: VizProbe, close: () => void) {
   return () => {
     cancelAnimationFrame(raf);
     removeEventListener("resize", resize);
+    sizeObserver.disconnect();
     themeObserver.disconnect();
     scheme.removeEventListener("change", readPalette);
     panel.destroy();

@@ -650,6 +650,47 @@ test.describe("相棒", () => {
     await expect(page.locator(".buddy-viz-hud [data-vals]")).toBeVisible();
   });
 
+  test("経路探索：開いたまま幅を変えても、描く大きさと操作部が画面に合う", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("kume-buddy-viz", "1"));
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/about");
+    const hud = page.locator(".buddy-viz-hud");
+    await expect(hud).toBeVisible();
+    await hud.getByRole("button", { name: "凡例" }).click();
+    // 横向きのスマホ（低い画面）も含め、PC の幅とスマホの幅（40rem）をまたいで行き来する
+    for (const [width, height] of [
+      [1024, 800],
+      [639, 800],
+      [390, 844],
+      [844, 390],
+      [1280, 800],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const c = document.querySelector<HTMLCanvasElement>("canvas.buddy-viz")!;
+            const d = Math.min(2, devicePixelRatio || 1);
+            // 描く大きさ（スクロールバーの分を除いた表示の大きさ）と、キャンバスの表示の大きさが一致する
+            return (
+              Math.abs(c.width / d - c.clientWidth) <= 1 &&
+              Math.abs(c.height / d - c.clientHeight) <= 1
+            );
+          }),
+        )
+        .toBe(true);
+      const bar = (await hud.locator(".bar").boundingBox())!;
+      const sheet = (await page.locator("#buddy-viz-legend").boundingBox())!;
+      const header = (await page.locator(".site-header").boundingBox())!;
+      expect(bar.x).toBeGreaterThanOrEqual(0);
+      expect(bar.x + bar.width).toBeLessThanOrEqual(width);
+      expect(bar.y + bar.height).toBeLessThanOrEqual(height);
+      // 凡例は画面の中に収まり、上のヘッダーに重ならない
+      expect(sheet.x + sheet.width).toBeLessThanOrEqual(width);
+      expect(sheet.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+    }
+  });
+
   test("経路探索の読み込み中にオフにすると表示が開かない", async ({ page }) => {
     const module = "**/_astro/companion-viz.*.js";
     const { promise: resume, resolve } = Promise.withResolvers<void>();

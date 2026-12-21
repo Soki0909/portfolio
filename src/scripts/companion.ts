@@ -411,6 +411,8 @@ interface Loot {
   anchor: Element | null;
   ox: number;
   oy: number;
+  /** 置いたときの画面の幅（変わったら置ける所を探し直す） */
+  width: number;
   /** ここで持ち替えたばかり（画面から外れるまで、もう一度は拾わない） */
   visited: boolean;
   /** 拾いに行った回数（届かないときにあきらめる） */
@@ -1671,6 +1673,7 @@ export function initCompanion() {
       anchor: target,
       ox: 0,
       oy: 0,
+      width: document.documentElement.clientWidth,
       visited: false,
       tries: 0,
     };
@@ -1695,7 +1698,24 @@ export function initCompanion() {
   };
   /** 画面の大きさや文字の折り返しが変わったら、置き場所の要素に合わせて動かす */
   const syncLoots = (w: World | null) => {
+    const width = document.documentElement.clientWidth;
+    const kept = world;
+    let moved = false;
     for (const l of loots) {
+      // 幅が変わると行の折り返しが変わる。要素からの距離のままだと、見出しの右端の近くに置いた物が
+      // 幅を狭めたときに画面の外へ残り、横にスクロールできてしまった。置ける所を探し直す
+      if (l.anchor?.isConnected && l.width !== width) {
+        l.width = width;
+        const at = slotOn(l.anchor) ?? (l.anchor.parentElement && slotOn(l.anchor.parentElement));
+        moved = true;
+        if (at) {
+          l.x = at.x;
+          l.y = at.y;
+          drawLoot(l);
+          pin(l);
+          continue;
+        }
+      }
       if (l.anchor?.isConnected) {
         const r = l.anchor.getBoundingClientRect();
         const nx = r.left + scrollX + l.ox;
@@ -1718,7 +1738,16 @@ export function initCompanion() {
           drawLoot(l);
         }
       }
+      // 置ける所が見つからなくても、画面の外には出さない
+      const half = lootSize(l.item).w / 2 + 2;
+      if (l.x > width - half) {
+        l.x = width - half;
+        drawLoot(l);
+        pin(l);
+      }
     }
+    // 置き場所を探すために測り直した足場で、相棒の足場を置き換えない
+    if (moved) world = kept;
   };
   /** 拾いに行く物：画面の中ほどにあり、持っている物と違い、ここで持ち替えたばかりではない */
   const wantedLoot = (v: ReturnType<typeof view>) => {
@@ -2820,6 +2849,11 @@ export function initCompanion() {
   };
   new ResizeObserver(checkSupport).observe(document.body);
   addEventListener("resize", checkSupport);
+  // 幅が変わったら、置いてある物はその場で置き直す（待つと、画面の外に残った物の分だけスマホが
+  // ページを縮小して表示した。相棒が立っているかどうかに関係なく動かしてよい）
+  addEventListener("resize", () => {
+    if (loots.length) syncLoots(null);
+  });
   setInterval(() => {
     if (document.visibilityState === "visible") checkSupport();
   }, 1000);
