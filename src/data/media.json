@@ -208,7 +208,7 @@
     ]
   },
   "works/screact": {
-    "source": "Screactチームの資料（紹介画像、THE HACK 2026 本戦の発表資料）、デモ動画（2026年8月）",
+    "source": "Screactチームの資料（紹介画像、THE HACK 2026 本戦の発表資料）",
     "images": [
       {
         "file": "works-screact/01.webp",
@@ -224,7 +224,7 @@
       },
       {
         "file": "works-screact/04.webp",
-        "alt": "普通のモニターに、指を動かして線を描いている様子"
+        "alt": "発表の最後のスライド。「描いて、動かせる画面へ」の言葉と、手が文字をつまむScreactのロゴ、キャラクター"
       }
     ]
   },

@@ -14,6 +14,8 @@ links:
   - { label: 大学広報, url: "https://www.kanazawa-it.ac.jp/kitnews/2026/0902_hack.html", kind: info }
   - { label: 大会情報（THE HACK 2026）, url: "https://thehack.nxtend.or.jp/", kind: info }
   - { label: 大会情報（技育展2026）, url: "https://geek.supporterz.jp/geekten/2026", kind: info }
+videos:
+  - { title: アプリの起動から、指で線を描き、画面の文字を動かすまで（33秒、音声なし）, src: /assets/videos/screact/demo.mp4, poster: /assets/videos/screact/demo.webp }
 ---
 
 ## 作品について
