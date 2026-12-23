@@ -208,7 +208,7 @@
     ]
   },
   "works/screact": {
-    "source": "Screactチームの資料（紹介画像）、デモ動画（2026年8月）",
+    "source": "Screactチームの資料（紹介画像、THE HACK 2026 本戦の発表資料）、デモ動画（2026年8月）",
     "images": [
       {
         "file": "works-screact/01.webp",
@@ -216,11 +216,11 @@
       },
       {
         "file": "works-screact/02.webp",
-        "alt": "スマートフォンで起動したScreactのアプリ"
+        "alt": "操作の流れの図。画面の前で手を動かすと、スマートフォンが手の21点を検出し、WebSocketでPCへ送る。PCがジェスチャーと指先の位置から操作を判定し、画面に線が描かれる"
       },
       {
         "file": "works-screact/03.webp",
-        "alt": "Screactを使う機材。スタンドに立てたスマートフォン、ノートPC、普通のモニター"
+        "alt": "設定の流れの図。アプリを起動してスマートフォンを置き、PCで探すと、同じLAN内での接続と画面との位置合わせが自動で進み、準備が完了する"
       },
       {
         "file": "works-screact/04.webp",

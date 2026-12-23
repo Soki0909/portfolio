@@ -214,14 +214,6 @@ button {
   margin-top: var(--space-1);
 }
 
-/* 本文の図（発表資料のスライドなど）。本文の幅いっぱいに、縦横比を保って出す */
-.prose img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: var(--border);
-}
-
 /*
  * 見出しの線は、画面に入ったときに引く（data-reveal に is-in が付く。SectionHeading）。
  * 要素ごとに下から現れる動きは、情報を伝えないので付けない（#237）。
