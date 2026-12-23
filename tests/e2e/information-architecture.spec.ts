@@ -92,7 +92,7 @@ test.describe("詳細", () => {
   test("リンクのない種類（公開リポジトリなし）は主リンクを作らない", async ({ page }) => {
     await page.goto("/works/screact");
     await expect(page.locator(".actions")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /大会情報/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /大会情報（THE HACK 2026）/ })).toBeVisible();
   });
 });
 
