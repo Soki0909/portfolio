@@ -214,58 +214,12 @@ button {
   margin-top: var(--space-1);
 }
 
-/*
- * 本文の処理の流れの図（Screact の「仕組み」）。順番のある箱を矢印でつなぐ。
- * 番号付きの一覧のままなので、読み上げや JS なしでも順番が伝わる。
- */
-.prose .flow {
-  padding: 0;
-  list-style: none;
-}
-
-.prose .flow li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 7.5rem 1fr;
-  gap: var(--space-1) var(--space-4);
-  align-items: baseline;
-  padding: var(--space-3) var(--space-4);
-  border: var(--line) solid var(--color-line-strong);
-}
-
-.prose .flow li + li {
-  margin-top: var(--space-5);
-}
-
-/* 箱と箱のあいだの矢印 */
-.prose .flow li + li::before {
-  content: "";
-  position: absolute;
-  bottom: 100%;
-  left: calc(var(--space-4) + 0.5em);
-  width: var(--line);
-  height: var(--space-5);
-  background: var(--color-line-strong);
-}
-
-.prose .flow li + li::after {
-  content: "";
-  position: absolute;
-  bottom: 100%;
-  left: calc(var(--space-4) + 0.5em - 0.25rem + var(--line) / 2);
-  border: 0.25rem solid transparent;
-  border-bottom: 0;
-  border-top-color: var(--color-line-strong);
-}
-
-.prose .flow b {
-  font-weight: var(--weight-bold);
-}
-
-@media (max-width: 30rem) {
-  .prose .flow li {
-    grid-template-columns: 1fr;
-  }
+/* 本文の図（発表資料のスライドなど）。本文の幅いっぱいに、縦横比を保って出す */
+.prose img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: var(--border);
 }
 
 /*
