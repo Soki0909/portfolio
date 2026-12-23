@@ -626,8 +626,9 @@ const slug = refOf(item).replace("/", "-");
     list-style: none;
   }
 
-  /* YouTube の紹介動画は 1 本を大きく見せる */
-  .videos:has(.yt) {
+  /* YouTube の紹介動画と、1 本だけの動画は大きく見せる */
+  .videos:has(.yt),
+  .videos:has(> li:only-child) {
     grid-template-columns: minmax(0, 52rem);
   }
 
