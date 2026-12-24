@@ -162,26 +162,6 @@ Web サイトの文字や罫線は、本来、情報を伝えたり整理した�
 <!-- /github-readme-svg -->
 </p>
 
-<details>
-<summary>ディレクトリ</summary>
-
-```
-src/
-  content/       作品・活動（Markdown）、出来事・記事（YAML）
-  data/          プロフィール、サイト設定、キャラクターの台詞と持ち物
-  lib/           読み込みと参照の検査、日付、History の生成
-  components/    ページの部品
-  pages/         ルーティング
-  scripts/       クライアントの JavaScript（入口、遷移、History、キャラクター）
-  styles/        デザイントークンと全体のスタイル
-integrations/    ビルド時の生成（OG 画像、フォント、転送、ヘッダーなど）
-scripts/         公開物の検査、スクリーンショット、キャラクターの負荷試験、README の図版
-tests/           単体テストと E2E
-docs/            技術判断の記録、運用ガイド、デザインの作業記録、README の図版
-```
-
-</details>
-
 <h3>
 <a id="quality"></a>
 <!-- github-readme-svg:h-quality -->
