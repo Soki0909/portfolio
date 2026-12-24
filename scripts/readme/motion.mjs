@@ -10,7 +10,10 @@
  * 使い方：const a = new Actor({ id, W, x: X(10), y: 40 }); a.wait(2); a.walkTo(X(80)); … ;
  *         const { markup, css } = a.render(T, theme);
  */
-import { THEMES, esc, round as r, textWidth } from "./lib.mjs";
+import { THEMES, esc, r, widthOf } from "./lib.mjs";
+
+/** 吹き出しの字の幅（本文の書体） */
+const textWidth = (s, size) => widthOf(s, size, "body");
 
 /** サイトの体の幅（px） */
 const SITE_W = 44;

@@ -1,286 +1,249 @@
 /**
- * README の「実際の画面」を撮る。公開中のサイト（既定 https://9me.dev）を、ライト・ダークで撮って WebP にする。
- *   node scripts/readme/capture.mjs [--base http://127.0.0.1:8787] [--only hero|recording]
- * 撮り直すのはサイトの見た目が変わったときだけ。図版（SVG）は build.mjs が書き出す。
+ * README に載せる実際の画面を撮り直す。サイトの見た目や動きを変えたときだけ実行する。
+ *   node scripts/readme/capture.mjs [--base https://9me.dev] [--only home|works|route]
  *
- * - hero：PC の Home と、スマホの入口・Home。幅 2 段階（スマホ用と、それ以外）
- * どれもブラウザの窓（アドレスバーに URL）で包み、README の図（Markdown と同じ見た目の SVG）と区別する
- * - recording：経路探索の表示を有効にして About（--page で変更）をスクロールする録画（アニメーション WebP）と、止めた 1 コマ
- * 録画の WebP 化には ffmpeg（libwebp_anim）を使う。
+ * - home：Home と入口。docs/readme/home-*.webp
+ * - works：Works のライト・ダーク。scripts/readme/captures/（build.mjs が図に埋め込む）
+ * - route：経路探索の表示を出して About をスクロールする録画（アニメーション WebP）と、
+ *   動きを減らす設定のための 1 コマ。docs/readme/route-rec-*.webp。ffmpeg（libwebp_anim）を使う
+ *
+ * README に本名を載せないので、録画は About の「考え方」の節から始める（自己紹介の節は映さない）。
  */
-import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { chromium } from "@playwright/test";
 import sharp from "sharp";
+import { Fig, THEMES as COLORS } from "./lib.mjs";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
-const out = join(root, "docs/readme");
 const arg = (name, def) => {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : def;
+  const i = process.argv.indexOf(`--${name}`);
+  return i > 0 ? process.argv[i + 1] : def;
 };
-const base = arg("--base", "https://9me.dev");
-const only = arg("--only", "");
-const recPage = arg("--page", "/about");
+const base = arg("base", "https://9me.dev");
+const only = arg("only", "");
+const captures = fileURLToPath(new URL("./captures/", import.meta.url));
+const docs = fileURLToPath(new URL("../../docs/readme/", import.meta.url));
+mkdirSync(captures, { recursive: true });
 
 const browser = await chromium.launch();
+const THEMES = ["light", "dark"];
 
-/** ページを開き、入口の演出やキャラクターが落ち着くまで待って撮る */
-async function shot(theme, path, viewport, { scale = 2, wait = 3500 } = {}) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, colorScheme: theme });
-  const page = await ctx.newPage();
-  await page.goto(base + path, { waitUntil: "networkidle" });
-  await page.waitForTimeout(wait);
-  const png = await page.screenshot();
-  await ctx.close();
-  return png;
+async function open(path, { width, height, theme, scale = 2, still = true }) {
+  const page = await browser.newPage({
+    viewport: { width, height },
+    deviceScaleFactor: scale,
+    colorScheme: theme,
+    // キャラクターは見出しの上の決まった位置に立つ（動きを減らす設定）。明暗で同じ場面になる
+    reducedMotion: still ? "reduce" : "no-preference",
+  });
+  await page.goto(`${base}${path}`, { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(still ? 800 : 3000);
+  return page;
 }
 
-const CHROME = {
-  light: { bar: "#f6f8fa", line: "#d1d9e0", muted: "#59636e", page: "#ffffff" },
-  dark: { bar: "#151b23", line: "#3d444d", muted: "#9198a1", page: "#0d1117" },
-};
+/* ---------- Works ---------- */
 
-/**
- * 画面の画像を、ブラウザの窓（アドレスバーに URL）で包む。README の図（Markdown と同じ見た目の SVG）と
- * 取り違えないよう、実際のサイトを撮ったものだと一目で分かる形にする。
- * png はでき上がりの画素の幅にそろえてから渡す。u は表示の 1px が何画素か。
- * kind：desktop（上に丸 3 つとアドレスバー）、phone（角の丸い本体と、上にアドレスバー）
- */
-async function browserFrame(png, theme, url, { kind = "desktop", u = 2 } = {}) {
-  const c = CHROME[theme];
-  const { width, height } = await sharp(png).metadata();
-  const b = Math.round(1 * u);
-  const bar = Math.round((kind === "phone" ? 36 : 32) * u);
-  const R = Math.round((kind === "phone" ? 20 : 8) * u);
-  const W = width + b * 2;
-  const H = height + bar + b * 2;
-  const f = (n) => Math.round(n * u * 100) / 100;
-  let chrome = "";
-  if (kind === "desktop") {
-    for (let i = 0; i < 3; i++)
-      chrome += `<circle cx="${f(16 + i * 15)}" cy="${f(16)}" r="${f(4.5)}" fill="${c.line}"/>`;
-    const pw = Math.min(W * 0.5, f(320));
-    chrome += `<rect x="${(W - pw) / 2}" y="${f(6)}" width="${pw}" height="${f(20)}" rx="${f(10)}" fill="${c.page}" stroke="${c.line}" stroke-width="${b}"/>`;
-    chrome += `<text x="${W / 2}" y="${f(20)}" font-size="${f(11.5)}" text-anchor="middle" fill="${c.muted}" font-family="Segoe UI, Helvetica, Arial, sans-serif">${url}</text>`;
-  } else {
-    const m = f(10);
-    chrome += `<rect x="${m}" y="${f(7)}" width="${W - m * 2}" height="${f(22)}" rx="${f(11)}" fill="${c.page}" stroke="${c.line}" stroke-width="${b}"/>`;
-    chrome += `<text x="${W / 2}" y="${f(22)}" font-size="${f(11.5)}" text-anchor="middle" fill="${c.muted}" font-family="Segoe UI, Helvetica, Arial, sans-serif">${url}</text>`;
-  }
-  const frame = Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
-<defs><clipPath id="o"><rect x="0" y="0" width="${W}" height="${H}" rx="${R}"/></clipPath></defs>
-<g clip-path="url(#o)"><rect width="${W}" height="${H}" fill="${c.bar}"/>${chrome}<rect y="${bar + b - b}" width="${W}" height="${b}" fill="${c.line}"/></g>
-<rect x="${b / 2}" y="${b / 2}" width="${W - b}" height="${H - b}" rx="${R}" fill="none" stroke="${c.line}" stroke-width="${b}"/>
-</svg>`,
-  );
-  // 画面の下の角を、窓の角に合わせて丸める
-  const mask = Buffer.from(
-    `<svg width="${width}" height="${height}"><rect y="${-R}" width="${width}" height="${height + R}" rx="${Math.max(0, R - b)}" fill="#fff"/></svg>`,
-  );
-  const inner = await sharp(png)
-    .composite([{ input: mask, blend: "dest-in" }])
-    .png()
-    .toBuffer();
-  return sharp(frame)
-    .composite([{ input: inner, left: b, top: bar + b }])
-    .png()
-    .toBuffer();
+async function works() {
+  for (const [name, width, height, px] of [
+    ["phone", 390, 480, 648],
+    ["desktop", 1280, 640, 1400],
+  ])
+    for (const theme of THEMES) {
+      const page = await open("/works", { width, height, theme });
+      await sharp(await page.screenshot())
+        .resize({ width: px })
+        .webp({ quality: 78 })
+        .toFile(`${captures}works-${name}-${theme}.webp`);
+      await page.close();
+    }
 }
 
-/** 画面の画像を幅 w の画素にする */
-const fit = async (png, w) =>
-  sharp(png)
-    .resize({ width: Math.round(w) })
+/* ---------- Home と入口：アドレスバーの付いた枠に入れて並べる ---------- */
+
+const BAR = 40;
+/** 画面 1 つ。x・y・w は表示の px、h は画面の高さ */
+async function framed(f, { x, y, w, h, png, url }) {
+  const c = f.c;
+  const src = await sharp(png)
+    .resize({ width: Math.round(w * 2) })
     .png()
     .toBuffer();
-
-async function hero() {
-  for (const theme of ["light", "dark"]) {
-    const desk = await shot(theme, "/home", { width: 1280, height: 760 });
-    const phoneEntry = await shot(theme, "/", { width: 390, height: 780 }, { scale: 2 });
-    const phoneHome = await shot(theme, "/home", { width: 390, height: 780 }, { scale: 2 });
-    const transparent = { r: 0, g: 0, b: 0, alpha: 0 };
-
-    // PC 用：PC の Home の右下に、スマホの入口を重ねる（表示の幅 838px の 2 倍で作る）
-    {
-      const W = 1676;
-      const u = 2;
-      const d = await browserFrame(await fit(desk, W * 0.8 - 2 * u), theme, "9me.dev/home", { u });
-      const dh = (await sharp(d).metadata()).height;
-      const pw = Math.round(W * 0.22);
-      const p = await browserFrame(await fit(phoneEntry, pw - 2 * u), theme, "9me.dev", {
-        kind: "phone",
-        u,
-      });
-      const ph = (await sharp(p).metadata()).height;
-      const H = Math.max(dh + 48 * u, ph);
-      await sharp({ create: { width: W, height: H, channels: 4, background: transparent } })
-        .composite([
-          { input: d, left: 0, top: 0 },
-          { input: p, left: W - pw, top: H - ph },
-        ])
-        .webp({ quality: 82 })
-        .toFile(join(out, `hero-compact-${theme}.webp`));
+  f.add(
+    `<g transform="translate(${x} ${y})"><path d="M0 0H${w}V${h + BAR}H0z" fill="${c.surface}"/>`,
+    f.text(14, 25.5, url, { size: 15, role: "mono" }),
+    `<svg y="${BAR}" width="${w}" height="${h}"><image width="${w}" href="data:image/png;base64,${src.toString("base64")}"/></svg>`,
+    `<path d="M.75.75H${w - 0.75}V${h + BAR - 0.75}H.75zM0 ${BAR - 0.5}H${w}" fill="none" stroke="${c.rule}" stroke-width="1.5"/></g>`,
+  );
+}
+async function home() {
+  for (const theme of THEMES) {
+    const shots = {};
+    for (const [key, path, width, height] of [
+      ["desk", "/home", 1280, 800],
+      ["phone", "/home", 390, 780],
+      ["entry", "/", 390, 780],
+    ]) {
+      const page = await open(path, { width, height, theme });
+      shots[key] = await page.screenshot();
+      await page.close();
     }
-    // スマホ用：入口と Home のスマホの画面を並べる（表示の幅 324px の 2 倍）
-    {
-      const W = 648;
-      const u = 2;
-      const gap = 16 * u;
-      const pw = (W - gap) / 2;
-      const a = await browserFrame(await fit(phoneEntry, pw - 2 * u), theme, "9me.dev", {
-        kind: "phone",
-        u,
+    for (const [tier, w] of [
+      ["-narrow", 324],
+      ["-mid", 620],
+      ["", 838],
+    ]) {
+      let f;
+      if (w === 324) {
+        // スマホ：入口と Home のスマホの画面を並べる
+        const pw = 154;
+        const ph = 288;
+        f = new Fig(w, ph + BAR, theme);
+        await framed(f, { x: 0, y: 0, w: pw, h: ph, png: shots.entry, url: "9me.dev" });
+        await framed(f, { x: w - pw, y: 0, w: pw, h: ph, png: shots.phone, url: "9me.dev/home" });
+      } else {
+        // PC の Home の右下に、スマホの入口を重ねる
+        const dw = Math.round(w * 0.84);
+        const dh = Math.round((dw * 800) / 1280);
+        const pw = Math.round(w * 0.2);
+        const ph = Math.round(pw * 1.75);
+        const H = dh + BAR + 28;
+        f = new Fig(w, H, theme);
+        await framed(f, { x: 0, y: 0, w: dw, h: dh, png: shots.desk, url: "9me.dev/home" });
+        await framed(f, {
+          x: w - pw,
+          y: H - ph - BAR,
+          w: pw,
+          h: ph,
+          png: shots.entry,
+          url: "9me.dev",
+        });
+      }
+      const page = await browser.newPage({
+        viewport: { width: w, height: Math.ceil(f.h) },
+        deviceScaleFactor: 2,
       });
-      const b = await browserFrame(await fit(phoneHome, pw - 2 * u), theme, "9me.dev/home", {
-        kind: "phone",
-        u,
-      });
-      const H = (await sharp(a).metadata()).height;
-      await sharp({ create: { width: W, height: H, channels: 4, background: transparent } })
-        .composite([
-          { input: a, left: 0, top: 0 },
-          { input: b, left: pw + gap, top: 0 },
-        ])
+      await page.setContent(`<style>body{margin:0}svg{display:block}</style>${await f.svg()}`);
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(300);
+      await sharp(await page.screenshot({ omitBackground: true }))
         .webp({ quality: 82 })
-        .toFile(join(out, `hero-narrow-${theme}.webp`));
+        .toFile(`${docs}home${tier}-${theme}.webp`);
+      await page.close();
     }
-    console.log(`hero（${theme}）`);
   }
 }
 
-/** 録画の版。PC などの画面の幅向け（compact 以上）と、スマホ向け（narrow。スマホの画面を 2 倍の画素で） */
+/* ---------- 経路探索の録画 ---------- */
+
+const FPS = 12;
+/** 版。スクロールは [量, そのあと待つ時間（ミリ秒）] */
 const REC = [
   {
     tier: "compact",
-    viewport: { width: 960, height: 600 },
+    width: 960,
+    height: 560,
     scale: 1,
-    outW: 838,
-    u: 1,
-    kind: "desktop",
-    still: 0.85,
-    quality: 72,
-    scroll: [420, 520, -380],
+    px: 838,
+    quality: 70,
+    scroll: [
+      [420, 1900],
+      [520, 2900],
+      [-380, 1900],
+    ],
   },
   {
     tier: "narrow",
-    viewport: { width: 390, height: 600 },
+    width: 390,
+    height: 540,
     scale: 2,
-    outW: 486,
-    u: 1.5,
-    kind: "phone",
-    still: 3.4,
-    quality: 62,
-    scroll: [520, 640, -460],
+    px: 520,
+    quality: 60,
+    scroll: [
+      [420, 1800],
+      [520, 2000],
+      [-400, 2100],
+    ],
   },
 ];
-
-async function recording() {
+/** 経路の色の画素の数。止めた 1 コマには、選んだ経路がいちばんよく見えている所を使う */
+async function pathPixels(png, theme) {
+  const c = [1, 3, 5].map((i) => parseInt(COLORS[theme].path.slice(i, i + 2), 16));
+  const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
+  let n = 0;
+  for (let i = 0; i < data.length; i += info.channels)
+    if (c.every((v, k) => Math.abs(data[i + k] - v) < 24)) n++;
+  return n;
+}
+async function route() {
   for (const rec of REC)
-    for (const theme of ["light", "dark"]) {
+    for (const theme of THEMES) {
       const dir = mkdtempSync(join(tmpdir(), "readme-rec-"));
-      const { viewport } = rec;
-      const ctx = await browser.newContext({
-        viewport,
-        deviceScaleFactor: rec.scale,
-        colorScheme: theme,
-      });
-      const page = await ctx.newPage();
-      await page.goto(base + recPage, { waitUntil: "networkidle" });
-      await page.waitForTimeout(3000);
+      const page = await open("/about", { ...rec, theme, still: false });
       await page.locator("[data-viz-toggle]").click({ force: true });
-      // 録画は「考え方」の節から始める（自己紹介の文は README に載せない）
+      await page.mouse.move(rec.width - 20, rec.height * 0.3);
       await page.evaluate(() => {
         const h = document.getElementById("approach");
-        window.scrollTo(0, h ? h.getBoundingClientRect().top + window.scrollY - 76 : 0);
+        if (!h) throw new Error("About に「考え方」の節（#approach）がない");
+        scrollTo(0, h.getBoundingClientRect().top + scrollY - 76);
       });
-      await page.waitForTimeout(1800);
-      // 画面の更新を JPEG のコマとして受け取る（Playwright の録画より画質がよい）。時刻はコマごとに残る
-      const cdp = await ctx.newCDPSession(page);
+      await page.waitForTimeout(2600);
+      // 画面の更新を 1 コマずつ受け取る。時刻はコマごとに残る
+      const cdp = await page.context().newCDPSession(page);
       const frames = [];
       cdp.on("Page.screencastFrame", async (f) => {
         frames.push({ t: f.metadata.timestamp, data: f.data });
         await cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
       });
-      await cdp.send("Page.startScreencast", {
-        format: "jpeg",
-        quality: 92,
-        maxWidth: 960,
-        maxHeight: 600,
-        everyNthFrame: 1,
-      });
-      await page.waitForTimeout(600);
-      // 読み進めるようにスクロールし、キャラクターが経路をたどって追いつくのを待つ
-      for (const [dy, pause] of rec.scroll.map((dy, i) => [dy, [2600, 2800, 2600][i]])) {
-        const steps = 14;
-        for (let i = 0; i < steps; i++) {
-          await page.mouse.wheel(0, dy / steps);
+      await cdp.send("Page.startScreencast", { format: "jpeg", quality: 94, everyNthFrame: 1 });
+      await page.waitForTimeout(500);
+      for (const [dy, pause] of rec.scroll) {
+        for (let i = 0; i < 14; i++) {
+          await page.mouse.wheel(0, dy / 14);
           await page.waitForTimeout(28);
         }
         await page.waitForTimeout(pause);
       }
-      const tEnd = Date.now() / 1000;
+      const end = Date.now() / 1000;
       await cdp.send("Page.stopScreencast");
-      await ctx.close();
-      // コマを等間隔（12fps）に並べ直す。各時刻に、その時点で最新のコマを使う
-      const fps = 12;
+      await page.close();
+      // 等間隔に並べ直す。各時刻に、その時点でいちばん新しいコマを使う
       const t0 = frames[0].t;
-      const total = Math.min(tEnd, frames.at(-1).t + 2.5) - t0;
-      let k = 0;
-      const cache = new Map();
-      const n = Math.floor(total * fps);
-      for (let i = 0; i < n; i++) {
-        const t = t0 + i / fps;
-        while (k + 1 < frames.length && frames[k + 1].t <= t) k++;
-        if (!cache.has(k))
-          cache.set(
-            k,
-            await browserFrame(
-              await fit(Buffer.from(frames[k].data, "base64"), rec.outW - 2 * Math.round(rec.u)),
-              theme,
-              `9me.dev${recPage}`,
-              { kind: rec.kind, u: rec.u },
-            ),
-          );
-        await sharp(cache.get(k)).toFile(join(dir, `f${String(i).padStart(4, "0")}.png`));
-      }
-      const webp = join(out, `recording-${rec.tier}-${theme}.webp`);
-      execFileSync("ffmpeg", [
-        "-y",
-        "-loglevel",
-        "error",
-        "-framerate",
-        String(fps),
-        "-i",
-        join(dir, "f%04d.png"),
-        "-c:v",
-        "libwebp_anim",
-        "-quality",
-        String(rec.quality),
-        "-compression_level",
-        "6",
-        "-loop",
-        "0",
-        webp,
-      ]);
-      // 動きを減らす設定のための 1 コマ（キャラクターと経路が見えている所。版ごとに rec.still 秒）
-      const still = join(
-        dir,
-        `f${String(Math.min(n - 1, Math.round(rec.still * fps))).padStart(4, "0")}.png`,
+      const n = Math.floor((end - t0) * FPS);
+      const file = (i) => join(dir, `f${String(i).padStart(4, "0")}.png`);
+      // 上はアドレスバーの図（rec-bar）につながるので、枠は左右と下だけ
+      const h = Math.round((rec.px * rec.height) / rec.width);
+      const b = rec.px / (rec.tier === "narrow" ? 324 : 838);
+      const frame = Buffer.from(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${rec.px}" height="${h}"><path d="M${b * 0.75} 0V${h - b * 0.75}H${rec.px - b * 0.75}V0" fill="none" stroke="${COLORS[theme].rule}" stroke-width="${b * 1.5}"/></svg>`,
       );
-      await sharp(still)
-        .webp({ quality: 84 })
-        .toFile(join(out, `recording-${rec.tier}-still-${theme}.webp`));
-      rmSync(dir, { recursive: true, force: true });
-      console.log(`recording（${rec.tier}・${theme}、${frames.length} コマ → ${n} コマ）`);
+      let k = 0;
+      let best = [-1, 0];
+      for (let i = 0; i < n; i++) {
+        while (k + 1 < frames.length && frames[k + 1].t <= t0 + i / FPS) k++;
+        await sharp(Buffer.from(frames[k].data, "base64"))
+          .resize(rec.px, h)
+          .composite([{ input: frame }])
+          .toFile(file(i));
+        const seen = await pathPixels(file(i), theme);
+        if (seen > best[0]) best = [seen, i];
+      }
+      const out = `${docs}route-rec-${rec.tier}`;
+      execFileSync("ffmpeg", [
+        ...["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", join(dir, "f%04d.png")],
+        ...["-c:v", "libwebp_anim", "-quality", String(rec.quality), "-compression_level", "6"],
+        ...["-loop", "0", `${out}-${theme}.webp`],
+      ]);
+      await sharp(file(best[1])).webp({ quality: 84 }).toFile(`${out}-still-${theme}.webp`);
+      if (process.env.KEEP_FRAMES) console.log(dir);
+      else rmSync(dir, { recursive: true, force: true });
+      console.log(`${rec.tier} ${theme}：${frames.length} コマ → ${n} コマ`);
     }
 }
 
-if (!only || only === "hero") await hero();
-if (!only || only === "recording") await recording();
+for (const [name, run] of Object.entries({ works, home, route }))
+  if (!only || only === name) await run();
 await browser.close();
