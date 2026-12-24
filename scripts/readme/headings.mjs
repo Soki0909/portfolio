@@ -1,9 +1,9 @@
 /**
- * README の見出し。6 つとも同じ組み方。作者の kz_2613 の README の見出しの寸法と並びに合わせている。
+ * README の見出し。5 つとも同じ組み方。作者の kz_2613 の README の見出しの寸法と並びに合わせている。
  * - 上に区切りの線。右端の印はロゴを組んでいる部品（棒・四分円・腕）
  * - 番号：冒頭の目次（toc）と同じ番号。目次とつながっているので飾りではない
  * - 絵：節の中身がわかる小さな場面。文字より目立たせず、番号・題名と同じ床に立てる
- * - キャラクター：PC は題名の字の上、スマホは区切りの線の上を動き回る（walker.mjs）。文字と絵には重ならない
+ * - キャラクター：区切りの線・題名の字・絵の上を渡り歩く（walker.mjs）。文字は隠さない
  * - PC は「番号・題名・（右端に）絵」を 1 行に。スマホは絵を題名より上に置く：
  *   線 → 番号と絵 → 題名 → 本文の順に読めて、題名と本文の間に何も入らない
  * GitHub は h1・h2 の下に線を引くので、README では h3 に入れる（線は上だけにする）。
@@ -11,7 +11,19 @@
  * 伸びる図なので文字は拡大縮小しない。
  */
 import { LOGO_LETTERS } from "../../src/lib/logo.ts";
-import { Fig, at, buddy, col, glasses, glyphBox, logo, r, widthOf } from "./lib.mjs";
+import {
+  Fig,
+  THEMES,
+  at,
+  buddy,
+  col,
+  glasses,
+  glyphBox,
+  logo,
+  opposite,
+  r,
+  widthOf,
+} from "./lib.mjs";
 import { X } from "./motion.mjs";
 import { walk } from "./walker.mjs";
 
@@ -19,18 +31,18 @@ const phone = (w) => w < 555;
 const by = (w, wide, mid, small) => (w >= 809 ? wide : phone(w) ? small : mid);
 
 /** 見出しの寸法はここだけで決める。SPACE は線の上の余白、SCENE は絵の高さの上限 */
-const SPACE = (w) => by(w, 26, 26, 46); // スマホはこの余白でキャラクターが動く
+const SPACE = 46; // この余白でキャラクターが線の上を動く
 const SCENE = (w) => by(w, 66, 62, 56);
 
 /** 区切りの線と、右端のロゴの部品 */
-const divider = (c, y) =>
+const divider = (c) =>
   // 右端の印の分だけ手前で止める（入れ子の svg を左へずらす）
-  `<svg x="-54" overflow="visible"><line x1="54" x2="100%" y1="${y}" y2="${y}" stroke="${c.rule}" stroke-width="1.5"/></svg>` +
+  `<svg x="-54" overflow="visible"><line x1="54" x2="100%" y1="${SPACE}" y2="${SPACE}" stroke="${c.rule}" stroke-width="1.5"/></svg>` +
   col(
     100,
     at(
       -42,
-      y - 5,
+      SPACE - 5,
       `<path d="M0 0h6v10H0zM11 10V0a10 10 0 0 1 10 10z" fill="${c.fg}"/><path d="M26.7 .7h14.6v8.6H26.7z" fill="none" stroke="${c.fg}" stroke-width="1.4"/>`,
     ),
   );
@@ -38,40 +50,41 @@ const divider = (c, y) =>
 /** 見出しの組み。scene は { W, H, body }（左上が原点）を返す */
 const heading = (id, no, words, scene) => (w, theme) => {
   const f = new Fig(w, 0, theme, { fluid: true });
-  const { W, H, body } = scene(f, w);
-  const space = SPACE(w);
-  const floor = space + 28 + SCENE(w); // 番号と絵が立つ床
+  const { W, H, body, stand } = scene(f, w);
+  const floor = SPACE + 40 + SCENE(w); // 番号と絵が立つ床
   const size = by(w, 32, 29, 28);
   const number = by(w, 46, 42, 42);
   f.h = phone(w) ? floor + size + 24 : floor + 8;
   f.add(
-    divider(f.c, space),
+    divider(f.c),
     f.text(0, floor, no, { size: number, fill: "muted" }),
     phone(w)
       ? f.text(0.5, floor + size + 13, words, { size })
       : f.text(widthOf(no, number) + 18, floor, words, { size }),
     col(100, at(-W - 1, floor - H, body)),
   );
-  if (phone(w)) walk(f, id, { line: true, x1: X(0), x2: X(-62, 100), y: space - 0.5 });
-  else {
-    const x1 = widthOf(no, number) + 18;
-    const top = Math.max(...[...words].map((ch) => glyphBox(ch, size).top));
-    walk(f, id, { line: false, x1: X(x1), x2: X(x1 + widthOf(words, size)), y: floor - top - 1 });
-  }
+  // 足場：区切りの線、題名の字の上端、絵の上
+  const top = Math.max(...[...words].map((ch) => glyphBox(ch, size).top));
+  const x1 = phone(w) ? 0 : widthOf(no, number) + 18;
+  const base = phone(w) ? floor + size + 13 : floor;
+  walk(f, id, {
+    phone: phone(w),
+    line: SPACE - 0.5,
+    title: { x1, x2: x1 + widthOf(words, size), y: base - top - 1 },
+    number: { x: widthOf(no, number) / 2, y: floor - glyphBox("0", number).top - 1 },
+    scene: { x: X(-W - 1 + stand[0], 100), y: floor - H + stand[1], left: w - W },
+  });
   return f;
 };
 
-/* 大切にしたこと：作者の眼鏡。サイトと同じく、どの配色でも白い円に黒。円は罫線から昇りかけた形に切る */
+/* 大切にしたこと：作者のアイコン（眼鏡）。サイトと同じく、どの配色でも白い円に黒 */
 function principles(f, w) {
-  const d = SCENE(w) / 0.84;
-  const H = d * 0.84;
-  f.defs.push(
-    `<clipPath id="g"><rect x="-4" y="-4" width="${d + 8}" height="${r(H + 4)}"/></clipPath>`,
-  );
+  const d = SCENE(w);
   return {
     W: d,
-    H,
-    body: `<g clip-path="url(#g)"><circle cx="${d / 2}" cy="${d / 2 + 1}" r="${d / 2}" fill="#ffffff" stroke="${f.theme === "light" ? f.c.fg : "none"}" stroke-width="1.5"/>${glasses(d * 0.03, d * 0.13, d * 0.94, "#111111")}</g>`,
+    H: d,
+    stand: [d / 2, 0],
+    body: `<circle cx="${d / 2}" cy="${d / 2}" r="${d / 2 - 0.75}" fill="#ffffff" stroke="${f.theme === "light" ? f.c.fg : "none"}" stroke-width="1.5"/>${glasses(d * 0.06, d * 0.17, d * 0.88, "#111111")}`,
   };
 }
 
@@ -88,11 +101,12 @@ const SHEETS = [
     `<path d="M8 11h20v9H8zM8 34h52v5H8zM30 44h38v5H30zM54 54h37v5H54z" fill="${c.fg}"/><path d="M8 27h83" stroke="${c.fg}"/>`,
 ];
 function pages(f, w) {
-  const c = f.c;
+  const c = THEMES[opposite(f.theme)]; // サイトの画面なので反対の配色
   const k = by(w, 0.66, 0.6, 0.55);
   const [dx, dy] = [k * 56, k * 6];
   const n = SHEETS.length;
   return {
+    stand: [dx * (n - 1) + 50 * k, 1],
     W: 100 * k + dx * (n - 1),
     H: 72 * k + dy * (n - 1) + 2,
     body: SHEETS.map((draw, i) =>
@@ -118,6 +132,7 @@ function character(f, w) {
   return {
     W,
     H,
+    stand: [W * 0.5, 0],
     body: `<g clip-path="url(#g)"><rect width="${W}" height="${H}" fill="${c.fg}"/>${at(W / 2, H + B * 0.27, buddy(inv, B))}</g>`,
   };
 }
@@ -156,6 +171,7 @@ function stack(f, w) {
     }),
   );
   return {
+    stand: [2.2 * u, u * 0.9],
     W: (48.5 + gap * 4) * u,
     H: 17.4 * u,
     body: at(
@@ -188,30 +204,7 @@ function quality(f, w) {
     const on = v === 280;
     return `<path d="M${r(W - v * k)} ${r(H + 1 - H * t)}H${W}V${H + 1}H${r(W - v * k)}z" fill="${on ? c.fg : "none"}" stroke="${c.fg}" stroke-width="1.4"/>`;
   });
-  return { W, H: H + 2, body: frames.join("") };
-}
-
-/* 開発の進め方：main から分かれ、確かめてから戻る 1 本の枝 */
-function process(f, w) {
-  const c = f.c;
-  const W = by(w, 236, 200, 190);
-  const [yb, ym] = [8, SCENE(w) - 8]; // 枝・main
-  const X = (t) => W * t;
-  const dot = (x, y, on) =>
-    `<circle cx="${r(x)}" cy="${y}" r="6.5" fill="${on ? c.fg : c.sheet}" stroke="${c.fg}" stroke-width="3"/>`;
-  return {
-    W,
-    H: ym + 7,
-    body: [
-      `<path d="M0 ${ym}H${W}" stroke="${c.fg}" stroke-width="3"/>`,
-      `<path d="M${r(X(0.08))} ${ym}C${r(X(0.16))} ${ym} ${r(X(0.12))} ${yb} ${r(X(0.24))} ${yb}H${r(X(0.72))}C${r(X(0.84))} ${yb} ${r(X(0.8))} ${ym} ${r(X(0.9))} ${ym}" fill="none" stroke="${c.fg}" stroke-width="3"/>`,
-      dot(X(0.08), ym, true),
-      dot(X(0.24), yb),
-      dot(X(0.48), yb),
-      dot(X(0.72), yb),
-      dot(X(0.9), ym, true),
-    ].join(""),
-  };
+  return { W, H: H + 2, stand: [W * 0.2, 0], body: frames.join("") };
 }
 
 /** 節の一覧。見出しと目次の両方がここから作られるので、番号と名前がずれない */
@@ -221,7 +214,6 @@ export const SECTIONS = [
   ["character", "キャラクター", character],
   ["stack", "技術構成", stack],
   ["quality", "品質の確かめ方", quality],
-  ["process", "開発の進め方", process],
 ].map(([id, text, scene], i) => ({ id, text, scene, no: String(i + 1).padStart(2, "0") }));
 
 export const HEADINGS = Object.fromEntries(

@@ -8,7 +8,7 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { format } from "prettier";
-import { FIGURES, report } from "./figures.mjs";
+import { FIGURES } from "./figures.mjs";
 import { fill } from "./picture.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -44,7 +44,20 @@ const want = new Map([
   [
     "github-readme-svg.config.json",
     await format(
-      JSON.stringify({ page: "repo", textLinks: false, assets: "docs/readme", figures }),
+      JSON.stringify({
+        page: "repo",
+        textLinks: false,
+        assets: "docs/readme",
+        tiers: [
+          { id: "narrow", from: 0, drawn: 324, suffix: "-narrow" },
+          // 390px 以上のスマホ（本文欄 324px）。from はスクロールバーの 15px を引いた値
+          { id: "phone", from: 309, drawn: 324, suffix: "-phone" },
+          { id: "compact", from: 400, drawn: 460, suffix: "-compact" },
+          { id: "mid", from: 555, drawn: 620, suffix: "-mid" },
+          { id: "wide", from: 809, drawn: 838, suffix: "" },
+        ],
+        figures,
+      }),
       { parser: "json", printWidth: 100 },
     ),
   ],
@@ -72,5 +85,5 @@ if (check) {
   for (const f of extra) rmSync(dir + f);
   for (const [f, body] of want) writeFileSync(root + f, body);
   const kb = [...files.values()].reduce((n, s) => n + (s?.length ?? 0), 0) / 1024;
-  console.log(report, `SVG ${Math.round(kb)} KB`);
+  console.log(`SVG ${Math.round(kb)} KB`);
 }

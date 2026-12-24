@@ -3,11 +3,12 @@
  * <!-- github-readme-svg:名前 --> 〜 <!-- /github-readme-svg --> の間を置き換える。
  *
  * 幅の版と配色は別々の <source> に分ける（配色を固定した読者には GitHub が media を書き換えるため）。
- * 見せない版は hide.svg で消す。範囲は画面の幅で、本文欄が 400・555・809px になる所で切り替わる。
+ * 見せない版は hide.svg で消す。範囲は画面の幅で、本文欄が 324・400・555・809px になる所で切り替わる。
  */
 const INF = 100000;
 const TIERS = [
-  { suffix: "-narrow", views: [[0, 480]] },
+  { suffix: "-narrow", views: [[0, 389]] },
+  { suffix: "-phone", views: [[390, 480]] },
   {
     suffix: "-compact",
     views: [

@@ -166,18 +166,35 @@ async function face(k, chars) {
 export const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 export const r = (n) => String(Math.round(n * 100) / 100);
 
+/** 反対の配色 */
+export const opposite = (theme) => (theme === "light" ? "dark" : "light");
+
 export class Fig {
   constructor(w, h, theme, { fluid = false } = {}) {
     Object.assign(this, { w, h, theme, fluid, c: THEMES[theme], out: [], css: [], defs: [] });
     this.used = { display: "", mono: "" };
+    this.flip = "";
   }
   add(...s) {
     this.out.push(...s);
     return this;
   }
+  /**
+   * サイトの要素を描く。README の要素と見分けられるように、GitHub の配色と反対の色で描く。
+   * draw の中では this.c と text の色が反対の配色になる
+   */
+  site(draw) {
+    const c = this.c;
+    this.c = THEMES[opposite(this.theme)];
+    this.flip = "x";
+    const out = draw(this.c);
+    this.c = c;
+    this.flip = "";
+    return out;
+  }
   text(x, y, s, { size = 16, role = "display", fill = "fg", anchor, tracking } = {}) {
     if (role !== "body") this.used[role] += s;
-    return `<text x="${typeof x === "number" ? r(x) : x}" y="${r(y)}" class="${role[0]} ${fill}" font-size="${size}"${anchor ? ` text-anchor="${anchor}"` : ""}${tracking ? ` letter-spacing="${tracking}"` : ""}>${esc(s)}</text>`;
+    return `<text x="${typeof x === "number" ? r(x) : x}" y="${r(y)}" class="${role[0]} ${this.flip}${fill}" font-size="${size}"${anchor ? ` text-anchor="${anchor}"` : ""}${tracking ? ` letter-spacing="${tracking}"` : ""}>${esc(s)}</text>`;
   }
   async svg() {
     const need = { P: "", N: "", M: "" };
@@ -187,9 +204,14 @@ export class Fig {
     for (const k of ["P", "N", "M"]) if (need[k]) faces.push(await face(k, need[k]));
     const c = this.c;
     const used = this.out.join("");
-    const fills = ["fg", "bg", "muted", "path", "predict", "goal"]
-      .filter((k) => new RegExp(`class="[^"]*\\b${k}\\b`).test(used))
-      .map((k) => `.${k}{fill:${c[k]}}`);
+    const fills = [
+      ["", c],
+      ["x", THEMES[opposite(this.theme)]],
+    ].flatMap(([x, t]) =>
+      ["fg", "bg", "muted", "path", "predict", "goal"]
+        .filter((k) => new RegExp(`class="[^"]*\\b${x}${k}\\b`).test(used))
+        .map((k) => `.${x}${k}{fill:${t[k]}}`),
+    );
     const css = [
       ...faces,
       `svg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}`,

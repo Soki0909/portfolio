@@ -13,14 +13,14 @@ import {
   jump,
   line,
   logo,
+  opposite,
   r,
   thing,
   track,
   widthOf,
 } from "./lib.mjs";
-import { search } from "./route.mjs";
 import { HEADINGS, TOC } from "./headings.mjs";
-import { PARTS } from "./parts.mjs";
+import { PARTS, ROWS } from "./parts.mjs";
 
 /* ---------- 題名：文字は同じまま、円の内側だけ配色が替わる ---------- */
 
@@ -91,8 +91,9 @@ function screen(w, theme) {
   const bar = 40;
   const h = Math.round(phone ? (w * 480) / 390 : w / 2);
   const f = new Fig(w, h + bar, theme);
-  const c = f.c;
-  const other = theme === "light" ? "dark" : "light";
+  // サイトの画面なので、枠と円の外側は GitHub と反対の配色にする
+  const outer = opposite(theme);
+  const c = THEMES[outer];
   const img = (t) =>
     `<image x="1" y="${bar}" width="${w - 2}" height="${h - 1}" preserveAspectRatio="xMidYMin slice" href="${shot(`works-${kind}-${t}`)}"/>`;
   f.defs.push(
@@ -100,9 +101,9 @@ function screen(w, theme) {
   );
   f.add(
     `<path d="M.5.5H${w - 0.5}V${bar}H.5z" fill="${c.surface}"/>`,
-    f.text(16, 25.5, "9me.dev/works", { size: 15, role: "mono" }),
-    img(theme),
-    `<g clip-path="url(#in)">${img(other)}</g>`,
+    f.site(() => f.text(16, 25.5, "9me.dev/works", { size: 15, role: "mono" })),
+    img(outer),
+    `<g clip-path="url(#in)">${img(theme)}</g>`,
     `<path d="M.5.5H${w - 0.5}V${h + bar - 0.5}H.5zM0 ${bar - 0.5}H${w}" fill="none" stroke="${c.rule}"/>`,
   );
   return f;
@@ -111,10 +112,10 @@ function screen(w, theme) {
 /** 録画の上に付けるアドレスバー。録画と別の図にして、幅が変わっても文字を縮めない */
 function recBar(w, theme) {
   const f = new Fig(w, 40, theme, { fluid: true });
-  const c = f.c;
+  const c = THEMES[opposite(theme)];
   return f.add(
     `<rect x=".75" y=".75" width="100%" height="50" fill="${c.surface}"/>`,
-    f.text(16, 25.5, "9me.dev/about", { size: 15, role: "mono" }),
+    f.site(() => f.text(16, 25.5, "9me.dev/about", { size: 15, role: "mono" })),
     `<path d="M0 .75H2000M.75 0V40M0 39.5H2000" stroke="${c.rule}" stroke-width="1.5"/>`,
     col(100, `<path d="M-.75 0V40" stroke="${c.rule}" stroke-width="1.5"/>`),
   );
@@ -223,206 +224,6 @@ const pageRow = (p, i) => (w, theme) => {
   return f;
 };
 
-/* ---------- キャラクターの経路：図の中の文字を足場にして、実際に解いた結果を描く ---------- */
-
-const ROUTE = {
-  // [文字, 大きさ, x, 基準線の y]
-  wide: {
-    w: 838,
-    h: 330,
-    W: 48,
-    words: [
-      ["Works", 62, 0, 84],
-      ["作品", 24, 208, 128],
-      ["Activities", 38, 330, 96],
-      ["活動", 24, 296, 196],
-      ["History", 62, 560, 226],
-      ["これまでの歩み", 24, 90, 232],
-      ["Articles", 38, 690, 142],
-      ["About", 62, 646, 306],
-      ["記事・発表", 24, 500, 290],
-    ],
-    start: 0,
-    goal: [230, 280],
-  },
-  mid: {
-    w: 620,
-    h: 330,
-    W: 46,
-    words: [
-      ["Works", 52, 0, 78],
-      ["作品", 22, 172, 124],
-      ["Activities", 32, 262, 92],
-      ["活動", 22, 236, 190],
-      ["History", 50, 356, 206],
-      ["これまでの歩み", 22, 40, 226],
-      ["Articles", 30, 500, 150],
-      ["About", 52, 464, 296],
-      ["記事・発表", 22, 306, 284],
-    ],
-    start: 0,
-    goal: [225, 280],
-  },
-  compact: {
-    w: 460,
-    h: 394,
-    W: 46,
-    words: [
-      ["Works", 50, 0, 78],
-      ["作品", 22, 168, 126],
-      ["Activities", 32, 254, 96],
-      ["これまでの歩み", 22, 0, 190],
-      ["History", 50, 214, 226],
-      ["記事・発表", 22, 60, 280],
-      ["About", 50, 310, 356],
-      ["Articles", 30, 130, 356],
-    ],
-    start: 0,
-    goal: [298, 345],
-  },
-  narrow: {
-    w: 324,
-    h: 400,
-    W: 44,
-    words: [
-      ["Works", 46, 0, 74],
-      ["作品", 22, 160, 120],
-      ["Activities", 28, 184, 78],
-      ["これまでの歩み", 22, 0, 176],
-      ["活動", 22, 268, 196],
-      ["History", 46, 0, 236],
-      ["Articles", 28, 0, 372],
-      ["About", 46, 184, 350],
-    ],
-    start: 0,
-    goal: [285, 335],
-  },
-};
-// 跳び上がったときに頭が切れないよう、全体を下げる
-for (const L of Object.values(ROUTE)) {
-  const lift = 26;
-  L.h += lift;
-  L.words = L.words.map(([t, size, x, y]) => [t, size, x, y + lift]);
-  L.goal = L.goal.map((y) => y + lift);
-}
-function surfaces(words) {
-  return words.map(([s, size, x, y]) => {
-    const top = Math.max(...[...s].map((ch) => glyphBox(ch, size).top));
-    return { x1: x, x2: x + widthOf(s, size), y: y - top, word: s };
-  });
-}
-const solve = (L) => {
-  const S = surfaces(L.words);
-  const band = { y1: L.goal[0], y2: L.goal[1] };
-  const x0 = S[L.start].x2 - L.W * 0.25;
-  return { S, band, x0, ...search(S, L.start, x0, band, L.W) };
-};
-const curve = (W, a, b) => {
-  const { pts } = jump(W, ...a, ...b, 16);
-  return pts.map(([, x, y], i) => `${i ? "L" : "M"}${r(x)} ${r(y)}`).join("");
-};
-const tierOf = (w) => (w >= 800 ? "wide" : w >= 600 ? "mid" : w >= 400 ? "compact" : "narrow");
-function route(w, theme) {
-  const L = ROUTE[tierOf(w)];
-  const s = solve(L);
-  const { S, W } = { S: s.S, W: L.W };
-  const c = THEMES[theme];
-  const keys = [
-    ["ground", "調べた足場"],
-    ["tree", "調べた跳び方"],
-    ["path", "選んだ経路"],
-    ["goal", "行き先"],
-    ["band", "目指す範囲"],
-  ];
-  // 凡例の折り返し
-  const cells = [];
-  let [kx, ky] = [0, 0];
-  for (const [k, label] of keys) {
-    const cw = 38 + widthOf(label, 15) + 22;
-    if (kx + cw - 22 > L.w) [kx, ky] = [0, ky + 26];
-    cells.push([k, label, kx, ky]);
-    kx += cw;
-  }
-  const f = new Fig(L.w, L.h + 34 + ky + 12, theme);
-  // 目指す範囲
-  f.add(
-    `<rect y="${s.band.y1}" width="${L.w}" height="${s.band.y2 - s.band.y1}" fill="${c.predict}" opacity=".13"/>`,
-    line(L.w - 1.5, s.band.y1, L.w - 1.5, s.band.y2, c.predict, 3),
-  );
-  // 足場：調べたものは経路の色で、ほかは薄く
-  S.forEach((p, i) => {
-    const on = s.explored.includes(i);
-    f.add(line(p.x1, p.y - 2.5, p.x2, p.y - 2.5, on ? c.path : c.rule, on ? 2 : 1.5));
-  });
-  // 探索の木（選ばなかった手）
-  const chosen = new Set(s.steps.map((e) => e.to));
-  s.explored.forEach((i) => {
-    if (s.via[i] && !chosen.has(i))
-      f.add(
-        `<path d="${curve(W, [s.via[i].fromX, S[s.prev[i]].y - 2.5], [s.via[i].x, S[i].y - 2.5])}" fill="none" stroke="${c.path}" stroke-width="1.5" stroke-dasharray="4 4"/>`,
-      );
-  });
-  // 文字は探索の線より手前、選んだ経路より奥
-  for (const [t, size, x, y] of L.words) f.add(f.text(x, y, t, { size }));
-  // 選んだ経路
-  let px = s.x0;
-  let d = "";
-  const beats = [{ stand: 2.6 }];
-  for (const e of s.steps) {
-    const [a, b] = [S[e.from], S[e.to]];
-    d += `M${r(px)} ${r(a.y - 2.5)}L${r(e.fromX)} ${r(a.y - 2.5)}${curve(W, [e.fromX, a.y - 2.5], [e.x, b.y - 2.5]).replace("M", "L")}`;
-    if (Math.abs(e.fromX - px) > 1) beats.push({ walk: e.fromX });
-    beats.push({ jump: [e.x, b.y - 3] }, { stand: 0.25 });
-    px = e.x;
-  }
-  const gy = S[s.goal].y - 2.5;
-  d += `M${r(px)} ${r(gy)}L${r(s.goalX)} ${r(gy)}`;
-  if (Math.abs(s.goalX - px) > 1) beats.push({ walk: s.goalX });
-  beats.push({ stand: 3.4 });
-  f.add(`<path d="${d}" fill="none" stroke="${c.path}" stroke-width="4" stroke-linejoin="round"/>`);
-  for (const e of s.steps.slice(0, -1))
-    f.add(
-      `<circle cx="${r(e.x)}" cy="${r(S[e.to].y - 2.5)}" r="4.5" fill="${c.bg}" stroke="${c.path}" stroke-width="2.5"/>`,
-    );
-  f.add(
-    `<circle cx="${r(s.goalX)}" cy="${r(gy)}" r="9" fill="none" stroke="${c.goal}" stroke-width="3"/>`,
-    `<circle cx="${r(s.goalX)}" cy="${r(gy)}" r="3" fill="${c.goal}"/>`,
-  );
-  const t = track(W, [s.x0, S[L.start].y - 3], beats, { slow: 1.5 });
-  // 着いたら少しのあいだ立ち、消えてから出発点に戻る
-  f.css.push(
-    ...t.css,
-    `@keyframes seen{0%,97%{opacity:1}98.5%,100%{opacity:0}}.seen{animation:seen ${r(t.length)}s linear infinite}`,
-  );
-  f.add(`<g class="seen">${t.wrap(buddy(c, W))}</g>`);
-  // 凡例
-  const y0 = L.h + 26;
-  f.add(line(0, L.h + 0.5, L.w, L.h + 0.5, c.rule));
-  for (const [k, label, x, y] of cells) {
-    const m = y0 + y - 5;
-    if (k === "ground") f.add(line(x, m, x + 26, m, c.path, 2));
-    if (k === "tree")
-      f.add(
-        `<path d="M${x} ${m + 6}Q${x + 13} ${m - 16} ${x + 26} ${m + 6}" fill="none" stroke="${c.path}" stroke-width="1.5" stroke-dasharray="4 4"/>`,
-      );
-    if (k === "band")
-      f.add(
-        `<rect x="${x}" y="${m - 8}" width="24" height="16" fill="${c.predict}" opacity=".13"/>`,
-        line(x + 25, m - 8, x + 25, m + 8, c.predict, 3),
-      );
-    if (k === "path")
-      f.add(
-        `<path d="M${x} ${m + 7}Q${x + 13} ${m - 19} ${x + 26} ${m + 7}" fill="none" stroke="${c.path}" stroke-width="4"/>`,
-      );
-    if (k === "goal")
-      f.add(
-        `<circle cx="${x + 13}" cy="${m}" r="8" fill="none" stroke="${c.goal}" stroke-width="3"/><circle cx="${x + 13}" cy="${m}" r="2.8" fill="${c.goal}"/>`,
-      );
-    f.add(f.text(x + 34, y0 + y, label, { size: 15 }));
-  }
-  return f;
-}
-
 /* ---------- 結び：円が広がりきった画面。サイトの入口と同じ Open ---------- */
 
 function open(w, theme) {
@@ -457,7 +258,7 @@ const T4 = { narrow: 324, compact: 460, mid: 620, "": 838 };
 const pageAlt = (p) => `${p.name}（${p.path}）：${p.desc.replaceAll("|", "")}`;
 export const FIGURES = {
   ...PARTS,
-  ...TOC({ narrow: 294, compact: 400, mid: 555, "": 809 }),
+  ...TOC(ROWS),
   title: {
     draw: title,
     tiers: { narrow: 324, "": 838 },
@@ -465,10 +266,7 @@ export const FIGURES = {
     borrow: "stretch",
   },
   ...Object.fromEntries(
-    Object.entries(HEADINGS).map(([k, h]) => [
-      k,
-      { draw: h.draw, tiers: { narrow: 294, compact: 400, mid: 555, "": 809 }, alt: h.text },
-    ]),
+    Object.entries(HEADINGS).map(([k, h]) => [k, { draw: h.draw, tiers: ROWS, alt: h.text }]),
   ),
   // 撮った画面（capture.mjs）。ファイルは docs/readme/ にある
   home: {
@@ -495,26 +293,11 @@ export const FIGURES = {
       `page-${p.id}`,
       {
         draw: pageRow(p, i),
-        tiers: { narrow: 294, compact: 400, mid: 555, "": 809 },
+        tiers: ROWS,
         alt: pageAlt(p),
         href: `https://9me.dev${p.path}`,
       },
     ]),
   ),
-  route: {
-    draw: route,
-    tiers: T4,
-    alt: "文字の上端を足場にした経路探索の図。キャラクターは「Works」の上から、調べた足場のうち最短の時間で着ける経路を選び、目指す範囲の中の行き先まで跳び移る",
-  },
   open: { draw: open, tiers: T4, alt: "9me.dev を開く", href: "https://9me.dev" },
 };
-export const report = Object.fromEntries(
-  Object.entries(ROUTE).map(([k, L]) => {
-    const s = solve(L);
-    return [
-      k,
-      `${s.steps.map((e) => s.S[e.to].word).join(" → ")}（調べた足場 ${s.explored.length}、${s.cost.toFixed(2)} 秒）`,
-    ];
-  }),
-);
-export { LOGO_W };

@@ -7,29 +7,28 @@ svg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetic
 .d{font-family:P,N,sans-serif;font-weight:700;font-kerning:none}
 .m{font-family:M,N,monospace;font-weight:500;font-kerning:none}
 .fg{fill:#ececea}
-.bg{fill:#121212}
 </style>
 <text x="0" y="20" class="m fg" font-size="16">1</text>
 <text x="20" y="20" class="d fg" font-size="18">整形・型検査・単体テスト</text>
-<svg x="0%" y="34" width="32%" height="58"><rect width="100%" height="100%" fill="#ececea"/><svg x="50%" overflow="visible"><text x="0" y="34" class="d bg" font-size="14" text-anchor="middle">Prettier</text></svg></svg>
-<svg x="34%" y="34" width="32%" height="58"><rect width="100%" height="100%" fill="#ececea"/><svg x="50%" overflow="visible"><text x="0" y="34" class="d bg" font-size="14" text-anchor="middle">astro check</text></svg></svg>
-<svg x="68%" y="34" width="32%" height="58"><rect width="100%" height="100%" fill="#ececea"/><svg x="50%" overflow="visible"><text x="0" y="34" class="d bg" font-size="14" text-anchor="middle">Vitest</text></svg></svg>
+<svg x="0%" y="34" width="32%" height="58"><rect x=".75" y=".75" height="56.5" fill="#1d1d1c" stroke="#ececea" stroke-width="1.5" style="width:calc(100% - 1.5px)"/><svg x="50%" overflow="visible"><text x="0" y="34" class="d fg" font-size="14" text-anchor="middle">Prettier</text></svg></svg>
+<svg x="34%" y="34" width="32%" height="58"><rect x=".75" y=".75" height="56.5" fill="#1d1d1c" stroke="#ececea" stroke-width="1.5" style="width:calc(100% - 1.5px)"/><svg x="50%" overflow="visible"><text x="0" y="34" class="d fg" font-size="14" text-anchor="middle">astro check</text></svg></svg>
+<svg x="68%" y="34" width="32%" height="58"><rect x=".75" y=".75" height="56.5" fill="#1d1d1c" stroke="#ececea" stroke-width="1.5" style="width:calc(100% - 1.5px)"/><svg x="50%" overflow="visible"><text x="0" y="34" class="d fg" font-size="14" text-anchor="middle">Vitest</text></svg></svg>
 <text x="0" y="120" class="b fg" font-size="16">3 つを並列に。</text>
 <svg x="100%" overflow="visible"><path d="M-12 100V134M-19 127l7 8l7-8" fill="none" stroke="#ececea" stroke-width="2"/></svg>
-<rect y="144" width="100%" height="58" fill="#ececea"/>
-<text x="16" y="179" class="m bg" font-size="16">2</text>
-<text x="38" y="180.5" class="d bg" font-size="21">ビルド</text>
+<rect x=".75" y="144.75" height="56.5" fill="#1d1d1c" stroke="#ececea" stroke-width="1.5" style="width:calc(100% - 1.5px)"/>
+<text x="16" y="179" class="m fg" font-size="16">2</text>
+<text x="38" y="180.5" class="d fg" font-size="21">ビルド</text>
 <text x="0" y="230" class="b fg" font-size="16">原稿の参照の誤りはここで止める。</text>
 <svg x="100%" overflow="visible"><path d="M-12 210V244M-19 237l7 8l7-8" fill="none" stroke="#ececea" stroke-width="2"/></svg>
-<rect y="254" width="100%" height="58" fill="#ececea"/>
-<text x="16" y="289" class="m bg" font-size="16">3</text>
-<text x="38" y="290.5" class="d bg" font-size="21">公開物の検査</text>
+<rect x=".75" y="254.75" height="56.5" fill="#1d1d1c" stroke="#ececea" stroke-width="1.5" style="width:calc(100% - 1.5px)"/>
+<text x="16" y="289" class="m fg" font-size="16">3</text>
+<text x="38" y="290.5" class="d fg" font-size="21">公開物の検査</text>
 <text x="0" y="340" class="b fg" font-size="16">公開しない語、メールアドレス、</text>
 <text x="0" y="366" class="b fg" font-size="16">内部リンクの切れ、台詞の参照先。</text>
 <svg x="100%" overflow="visible"><path d="M-12 320V380M-19 373l7 8l7-8" fill="none" stroke="#ececea" stroke-width="2"/></svg>
-<rect y="390" width="100%" height="58" fill="#ececea"/>
-<text x="16" y="425" class="m bg" font-size="16">4</text>
-<text x="38" y="426.5" class="d bg" font-size="21">E2E</text>
+<rect x=".75" y="390.75" height="56.5" fill="#1d1d1c" stroke="#ececea" stroke-width="1.5" style="width:calc(100% - 1.5px)"/>
+<text x="16" y="425" class="m fg" font-size="16">4</text>
+<text x="38" y="426.5" class="d fg" font-size="21">E2E</text>
 <text x="0" y="476" class="b fg" font-size="16">全ページ、遷移、404 と転送、</text>
 <text x="0" y="502" class="b fg" font-size="16">History、axe、画面の</text>
 <text x="0" y="528" class="b fg" font-size="16">幅 280〜1920px。</text>

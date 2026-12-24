@@ -15,10 +15,11 @@ import {
   r,
   rule,
   thing,
+  track,
   widthOf,
 } from "./lib.mjs";
 
-const ROWS = { narrow: 294, compact: 400, mid: 555, "": 809 };
+export const ROWS = { narrow: 294, phone: 324, compact: 400, mid: 555, "": 809 };
 const small = (w) => w < 555;
 const invert = (c) => ({ ...c, fg: c.bg, bg: c.fg });
 const arrow = (x, y, color, s = 1) =>
@@ -183,32 +184,83 @@ function contrast(w, theme) {
   return f;
 }
 
-/* ---------- 足場から経路まで：同じ 2 つの語が、段ごとに経路になっていく ---------- */
+/* ---------- キャラクターの図：サイトの一部を、反対の配色の窓に描く ---------- */
+
+/**
+ * 窓を並べる。1 つの窓に 1 つの場面と、下に短い文。
+ * どの幅でも窓が列いっぱいに広がるので、横に空きが残らない。スマホも 2 列にする
+ * cells：{ title?, text, draw(f, W, H) }。floor は場面が載る床の線
+ */
+function windows(w, theme, cells, { wide = 2, height, floor }) {
+  const cols = w >= 809 ? wide : 2;
+  const f = new Fig(w, 0, theme, { fluid: true });
+  const gap = small(w) ? 4 : 2.4; // 列の間（%）
+  const cw = (100 - gap * (cols - 1)) / cols;
+  const px = (w * cw) / 100;
+  const H = height(px);
+  const tight = px < 200;
+  const size = tight ? 14.5 : 16;
+  const lh = tight ? 23 : 26;
+  let y = 0;
+  for (let i = 0; i < cells.length; i += cols) {
+    let end = 0;
+    cells.slice(i, i + cols).forEach(({ title, text, draw }, j) => {
+      const scene = f.site(
+        (c) =>
+          `<rect y="${r(y)}" width="100%" height="${H}" fill="${c.bg}"/>` +
+          (floor ? rule(y + H - 16, c.fg, 1.5) : "") +
+          col(50, at(0, y, draw(f, px, H))),
+      );
+      let ty = y + H + (title ? 34 : 30);
+      const head = [];
+      if (title) {
+        const ts = tight ? 19 : 22;
+        head.push(
+          f.text(0, ty, String(i + j + 1), { size: tight ? 15 : 17, role: "mono", fill: "muted" }),
+          f.text(tight ? 16 : 20, ty, title, { size: ts }),
+        );
+        ty += lh + 4;
+      }
+      const p = para(f, 0, ty, text, px - 2, { size, lh });
+      f.add(
+        `<svg x="${r(j * (cw + gap))}%" width="${r(cw)}%" overflow="visible">${scene}${head.join("")}${p.svg}</svg>`,
+      );
+      end = Math.max(end, p.end);
+    });
+    y = end + 32;
+  }
+  f.h = y - 18;
+  return f;
+}
+
+/* ---------- しくみ：同じ 2 つの語が、段ごとに経路になっていく ---------- */
 
 const STEPS = [
-  ["測る", "文字の各行と画像・線・枠の位置を測り、足場にする。"],
-  ["つなぐ", "足場の端を点にして、歩く・落ちる・跳ぶでつなぐ。"],
-  ["探す", "ダイクストラ法で、最短時間の経路を選ぶ。"],
-  ["ついていく", "スクロールとページの移動についていく。"],
+  ["測る", "画面の文字・画像・罫線の位置を、リアルタイムに調べて足場にする。"],
+  ["つなぐ", "足場どうしを、歩く・跳ぶ・降りるでつなぐ。"],
+  ["探す", "ダイクストラ法で、いちばん早く着ける経路を選ぶ。"],
+  ["ついていく", "スクロールやページ遷移のたびに、探し直してついてくる。"],
 ];
-function stage(f, k) {
+/** 場面 k。原点は窓の上の辺の中央 */
+const stage = (k) => (f, W, H) => {
   const c = f.c;
-  const size = 36;
+  const s = Math.min(1.25, (W - 24) / 190); // 190 は 2 語が占める幅
+  const size = 36 * s;
   const words = [
-    ["Home", 6, 132],
-    ["Works", 78, 86],
+    ["Home", -94 * s, H / 2 + 50 * s],
+    ["Works", -20 * s, H / 2 + 6 * s],
   ];
-  const tops = words.map(([t, x, y]) => {
-    const g = glyphBox(t[0], size);
-    return [x + 1, x + widthOf(t, size) - 1, y - g.top - 1];
-  });
-  const [a, b] = tops;
+  const [a, b] = words.map(([t, x, y]) => [
+    x + 1,
+    x + widthOf(t, size) - 1,
+    y - glyphBox(t[0], size).top - 1,
+  ]);
   const out = words.map(([t, x, y]) => f.text(x, y, t, { size }));
   const plat = ([x0, x1, y], w = 3) => line(x0, y, x1, y, c.path, w);
   const dot = (x, y, on = true) =>
-    `<circle cx="${r(x)}" cy="${r(y)}" r="4.5" fill="${on ? c.path : c.sheet}" stroke="${c.path}" stroke-width="2"/>`;
+    `<circle cx="${r(x)}" cy="${r(y)}" r="${r(3 + 1.5 * s)}" fill="${on ? c.path : c.bg}" stroke="${c.path}" stroke-width="2"/>`;
   const hop = (x0, y0, x1, y1, up, w, dash) =>
-    `<path d="M${r(x0)} ${r(y0)}Q${r((x0 + x1) / 2)} ${r(Math.min(y0, y1) - up)} ${r(x1)} ${r(y1)}" fill="none" stroke="${c.path}" stroke-width="${w}"${dash ? ' stroke-dasharray="4 4"' : ""}/>`;
+    `<path d="M${r(x0)} ${r(y0)}Q${r((x0 + x1) / 2)} ${r(Math.min(y0, y1) - up * s)} ${r(x1)} ${r(y1)}" fill="none" stroke="${c.path}" stroke-width="${w}"${dash ? ' stroke-dasharray="4 4"' : ""}/>`;
   if (k === 0) out.push(plat(a), plat(b));
   if (k === 1)
     out.push(
@@ -216,133 +268,116 @@ function stage(f, k) {
       plat(b, 1.5),
       hop(a[0], a[2], b[0], b[2], 34, 1.5, true),
       hop(a[1], a[2], b[1], b[2], 40, 1.5, true),
-      hop(a[1], a[2], b[0], b[2], 18, 1.5, true),
       ...[a, b].flatMap(([x0, x1, y]) => [dot(x0, y, false), dot(x1, y, false)]),
     );
   if (k === 2)
     out.push(
-      line(a[0], a[2], a[0] + 52, a[2], c.path, 3.5),
-      hop(a[0] + 52, a[2], b[0] + 8, b[2], 24, 3.5),
-      line(b[0] + 8, b[2], b[1], b[2], c.path, 3.5),
+      line(a[0], a[2], a[0] + 52 * s, a[2], c.path, 3.5),
+      hop(a[0] + 52 * s, a[2], b[0] + 8 * s, b[2], 24, 3.5),
+      line(b[0] + 8 * s, b[2], b[1], b[2], c.path, 3.5),
       dot(a[0], a[2]),
       dot(b[1], b[2]),
     );
-  if (k === 3) out.push(at((b[0] + b[1]) / 2 + 12, b[2] + 1, buddy(c, 60, { eyes: "happy" })));
-  return out.join("\n");
-}
-function steps(w, theme) {
-  const cols = w >= 809 ? 4 : w >= 555 ? 2 : 1;
-  const f = new Fig(w, 0, theme, { fluid: true });
-  const cell = w / cols;
-  const max = cell - 22;
-  // 1 列のときは、場面の上の余りを詰める
-  const trim = cols === 1 ? 24 : 0;
-  let y = -trim;
-  for (let i = 0; i < STEPS.length; i += cols) {
-    let end = 0;
-    STEPS.slice(i, i + cols).forEach(([name, text], j) => {
-      const k = i + j;
-      const p = para(f, 0, y + 208, text, max, { size: 15, lh: 24 });
-      f.add(
-        col(
-          (j * 100) / cols,
-          at(0, y, stage(f, k)),
-          f.text(0, y + 176, String(k + 1), { size: 18, role: "mono" }),
-          f.text(20, y + 176, name, { size: 23 }),
-          p.svg,
-        ),
-      );
-      end = Math.max(end, p.end);
-    });
-    y = end + (cols === 4 ? 0 : 14 - trim);
+  if (k === 3) {
+    // 選んだ経路を、実際に行き来する
+    const B = 26 + 26 * s;
+    const [x0, x1, x2] = [a[0] + 8 * s, a[0] + 52 * s, b[1] - 12 * s];
+    const t = track(
+      B,
+      [x2, b[2]],
+      [
+        { stand: 2.4 },
+        { walk: b[0] + 10 * s },
+        { jump: [x1, a[2]] },
+        { walk: x0 },
+        { stand: 1.8 },
+        { walk: x1 },
+        { jump: [b[0] + 10 * s, b[2]] },
+        { walk: x2 },
+        { stand: 0.6 },
+      ],
+      { name: "s" },
+    );
+    f.css.push(...t.css);
+    out.push(t.wrap(buddy(c, B)));
   }
-  f.h = y + trim + (cols === 4 ? 14 : 0);
-  return f;
-}
+  return out.join("\n");
+};
+const steps = (w, theme) =>
+  windows(
+    w,
+    theme,
+    STEPS.map(([title, text], k) => ({ title, text, draw: stage(k) })),
+    { wide: 4, height: (px) => (px < 170 ? 112 : px < 240 ? 136 : 168) },
+  );
 
-/* ---------- キャラクターの振る舞い：4 つの場面 ---------- */
+/* ---------- できること：4 つの場面 ---------- */
 
 const TRAITS = [
-  ["掴んで運んだり放り投げたりでき、場所ごとに置いてある持ち物を拾います。", hold],
-  [
-    "台詞はその場所の見方・使い方の案内に限っています。掲載内容の事実（数値・役割・受賞）は言いません。",
-    talk,
-  ],
-  ["動きを減らす設定や JavaScript なしの環境では、見出しの横に静止した姿だけを出します。", still],
-  ["フッターの切り替えで、測った足場と探索の経路を表示できます。", toggle],
+  ["つまんで運んだり、投げたりできます。", hold],
+  ["場所ごとに置いてある持ち物を拾います。", pick],
+  ["その場所の見方や使い方を、ひとこと案内します。", talk],
+  ["動きを減らす設定のときは、見出しの横に立ち止まります。", still],
 ];
+const near = (W) => (W < 200 ? 0.8 : 1);
 function hold(f, W, H) {
   const c = f.c;
-  const n = 5;
-  const X = (t) => 46 + (W - 100) * t;
-  const Y = (t) => H - 14 - Math.sin(Math.PI * (0.12 + t * 0.88)) * (H - 74);
-  const pts = Array.from({ length: 30 }, (_, i) => `${r(X(i / 29))} ${r(Y(i / 29) - 18)}`);
+  const k = near(W);
+  const half = Math.min(W / 2 - 24, 120);
+  const X = (t) => -half + half * 2 * t;
+  const Y = (t) => H - 22 - Math.sin(Math.PI * (0.1 + t * 0.9)) * (H - 78 * k);
+  const pts = Array.from({ length: 30 }, (_, i) => `${r(X(i / 29))} ${r(Y(i / 29) - 18 * k)}`);
   return [
     `<path d="M${pts.join("L")}" fill="none" stroke="${c.rule}" stroke-dasharray="3 5" stroke-width="1.5"/>`,
-    ...[0, 2].map(
-      (i) =>
-        `<g opacity="${i ? 0.45 : 0.25}">${at(X(i / (n - 1)), Y(i / (n - 1)), buddy(c, 54))}</g>`,
+    ...[0, 0.38].map(
+      (t) => `<g opacity="${t ? 0.5 : 0.3}">${at(X(t), Y(t), buddy(c, 50 * k))}</g>`,
     ),
-    at(X(0.8), Y(0.8), `<g transform="rotate(14)">${buddy(c, 58, { wave: true })}</g>`),
-    at(W - 26, H, thing(c, "box", 58)),
+    at(X(0.8), Y(0.8), `<g transform="rotate(14)">${buddy(c, 56 * k, { wave: true })}</g>`),
+  ].join("");
+}
+function pick(f, W, H) {
+  const c = f.c;
+  const k = near(W);
+  const y = H - 16;
+  return [
+    at(-26 * k, y, buddy(c, 78 * k, { item: "box", eyes: "happy" })),
+    at(34 * k, y, thing(c, "cup", 78 * k)),
   ].join("");
 }
 function talk(f, W, H) {
   const c = f.c;
-  const t = "作品と活動を時間の順に並べたよ";
-  const max = W - 112;
+  const k = near(W);
+  const y = H - 16;
   const size = 15;
-  const lines = breakLines(t, size, max, "display");
-  const bw = Math.max(...lines.map((l) => widthOf(l, size))) + 28;
-  const bh = lines.length * 23 + 20;
-  const by = H - 50 - bh;
+  // 台詞はサイトにあるもの（src/data/companion.ts）
+  const lines = ["画像を押すと", "大きくなるよ"];
+  const bw = widthOf(lines[0], size) + 22;
+  const x = Math.max(-W / 2 + 6, -bw / 2 - 30 * k);
+  const by = y - 44 * k - 62;
   return [
-    at(38, H, buddy(c, 78)),
-    `<path d="M78 ${r(by)}h${r(bw)}v${r(bh)}H92l-14 13z" fill="${c.fg}"/>`,
-    ...lines.map((l, i) => f.text(92, by + 28 + i * 23, l, { size, fill: "bg" })),
+    at(x + 26 * k, y, buddy(c, 74 * k)),
+    `<path d="M${r(x)} ${r(by)}h${r(bw)}v54H${r(x + 34 * k)}l-8 9v-9H${r(x)}z" fill="${c.fg}"/>`,
+    ...lines.map((l, i) => f.text(x + 11, by + 23 + i * 21, l, { size, fill: "bg" })),
   ].join("");
 }
 function still(f, W, H) {
-  const size = 32;
+  const k = near(W);
+  const size = 32 * k;
+  const tw = widthOf("History", size);
+  const x = -(tw + 40 * k) / 2;
+  const y = H - 16;
   return [
-    f.text(-1, H - 12, "History", { size }),
-    at(widthOf("History", size) + 34, H - 11, buddy(f.c, 78)),
+    f.text(x, y - 12 * k, "History", { size }),
+    at(x + tw + 28 * k, y, buddy(f.c, 72 * k)),
   ].join("");
 }
-function toggle(f, W, H) {
-  const c = f.c;
-  const y = H - 30;
-  const x1 = Math.min(W - 40, 210);
-  return [
-    `<rect x="1" y="${y - 12}" width="42" height="24" rx="12" fill="${c.fg}"/><circle cx="31" cy="${y}" r="8" fill="${c.bg}"/>`,
-    f.text(56, y + 5.5, "キャラクターの経路探索を見る", { size: 15 }),
-    line(0, y - 30, 78, y - 30, c.path, 3),
-    line(x1 - 60, y - 58, x1 + 30, y - 58, c.path, 3),
-    `<path d="M62 ${y - 30}Q${r((62 + x1 - 44) / 2)} ${y - 98} ${r(x1 - 44)} ${y - 58}" fill="none" stroke="${c.path}" stroke-width="2" stroke-dasharray="5 4"/>`,
-    at(22, y - 31, buddy(c, 50)),
-    `<circle cx="${x1 + 12}" cy="${y - 58}" r="5.5" fill="${c.goal}"/>`,
-  ].join("");
-}
-function traits(w, theme) {
-  const cols = small(w) ? 1 : 2;
-  const f = new Fig(w, 0, theme, { fluid: true });
-  const cell = w / cols - (cols > 1 ? 24 : 4);
-  let y = 0;
-  for (let i = 0; i < TRAITS.length; i += cols) {
-    const H = cols === 1 && TRAITS[i][1] === still ? 74 : 128;
-    let end = 0;
-    TRAITS.slice(i, i + cols).forEach(([text, draw], j) => {
-      const p = para(f, 0, y + H + 32, text, cell);
-      f.add(
-        `<svg x="${j * 52}%" width="${cols > 1 ? 48 : 100}%" overflow="visible">${at(0, y, draw(f, cell, H))}${rule(y + H + 0.5, f.c.fg)}${p.svg}</svg>`,
-      );
-      end = Math.max(end, p.end);
-    });
-    y = end + 34;
-  }
-  f.h = y - 18;
-  return f;
-}
+const traits = (w, theme) =>
+  windows(
+    w,
+    theme,
+    TRAITS.map(([text, draw]) => ({ text, draw })),
+    { floor: true, height: (px) => (px < 200 ? 128 : 150) },
+  );
 
 /* ---------- 技術構成：項目名を大きく立てた仕様表 ---------- */
 
@@ -404,13 +439,16 @@ function verify(w, theme) {
         .map((l, k) => {
           const y = 30 + k * (lh + 6);
           return (
-            `<rect y="${r(y)}" width="${reach}%" height="${r(lh)}" fill="${c.fg}"/>` +
+            `<rect y="${r(y)}" width="${reach}%" height="${r(lh)}" fill="${c.surface}"/>` +
             // 右を向いた先端で、次へ送る
             col(
               reach,
-              `<path d="M-2 ${r(y)}h2l${tip} ${r(lh / 2)}l${-tip} ${r(lh / 2)}h-2z" fill="${c.fg}"/>`,
+              `<path d="M-1 ${r(y)}h1l${tip} ${r(lh / 2)}l${-tip} ${r(lh / 2)}h-1z" fill="${c.surface}"/><path d="M0 ${r(y)}l${tip} ${r(lh / 2)}l${-tip} ${r(lh / 2)}" fill="none" stroke="${c.fg}" stroke-width="1.5"/>`,
             ) +
-            f.text(14, y + lh / 2 + size * 0.36, l, { size, fill: "bg" })
+            rule(y, c.fg, 1.5, 0, `${reach}%`) +
+            rule(y + lh, c.fg, 1.5, 0, `${reach}%`) +
+            line(0.75, y, 0.75, y + lh, c.fg, 1.5) +
+            f.text(14, y + lh / 2 + size * 0.36, l, { size })
           );
         })
         .join("");
@@ -438,14 +476,14 @@ function verify(w, theme) {
       y += 34;
       lanes.forEach((l, k) =>
         f.add(
-          `<svg x="${r(k * 34)}%" y="${y}" width="32%" height="${h}"><rect width="100%" height="100%" fill="${c.fg}"/><svg x="50%" overflow="visible">${f.text(0, h / 2 + 5, l, { size: 14, fill: "bg", anchor: "middle" })}</svg></svg>`,
+          `<svg x="${r(k * 34)}%" y="${y}" width="32%" height="${h}"><rect x=".75" y=".75" height="${h - 1.5}" fill="${c.surface}" stroke="${c.fg}" stroke-width="1.5" style="width:calc(100% - 1.5px)"/><svg x="50%" overflow="visible">${f.text(0, h / 2 + 5, l, { size: 14, anchor: "middle" })}</svg></svg>`,
         ),
       );
     } else
       f.add(
-        `<rect y="${y}" width="100%" height="${h}" fill="${c.fg}"/>`,
-        f.text(16, y + h / 2 + 6, String(i + 1), { size: 16, role: "mono", fill: "bg" }),
-        f.text(38, y + h / 2 + 7.5, name, { size: 21, fill: "bg" }),
+        `<rect x=".75" y="${y + 0.75}" height="${h - 1.5}" fill="${c.surface}" stroke="${c.fg}" stroke-width="1.5" style="width:calc(100% - 1.5px)"/>`,
+        f.text(16, y + h / 2 + 6, String(i + 1), { size: 16, role: "mono" }),
+        f.text(38, y + h / 2 + 7.5, name, { size: 21 }),
       );
     const p = para(f, 0, y + h + 28, text, w - 34);
     f.add(p.svg);
@@ -461,63 +499,6 @@ function verify(w, theme) {
   f.h = y - 10;
   return f;
 }
-
-/* ---------- 記録への道しるべ：綴じた紙の耳のような見出し札。1 行が 1 つのリンク ---------- */
-
-const DOCS = [
-  [
-    "rules",
-    "CLAUDE.md",
-    "方針・掲載ルール・作業ルール。エージェントも同じルールに従う",
-    "./CLAUDE.md",
-  ],
-  [
-    "decisions",
-    "docs/decisions/",
-    "技術判断の記録（ADR）。構成、URL、情報設計、デザインの版ごとの変更、キャラクター、性能、セキュリティなど",
-    "./docs/decisions/",
-  ],
-  [
-    "operations",
-    "docs/operations.md",
-    "内容を変える・足すときの手順、コマンド、配信の設定",
-    "./docs/operations.md",
-  ],
-  [
-    "worklog",
-    "docs/design/worklog.md",
-    "デザインとインタラクションの作業記録",
-    "./docs/design/worklog.md",
-  ],
-  [
-    "readme",
-    "docs/readme/README.md",
-    "この README の図・画面・録画の作り方",
-    "./docs/readme/README.md",
-  ],
-];
-const docRow =
-  ([, name, desc]) =>
-  (w, theme) => {
-    const f = new Fig(w, 0, theme, { fluid: true });
-    const c = f.c;
-    const s = small(w);
-    const tab = 34;
-    const pad = 16;
-    const tw = widthOf(name, 15, "mono") + pad * 2;
-    const p = para(f, pad, tab + 32, desc, w - pad * 2 - (s ? 0 : 56));
-    const h = p.end + 20;
-    f.add(
-      `<rect y="${tab}" width="100%" height="${r(h - tab)}" fill="${c.surface}"/>`,
-      `<rect y="6" width="${r(tw)}" height="${tab - 6}" fill="${c.fg}"/>`,
-      f.text(pad, 25.5, name, { size: 15, role: "mono", fill: "bg" }),
-      rule(tab, c.fg, 1.5),
-      p.svg,
-      s ? col(100, arrow(-4, 20, c.fg, 0.8)) : col(100, arrow(-pad - 4, (tab + h) / 2, c.fg)),
-    );
-    f.h = h + 10;
-    return f;
-  };
 
 /* ---------- まとめ ---------- */
 
@@ -558,10 +539,4 @@ export const PARTS = {
       i ? `${i + 1}. ${k}：${v}` : `1. ${k}：${lanes.join("、")} を並列に。`,
     ).join(""),
   },
-  ...Object.fromEntries(
-    DOCS.map((d) => [
-      `doc-${d[0]}`,
-      { draw: docRow(d), tiers: ROWS, alt: `${d[1]}：${d[2]}`, href: d[3] },
-    ]),
-  ),
 };

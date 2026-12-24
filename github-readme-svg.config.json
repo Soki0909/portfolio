@@ -2,6 +2,13 @@
   "page": "repo",
   "textLinks": false,
   "assets": "docs/readme",
+  "tiers": [
+    { "id": "narrow", "from": 0, "drawn": 324, "suffix": "-narrow" },
+    { "id": "phone", "from": 309, "drawn": 324, "suffix": "-phone" },
+    { "id": "compact", "from": 400, "drawn": 460, "suffix": "-compact" },
+    { "id": "mid", "from": 555, "drawn": 620, "suffix": "-mid" },
+    { "id": "wide", "from": 809, "drawn": 838, "suffix": "" }
+  ],
   "figures": {
     "link-site": {
       "alt": "ポートフォリオ 9me.dev：作品・活動・記事や発表を、一覧と時系列でまとめています。",
@@ -21,10 +28,10 @@
       "alt": "固定するもの：文章、見出し、情報の順序、導線（リンクの位置）、基本の配置。変化させるもの：出現とページ遷移の動き、ホバー・タップへの反応、一緒に見て回るキャラクター、ライト・ダークの配色。"
     },
     "steps": {
-      "alt": "1. 測る：文字の各行と画像・線・枠の位置を測り、足場にする。2. つなぐ：足場の端を点にして、歩く・落ちる・跳ぶでつなぐ。3. 探す：ダイクストラ法で、最短時間の経路を選ぶ。4. ついていく：スクロールとページの移動についていく。"
+      "alt": "1. 測る：画面の文字・画像・罫線の位置を、リアルタイムに調べて足場にする。2. つなぐ：足場どうしを、歩く・跳ぶ・降りるでつなぐ。3. 探す：ダイクストラ法で、いちばん早く着ける経路を選ぶ。4. ついていく：スクロールやページ遷移のたびに、探し直してついてくる。"
     },
     "traits": {
-      "alt": "掴んで運んだり放り投げたりでき、場所ごとに置いてある持ち物を拾います。台詞はその場所の見方・使い方の案内に限っています。掲載内容の事実（数値・役割・受賞）は言いません。動きを減らす設定や JavaScript なしの環境では、見出しの横に静止した姿だけを出します。フッターの切り替えで、測った足場と探索の経路を表示できます。"
+      "alt": "つまんで運んだり、投げたりできます。場所ごとに置いてある持ち物を拾います。その場所の見方や使い方を、ひとこと案内します。動きを減らす設定のときは、見出しの横に立ち止まります。"
     },
     "spec": {
       "alt": "原稿：Markdown（作品・活動）、YAML（出来事・記事）、TypeScript（プロフィール）。読み込み：Astro Content Collections。参照の誤りはビルドで止める。ビルド：Astro 7（静的出力）、TypeScript（strictest）、標準 CSS（デザイントークン）。生成：共有用の画像（OG、sharp）、見出し用のフォント（subset-font）、sitemap、旧 URL の転送、セキュリティヘッダー（CSP）。表示：ページ間の View Transitions、ダークモード、和文の改行位置の調整（BudouX）。配信：Cloudflare Workers Static Assets。main へのマージで Workers Builds が自動でデプロイ。検査：プルリクエストごとに GitHub Actions で Vitest、Playwright、axe-core。"
@@ -32,39 +39,17 @@
     "verify": {
       "alt": "1. 整形・型検査・単体テスト：Prettier、astro check、Vitest を並列に。2. ビルド：原稿の参照の誤りはここで止める。3. 公開物の検査：公開しない語、メールアドレス、内部リンクの切れ、台詞の参照先。4. E2E：全ページ、遷移、404 と転送、History、axe、画面の幅 280〜1920px。"
     },
-    "doc-rules": {
-      "alt": "CLAUDE.md：方針・掲載ルール・作業ルール。エージェントも同じルールに従う",
-      "href": "./CLAUDE.md"
-    },
-    "doc-decisions": {
-      "alt": "docs/decisions/：技術判断の記録（ADR）。構成、URL、情報設計、デザインの版ごとの変更、キャラクター、性能、セキュリティなど",
-      "href": "./docs/decisions/"
-    },
-    "doc-operations": {
-      "alt": "docs/operations.md：内容を変える・足すときの手順、コマンド、配信の設定",
-      "href": "./docs/operations.md"
-    },
-    "doc-worklog": {
-      "alt": "docs/design/worklog.md：デザインとインタラクションの作業記録",
-      "href": "./docs/design/worklog.md"
-    },
-    "doc-readme": {
-      "alt": "docs/readme/README.md：この README の図・画面・録画の作り方",
-      "href": "./docs/readme/README.md"
-    },
     "toc-principles": { "alt": "01 大切にしたこと", "href": "#principles" },
     "toc-pages": { "alt": "02 ページ構成", "href": "#pages" },
     "toc-character": { "alt": "03 キャラクター", "href": "#character" },
     "toc-stack": { "alt": "04 技術構成", "href": "#stack" },
     "toc-quality": { "alt": "05 品質の確かめ方", "href": "#quality" },
-    "toc-process": { "alt": "06 開発の進め方", "href": "#process" },
     "title": { "alt": "kume のポートフォリオ", "borrow": "stretch" },
     "h-principles": { "alt": "01 大切にしたこと" },
     "h-pages": { "alt": "02 ページ構成" },
     "h-character": { "alt": "03 キャラクター" },
     "h-stack": { "alt": "04 技術構成" },
     "h-quality": { "alt": "05 品質の確かめ方" },
-    "h-process": { "alt": "06 開発の進め方" },
     "home": {
       "alt": "9me.dev の実際の画面。PC で開いた Home（ロゴ、所属、眼鏡のイラスト、主な実績の一覧）と、スマートフォンで開いた入口（ロゴと OPEN のボタン）",
       "href": "https://9me.dev/home",
@@ -105,9 +90,6 @@
     "page-about": {
       "alt": "About（/about）：プロフィール、技術と使った作品の対応",
       "href": "https://9me.dev/about"
-    },
-    "route": {
-      "alt": "文字の上端を足場にした経路探索の図。キャラクターは「Works」の上から、調べた足場のうち最短の時間で着ける経路を選び、目指す範囲の中の行き先まで跳び移る"
     },
     "open": { "alt": "9me.dev を開く", "href": "https://9me.dev" }
   }

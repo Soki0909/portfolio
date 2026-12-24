@@ -7,6 +7,8 @@
  * - route：経路探索の表示を出して About をスクロールする録画（アニメーション WebP）と、
  *   動きを減らす設定のための 1 コマ。docs/readme/route-rec-*.webp。ffmpeg（libwebp_anim）を使う
  *
+ * docs/readme/ のファイル名の light・dark は、GitHub の配色。README の要素と見分けられるように、
+ * 中の画面は反対の配色にする（works は build.mjs が反対にして埋め込む）。
  * README に本名を載せないので、録画は About の「考え方」の節から始める（自己紹介の節は映さない）。
  */
 import { execFileSync } from "node:child_process";
@@ -16,7 +18,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
-import { Fig, THEMES as COLORS } from "./lib.mjs";
+import { Fig, THEMES as COLORS, opposite } from "./lib.mjs";
 
 const arg = (name, def) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -131,7 +133,7 @@ async function home() {
       await page.waitForTimeout(300);
       await sharp(await page.screenshot({ omitBackground: true }))
         .webp({ quality: 82 })
-        .toFile(`${docs}home${tier}-${theme}.webp`);
+        .toFile(`${docs}home${tier}-${opposite(theme)}.webp`);
       await page.close();
     }
   }
@@ -235,9 +237,11 @@ async function route() {
       execFileSync("ffmpeg", [
         ...["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", join(dir, "f%04d.png")],
         ...["-c:v", "libwebp_anim", "-quality", String(rec.quality), "-compression_level", "6"],
-        ...["-loop", "0", `${out}-${theme}.webp`],
+        ...["-loop", "0", `${out}-${opposite(theme)}.webp`],
       ]);
-      await sharp(file(best[1])).webp({ quality: 84 }).toFile(`${out}-still-${theme}.webp`);
+      await sharp(file(best[1]))
+        .webp({ quality: 84 })
+        .toFile(`${out}-still-${opposite(theme)}.webp`);
       if (process.env.KEEP_FRAMES) console.log(dir);
       else rmSync(dir, { recursive: true, force: true });
       console.log(`${rec.tier} ${theme}：${frames.length} コマ → ${n} コマ`);
