@@ -4,7 +4,6 @@
 import { readFileSync } from "node:fs";
 import {
   Fig,
-  LOGO_W,
   THEMES,
   at,
   buddy,
