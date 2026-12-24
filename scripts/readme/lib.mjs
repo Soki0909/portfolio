@@ -1,517 +1,464 @@
 /**
- * README の図版の共通部品：版（画面の幅）、配色、文字の幅と折り返し、SVG の組み立て、キャラクター、動きの時間割。
- * 図版は scripts/readme/build.mjs が書き出す。SVG を手で直さず、ここと figures.mjs を直してから書き出す。
+ * README の図を描くための道具。色・字形・キャラクターの動きは、サイトのソースから読む。
+ * - 色：src/styles/tokens.css と、経路探索の表示の色（src/components/Companion.astro の --viz-*）
+ * - ロゴ：src/lib/logo.ts、眼鏡：src/assets/icon/glasses.svg
+ * - 書体：サイトの見出しと同じ IBM Plex Sans・Noto Sans JP（700）、等幅は JetBrains Mono。使う文字だけを埋め込む
  */
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { loadDefaultJapaneseParser } from "budoux";
-import { FONT_MONO, FONT_SANS } from "./fonts.mjs";
+import subsetFont from "subset-font";
+import { LOGO_LETTERS } from "../../src/lib/logo.ts";
 
-/**
- * GitHub の本文欄の幅（px）。画面の幅から実測した式（Chrome、2026-12）。
- * 〜543px：画面−66、544〜767px：画面−98、768〜1011px：画面−362、1012〜1279px：画面−442、1280px〜：838
- */
-export function columnWidth(screen) {
-  if (screen >= 1280) return 838;
-  if (screen >= 1012) return screen - 442;
-  if (screen >= 768) return screen - 362;
-  if (screen >= 544) return screen - 98;
-  return screen - 66;
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url));
+
+/* ---------- 色 ---------- */
+
+function vars(css, selector) {
+  const at = css.indexOf(selector);
+  const block = css.slice(at, css.indexOf("}", at));
+  return Object.fromEntries(
+    [...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]),
+  );
 }
-
-/**
- * 版。版の幅 w は、その版を使う本文欄の幅の最小値。本文欄の幅が w 以上・次の版の w 未満の画面で、その版を使う。
- * 区切りは kz_2613 の 4 段階（本文欄 〜399・400〜554・555〜808・809〜）に、320px の画面（本文欄 254px）を足したもの。
- * 図は本文欄の幅いっぱいに伸ばし（fluid）、文字は本文と同じ 16px のまま描く。折り返しは w で計算する。
- */
-export const TIERS = [254, 324, 400, 555, 680, 809].map((w) => ({
-  key: `w${w}`,
-  suffix: `-${w}`,
-  w,
-}));
-
-/** 本文欄の幅に合う版 */
-export const tierForColumn = (col) => [...TIERS].reverse().find((t) => col >= t.w) ?? TIERS[0];
-
-/**
- * GitHub の Markdown の配色（Primer。2026-12 に github.com で実測）。
- * line：表の罫線・区切り線、rowLine：表の行の上の線、stripe：表の偶数行、code：インラインコードの背景
- */
-export const THEMES = {
-  light: {
-    fg: "#1f2328",
-    muted: "#59636e",
-    line: "#d1d9e0",
-    rowLine: "rgba(209, 217, 224, 0.7)",
-    stripe: "#f6f8fa",
-    code: "rgba(129, 139, 152, 0.12)",
-    faint: "#f6f8fa",
-    bg: "#ffffff",
-    quoteBar: "#d1d9e0",
-    // サイト（9me.dev）の色。デザインをつける部品（罫線・枠・カード・小道具）に使う
-    ink: "#0c0c0c",
-    sub: "#5f5f5f",
-    hair: "#e1e1e1",
-    surface: "#f4f4f3",
-  },
-  dark: {
-    fg: "#f0f6fc",
-    muted: "#9198a1",
-    line: "#3d444d",
-    rowLine: "rgba(61, 68, 77, 0.7)",
-    stripe: "#151b23",
-    code: "rgba(101, 108, 118, 0.2)",
-    faint: "#151b23",
-    bg: "#0d1117",
-    quoteBar: "#3d444d",
-    ink: "#ececea",
-    sub: "#a3a3a1",
-    hair: "#303030",
-    surface: "#1d1d1c",
-  },
-};
-
-export { FONT_MONO, FONT_SANS };
-
-// ---------------------------------------------------------------------------
-// 文字の幅と折り返し
-// ---------------------------------------------------------------------------
-
-const metrics = JSON.parse(
-  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "metrics.json"), "utf8"),
+const tokens = read("src/styles/tokens.css").toString();
+const companion = read("src/components/Companion.astro").toString();
+const vizDark = companion.lastIndexOf(
+  "{",
+  companion.indexOf("--viz-path", companion.indexOf("--viz-path") + 1),
 );
-/** metrics.json にない字（measure.mjs を実行し直す） */
-export const missingChars = new Set();
+const pick = (t, v) => ({
+  fg: t["color-fg"],
+  bg: t["color-bg"],
+  muted: t["color-muted"],
+  line: t["color-line"],
+  surface: t["color-surface"],
+  path: v["viz-path"],
+  predict: v["viz-predict"],
+  goal: v["viz-goal"],
+});
+export const THEMES = {
+  light: pick(vars(tokens, ":root {"), vars(companion.slice(companion.indexOf("--viz-path")), "")),
+  dark: pick(vars(tokens, ':root[data-theme="dark"]'), vars(companion.slice(vizDark), "")),
+};
+// GitHub のページの上に直接置く細い線は、サイトの線の色では薄すぎることがあるので少し強める
+THEMES.light.rule = "#8c8c8a";
+THEMES.dark.rule = "#7c7c7a";
+// 紙・画面の見立て。重なりを隠すために塗る面
+THEMES.light.sheet = THEMES.light.bg;
+THEMES.dark.sheet = THEMES.dark.surface;
 
-/** 字の幅（em）。metrics.json の実測値 */
-function em(ch, key) {
-  const v = metrics[key][ch];
-  if (v !== undefined) return v;
-  missingChars.add(ch);
-  return ch.codePointAt(0) >= 0x2e80 ? 1 : 0.6;
+/* ---------- 書体 ---------- */
+
+const ASCII = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join("");
+const SOURCES = {
+  P: {
+    buf: read(
+      "node_modules/@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2",
+    ),
+    axes: { wght: 700 },
+  },
+  N: { buf: read("node_modules/@expo-google-fonts/noto-sans-jp/700Bold/NotoSansJP_700Bold.ttf") },
+  M: {
+    buf: read(
+      "node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2",
+    ),
+    axes: { wght: 500 },
+  },
+};
+const WEIGHT = { P: 700, N: 700, M: 500 };
+
+/** TrueType の cmap（形式 4・12）と hmtx から、文字ごとの送り幅と外形（em）を読む */
+function advances(ttf) {
+  const u16 = (o) => ttf.readUInt16BE(o);
+  const u32 = (o) => ttf.readUInt32BE(o);
+  const table = {};
+  for (let i = 0; i < u16(4); i++) {
+    const o = 12 + i * 16;
+    table[ttf.toString("latin1", o, o + 4)] = u32(o + 8);
+  }
+  const upem = u16(table.head + 18);
+  const nH = u16(table.hhea + 34);
+  const map = new Map();
+  const n = u16(table.cmap + 2);
+  for (let i = 0; i < n; i++) {
+    const o = table.cmap + u32(table.cmap + 8 + i * 8);
+    if (u16(o) === 12) {
+      for (let g = 0; g < u32(o + 12); g++) {
+        const p = o + 16 + g * 12;
+        for (let c = u32(p); c <= u32(p + 4); c++) map.set(c, u32(p + 8) + c - u32(p));
+      }
+    } else if (u16(o) === 4) {
+      const seg = u16(o + 6) / 2;
+      for (let s = 0; s < seg; s++) {
+        const end = u16(o + 14 + s * 2);
+        const start = u16(o + 16 + seg * 2 + s * 2);
+        const delta = u16(o + 16 + seg * 4 + s * 2);
+        const ro = o + 16 + seg * 6 + s * 2;
+        const range = u16(ro);
+        for (let c = start; c <= end && c < 0xffff; c++) {
+          const g = range ? u16(ro + range + (c - start) * 2) : c;
+          if (g) map.set(c, (range ? g + delta : c + delta) & 0xffff);
+        }
+      }
+    }
+  }
+  const long = u16(table.head + 50);
+  const loca = (g) => (long ? u32(table.loca + g * 4) : u16(table.loca + g * 2) * 2);
+  const adv = (ch) => {
+    const g = map.get(ch.codePointAt(0));
+    return g ? u16(table.hmtx + Math.min(g, nH - 1) * 4) / upem : undefined;
+  };
+  /** 字形の外形（em）：左・右・上 */
+  adv.box = (ch) => {
+    const g = map.get(ch.codePointAt(0));
+    if (!g || loca(g) === loca(g + 1)) return undefined;
+    const o = table.glyf + loca(g);
+    return [2, 6, 8].map((d) => ttf.readInt16BE(o + d) / upem);
+  };
+  return adv;
 }
+const toTtf = (k, text) =>
+  subsetFont(SOURCES[k].buf, text, { targetFormat: "truetype", variationAxes: SOURCES[k].axes });
+const ADV = {
+  P: advances(await toTtf("P", ASCII)),
+  M: advances(await toTtf("M", ASCII)),
+  N: advances(SOURCES.N.buf),
+};
+const chain = { display: ["P", "N"], mono: ["M", "N"] };
+const fontFor = (ch, role) => chain[role].find((k) => ADV[k](ch) !== undefined);
 
-/** 文字列の幅（px） */
-export function textWidth(str, size, { weight = 400, mono = false } = {}) {
-  const key = mono ? "mono" : weight >= 600 ? "sans600" : "sans400";
+/** 幅（px）。body は読む人の書体で描かれるので、広いほうに見積もる（和文 1em、欧文 0.6em） */
+export function widthOf(text, size, role = "display", tracking = 0) {
   let w = 0;
-  for (const ch of str) w += em(ch, key);
-  return w * size;
+  for (const ch of text)
+    w +=
+      (role === "body" ? (/[ -~]/.test(ch) ? 0.6 : 1) : (ADV[fontFor(ch, role) ?? "N"](ch) ?? 1)) *
+        size +
+      tracking;
+  return w;
 }
 
-let parser;
-/** 文節（BudouX）に分ける。行頭に置けない字は前の文節へ寄せ、短いひらがなの文節は前の文節から離さない */
-export function phrases(str) {
-  parser ??= loadDefaultJapaneseParser();
-  const out = parser
-    .parse(str)
-    .flatMap((ph) => ph.split(/(?<=[ ・])/))
-    .filter(Boolean);
-  for (let i = 1; i < out.length; i++) {
-    const m = /^[・、。，．）」』：！？]+/.exec(out[i]);
-    if (m) [out[i - 1], out[i]] = [out[i - 1] + m[0], out[i].slice(m[0].length)];
+/** 見出しの書体で描いた 1 文字の外形（px。基準線から上が正） */
+export function glyphBox(ch, size) {
+  const [left, right, top] = ADV[fontFor(ch, "display")].box(ch);
+  return { left: left * size, right: right * size, top: top * size };
+}
+
+const cache = new Map();
+async function face(k, chars) {
+  const text = [...new Set(chars)].sort().join("");
+  const id = k + text;
+  if (!cache.has(id)) {
+    const b = await subsetFont(SOURCES[k].buf, text, {
+      targetFormat: "woff2",
+      variationAxes: SOURCES[k].axes,
+    });
+    cache.set(
+      id,
+      `@font-face{font-family:${k};font-weight:${WEIGHT[k]};src:url(data:font/woff2;base64,${b.toString("base64")}) format("woff2")}`,
+    );
   }
-  for (let i = out.length - 1; i > 0; i--) {
-    if (!out[i] || /^[ぁ-ゖー]{1,2}[、。]?$/.test(out[i])) {
-      out.splice(i - 1, 2, out[i - 1] + out[i]);
-    }
+  return cache.get(id);
+}
+
+/* ---------- SVG ---------- */
+
+export const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export const r = (n) => String(Math.round(n * 100) / 100);
+
+/** 反対の配色 */
+export const opposite = (theme) => (theme === "light" ? "dark" : "light");
+
+export class Fig {
+  constructor(w, h, theme, { fluid = false } = {}) {
+    Object.assign(this, { w, h, theme, fluid, c: THEMES[theme], out: [], css: [], defs: [] });
+    this.used = { display: "", mono: "" };
+    this.flip = "";
   }
-  // 開き括弧は次の文節へ
-  for (let i = 0; i < out.length - 1; i++) {
-    const m = /[（「『]+$/.exec(out[i]);
-    if (m && m[0].length < out[i].length)
-      [out[i], out[i + 1]] = [out[i].slice(0, -m[0].length), m[0] + out[i + 1]];
+  add(...s) {
+    this.out.push(...s);
+    return this;
   }
-  return out.filter(Boolean);
-}
-
-/** 文節の切れ目で、幅に収まるように折り返す。1 つの文節が幅を超えるときだけ字の単位で分ける */
-export function wrap(str, size, maxWidth, opts = {}) {
-  const fits = (x) => textWidth(x, size, opts) <= maxWidth;
-  const lines = [];
-  let line = "";
-  for (const ph of phrases(str)) {
-    if (!line || fits(line + ph)) {
-      line += ph;
-      continue;
-    }
-    lines.push(line.trimEnd());
-    line = ph.trimStart();
+  /**
+   * サイトの要素を描く。README の要素と見分けられるように、GitHub の配色と反対の色で描く。
+   * draw の中では this.c と text の色が反対の配色になる
+   */
+  site(draw) {
+    const c = this.c;
+    this.c = THEMES[opposite(this.theme)];
+    this.flip = "x";
+    const out = draw(this.c);
+    this.c = c;
+    this.flip = "";
+    return out;
   }
-  if (line) lines.push(line.trimEnd());
-  return lines.flatMap((l) => {
-    if (fits(l)) return [l];
-    const out = [];
-    let cur = "";
-    for (const ch of l) {
-      if (cur && !fits(cur + ch)) [out[out.length], cur] = [cur, ""];
-      cur += ch;
-    }
-    return cur ? [...out, cur] : out;
-  });
+  text(x, y, s, { size = 16, role = "display", fill = "fg", anchor, tracking } = {}) {
+    if (role !== "body") this.used[role] += s;
+    return `<text x="${typeof x === "number" ? r(x) : x}" y="${r(y)}" class="${role[0]} ${this.flip}${fill}" font-size="${size}"${anchor ? ` text-anchor="${anchor}"` : ""}${tracking ? ` letter-spacing="${tracking}"` : ""}>${esc(s)}</text>`;
+  }
+  async svg() {
+    const need = { P: "", N: "", M: "" };
+    for (const role of ["display", "mono"])
+      for (const ch of this.used[role]) need[fontFor(ch, role) ?? "N"] += ch;
+    const faces = [];
+    for (const k of ["P", "N", "M"]) if (need[k]) faces.push(await face(k, need[k]));
+    const c = this.c;
+    const used = this.out.join("");
+    const fills = [
+      ["", c],
+      ["x", THEMES[opposite(this.theme)]],
+    ].flatMap(([x, t]) =>
+      ["fg", "bg", "muted", "path", "predict", "goal"]
+        .filter((k) => new RegExp(`class="[^"]*\\b${x}${k}\\b`).test(used))
+        .map((k) => `.${x}${k}{fill:${t[k]}}`),
+    );
+    const css = [
+      ...faces,
+      `svg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}`,
+      ...(this.used.display
+        ? [`.d{font-family:P,N,sans-serif;font-weight:700;font-kerning:none}`]
+        : []),
+      ...(this.used.mono
+        ? [`.m{font-family:M,N,monospace;font-weight:500;font-kerning:none}`]
+        : []),
+      ...fills,
+      ...this.css,
+      ...(this.css.some((s) => s.includes("animation"))
+        ? [`@media (prefers-reduced-motion:reduce){*{animation:none!important}}`]
+        : []),
+    ];
+    const box = this.fluid
+      ? `width="100%" height="${r(this.h)}"`
+      : `viewBox="0 0 ${r(this.w)} ${r(this.h)}" width="${r(this.w)}" height="${r(this.h)}"`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" ${box}>\n<style>\n${css.join("\n")}\n</style>\n${this.defs.length ? `<defs>${this.defs.join("\n")}</defs>\n` : ""}${this.out.join("\n")}\n</svg>\n`;
+  }
 }
 
-// ---------------------------------------------------------------------------
-// SVG
-// ---------------------------------------------------------------------------
+/* ---------- ロゴ・眼鏡 ---------- */
 
-export const esc = (s) =>
-  String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** ロゴ。x・y は字の本体（u・m・e の上端）の左上、u は 1 マスの px */
+export const logo = (x, y, u, color) =>
+  `<g transform="translate(${r(x)} ${r(y)}) scale(${r(u)})" fill="${color}" stroke="${color}" stroke-width=".22">${LOGO_LETTERS.map(
+    (l) => `<path transform="translate(${l.x} 0)" d="${l.parts.map((p) => p.d).join("")}"/>`,
+  ).join("")}</g>`;
+export const LOGO_W = 48.5;
 
-const r = (n) => Math.round(n * 100) / 100;
-export { r as round };
+const glassesSrc = read("src/assets/icon/glasses.svg").toString();
+/** 眼鏡（原画の比率のまま）。w は幅 */
+export const glasses = (x, y, w, color) =>
+  `<svg x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r((w * 693) / 986)}" viewBox="21 159 986 693" fill="${color}" fill-rule="evenodd">${glassesSrc
+    .replace(/^[\s\S]*?<svg[^>]*>/, "")
+    .replace(/<\/svg>[\s\S]*$/, "")
+    .replace(/ id="[^"]*"/g, "")
+    .trim()}</svg>`;
 
-/** 文字。lines を渡すと行を重ねる */
-export function text(
-  x,
-  y,
-  str,
-  { size = 14, weight = 400, color = "fg", mono = false, anchor, spacing, lh } = {},
-) {
-  const lines = Array.isArray(str) ? str : [str];
-  const lead = lh ?? size * 1.55;
-  const attrs = [
-    `x="${r(x)}"`,
-    `y="${r(y)}"`,
-    `font-size="${size}"`,
-    weight !== 400 ? `font-weight="${weight}"` : "",
-    `class="${color}${mono ? " mono" : ""}"`,
-    anchor ? `text-anchor="${anchor}"` : "",
-    spacing ? `letter-spacing="${spacing}"` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  if (lines.length === 1) return `<text ${attrs}>${esc(lines[0])}</text>`;
-  return `<text ${attrs}>${lines
-    .map((l, i) => `<tspan x="${r(x)}" dy="${i === 0 ? 0 : r(lead)}">${esc(l)}</tspan>`)
-    .join("")}</text>`;
-}
+/* ---------- キャラクター（Buddy.astro と同じ部品。1 体 = 40 マス、足もとは (12, 28)） ---------- */
 
-export const rect = (x, y, w, h, cls = "box") =>
-  `<rect x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}" class="${cls}"/>`;
-export const line = (x1, y1, x2, y2, cls = "ln") =>
-  `<path d="M${r(x1)} ${r(y1)}L${r(x2)} ${r(y2)}" class="${cls}"/>`;
-
-/** 矢印（線と、先の三角）。向きは端点から計算する */
-export function arrow(x1, y1, x2, y2, cls = "ar") {
-  const a = Math.atan2(y2 - y1, x2 - x1);
-  const s = 6;
-  const p = (da) => `${r(x2 - s * Math.cos(a + da))} ${r(y2 - s * Math.sin(a + da))}`;
-  return `<path d="M${r(x1)} ${r(y1)}L${r(x2 - 2 * Math.cos(a))} ${r(y2 - 2 * Math.sin(a))}" class="${cls}"/><path d="M${p(0.5)}L${r(x2)} ${r(y2)}L${p(-0.5)}z" class="ah"/>`;
-}
-
-/** 1 枚の SVG。背景は塗らない。動きは「視差効果を減らす」設定で止める */
-export function svgDoc(w, h, body, theme, { label = "", css = "", fluid = false } = {}) {
-  const c = THEMES[theme];
-  // fluid：幅は表示する所（本文欄）に合わせる。中の位置は割合（%）と px で書き、文字は拡大しない
-  const size = fluid
-    ? `width="100%" height="${r(h)}"`
-    : `width="${r(w)}" height="${r(h)}" viewBox="0 0 ${r(w)} ${r(h)}"`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" ${size}${
-    label ? ` role="img" aria-label="${esc(label)}"` : ""
-  }>
-<style>
-text { font-family: ${FONT_SANS}; }
-.mono { font-family: ${FONT_MONO}; }
-.fg { fill: ${c.fg}; } .muted { fill: ${c.muted}; } .bgc { fill: ${c.bg}; }
-.box { fill: none; stroke: ${c.line}; stroke-width: 1; }
-.box-strong { fill: none; stroke: ${c.fg}; stroke-width: 1; }
-.box-faint { fill: ${c.faint}; stroke: ${c.line}; stroke-width: 1; }
-.ln { fill: none; stroke: ${c.line}; stroke-width: 1; }
-.ln-strong { fill: none; stroke: ${c.fg}; stroke-width: 1; }
-.ln-dash { fill: none; stroke: ${c.muted}; stroke-width: 1; stroke-dasharray: 3 3; }
-.ar { fill: none; stroke: ${c.fg}; stroke-width: 1.2; }
-.ar-muted { fill: none; stroke: ${c.muted}; stroke-width: 1; stroke-dasharray: 3 3; }
-.ah { fill: ${c.fg}; }
-.ink { fill: ${c.fg}; } .paper { fill: ${c.bg}; stroke: ${c.fg}; stroke-width: 1.4; }
-.inkln { fill: none; stroke: ${c.fg}; stroke-width: 1.6; stroke-linecap: square; }
-.inkln-thin { fill: none; stroke: ${c.fg}; stroke-width: 1; }
-.eyec { fill: ${c.bg}; } .eyeln { fill: none; stroke: ${c.bg}; stroke-width: 1.2; }
-.codebg { fill: ${c.code}; } .stripe { fill: ${c.stripe}; }
-.uline { fill: none; stroke: ${c.fg}; stroke-width: 1; }
-.dot-open { fill: none; stroke: ${c.fg}; stroke-width: 1; }
-.route { fill: none; stroke: ${c.fg}; stroke-width: 1.6; stroke-linejoin: round; }
-text { white-space: pre; }
-.s-ink { fill: ${c.ink}; } .s-sub { fill: ${c.sub}; } .s-surface { fill: ${c.surface}; }
-.s-rule { fill: none; stroke: ${c.ink}; stroke-width: 2; }
-.s-line { fill: none; stroke: ${c.ink}; stroke-width: 1; }
-.s-frame { fill: none; stroke: ${c.ink}; stroke-width: 1.5; }
-.s-hair { fill: none; stroke: ${c.hair}; stroke-width: 1; }
-.s-dash { fill: none; stroke: ${c.sub}; stroke-width: 1; stroke-dasharray: 3 3; }
-.s-paper { fill: ${c.bg}; stroke: ${c.ink}; stroke-width: 1.4; }
-.s-bg { fill: ${c.bg}; }
-.s-hairf { fill: ${c.hair}; }
-${css}
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
-</style>
-${body}
-</svg>
-`;
-}
-
-// ---------------------------------------------------------------------------
-// キャラクター（サイトの Buddy と同じ形。体は正方形・四分円の角・棒で組む）
-// 局所座標：体の中心 x=12、足の裏 y=28。
-// ---------------------------------------------------------------------------
-
-/** 持ち物（サイトの Buddy.astro と同じ形） */
-export const ITEMS = {
-  box: `<rect x="5" y="-1.6" width="14" height="9.6" class="paper"/><path d="M12 -1.6V8" class="inkln-thin"/>`,
-  flag: `<rect x="20" y="15" width="2.6" height="2" class="ink"/><rect x="22" y="-10" width="1.8" height="27" class="ink"/><g class="flag-cloth"><path d="M23.8 -10H31l-2.6 3.4L31 -3.2h-7.2z" class="ink"/></g>`,
-  paper: `<rect x="20" y="15" width="2.6" height="2" class="ink"/><g class="paper-sheet"><rect x="22.2" y="4" width="9" height="12" class="paper"/><path d="M24.2 7.6h5M24.2 10.2h5M24.2 12.8h3.2" class="inkln-thin"/></g>`,
-  clock: `<circle cx="12" cy="1.6" r="6" class="paper"/><path d="M12 1.6V-2.2" class="inkln-thin clock-hand"/><path d="M12 1.6h2.8" class="inkln-thin"/>`,
-  cup: `<path d="M6.4 -3.6h11.2v3.4a5.6 5.6 0 0 1 -11.2 0z" class="ink"/><rect x="11" y="1.8" width="2" height="3.4" class="ink"/><rect x="8.4" y="5.2" width="7.2" height="2.8" class="ink"/>`,
-  question: `<g transform="translate(13 7) scale(.8)"><path d="M8.6 -4.2a3.4 3.4 0 1 1 4.6 3.2c-0.8 0.3 -1.2 0.9 -1.2 1.8V2.4M12 4.6v1.6" class="inkln"/></g>`,
-  glasses: `<circle cx="9.5" cy="15.1" r="3.1" class="glass"/><circle cx="14.5" cy="15.1" r="3.1" class="glass"/>`,
+const ITEM = {
+  box: (c) =>
+    `<path d="M5-1.6h14V8H5z" fill="${c.bg}" stroke="${c.fg}" stroke-width="1.6"/><path d="M12-1.6V8" stroke="${c.fg}" stroke-width="1.6"/>`,
+  flag: (c) =>
+    `<path d="M20 15h2.6v2H20zM22-10h1.8v27H22zM23.8-10H31l-2.6 3.4L31-3.2h-7.2z" fill="${c.fg}"/>`,
+  paper: (c) =>
+    `<path d="M20 15h2.6v2H20z" fill="${c.fg}"/><path d="M22.2 4h9v12h-9z" fill="${c.bg}" stroke="${c.fg}" stroke-width="1.6"/><path d="M24.2 7.6h5M24.2 10.2h5M24.2 12.8h3.2" stroke="${c.fg}" stroke-width="1.1"/>`,
+  clock: (c) =>
+    `<circle cx="12" cy="1.6" r="6" fill="${c.bg}" stroke="${c.fg}" stroke-width="1.6"/><path d="M12 1.6V-2.2M12 1.6h2.8" stroke="${c.fg}" stroke-width="1.6"/>`,
+  cup: (c) =>
+    `<path d="M6.4-3.6h11.2v3.4a5.6 5.6 0 0 1-11.2 0zM11 1.8h2v3.4h-2zM8.4 5.2h7.2V8H8.4z" fill="${c.fg}"/>`,
+  question: (c) =>
+    `<path d="M8.6-4.2a3.4 3.4 0 1 1 4.6 3.2c-.8.3-1.2.9-1.2 1.8V2.4M12 4.6v1.6" fill="none" stroke="${c.fg}" stroke-width="1.6"/>`,
+  glasses: (c) =>
+    `<g fill="none" stroke="${c.bg}" stroke-width="1.1"><circle cx="9.5" cy="15.1" r="3.1"/><circle cx="14.5" cy="15.1" r="3.1"/></g>`,
+};
+const EYES = {
+  open: (c) => `<path class="eye" d="M8.2 13h2.6v4.2H8.2zM13.2 13h2.6v4.2h-2.6z" fill="${c.bg}"/>`,
+  happy: (c) =>
+    `<path d="M8 16.4l1.5-2.4 1.5 2.4M13 16.4l1.5-2.4 1.5 2.4" fill="none" stroke="${c.bg}" stroke-width="1.3"/>`,
 };
 
-/**
- * キャラクターの局所の図形。
- * - 足：立ち（.legs-stand）と歩き（.legs-walk、左右が交互に上がる）を重ね、不透明度で切り替える
- * - 目：ふつう（.eye-open、瞬きする）とにっこり（.eye-happy）
- * - 持ち物：items の名前ごとに .item-名前 で包む
- */
-export function buddyShape(id, { items = [], happy = false } = {}) {
-  const it = (name) =>
-    name === "glasses" ? "" : `<g class="${id}-item-${name}">${ITEMS[name]}</g>`;
-  return `<g class="${id}-body">
-${items.map(it).join("")}
-<path d="M4 24V12a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v12z" class="ink"/>
-<g class="${id}-legs-stand"><rect x="6" y="24" width="3.2" height="4" class="ink"/><rect x="14.8" y="24" width="3.2" height="4" class="ink"/></g>
-<g class="${id}-legs-walk" opacity="0"><rect x="6" y="24" width="3.2" height="4" class="ink ${id}-leg-a"/><rect x="14.8" y="24" width="3.2" height="4" class="ink ${id}-leg-b"/></g>
-<g class="${id}-eye-open"${happy ? ' opacity="0"' : ""}><g class="${id}-blink"><rect x="8.2" y="13" width="2.6" height="4.2" class="eyec"/><rect x="13.2" y="13" width="2.6" height="4.2" class="eyec"/></g></g>
-<g class="${id}-eye-happy"${happy ? "" : ' opacity="0"'}><path d="M8 16.4l1.5-2.4 1.5 2.4M13 16.4l1.5-2.4 1.5 2.4" class="eyeln"/></g>
-${items.includes("glasses") ? `<g class="${id}-item-glasses">${ITEMS.glasses}</g>` : ""}
-</g>`;
+/** 足もとの中心が原点。w は 40 マスぶんの px（サイトの --buddy-w と同じ数え方） */
+export function buddy(c, w, { item, eyes = "open", wave = false } = {}) {
+  return `<g transform="scale(${r(w / 40)}) translate(-12 -28)">${item && item !== "glasses" ? `<g class="item">${ITEM[item](c)}</g>` : ""}${
+    wave
+      ? `<path class="arm" d="M-3 13.4h7V16h-7z" fill="${c.fg}" transform="rotate(40 4 14.7)"/>`
+      : ""
+  }<path d="M4 24V12a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v12z" fill="${c.fg}"/><path class="leg" d="M6 24h3.2v4H6z" fill="${c.fg}"/><path class="leg l2" d="M14.8 24H18v4h-3.2z" fill="${c.fg}"/>${EYES[eyes](c)}${item === "glasses" ? ITEM.glasses(c) : ""}</g>`;
+}
+/** 持ち物だけ（サイトで拾われるのを待っているときと同じ）。x は中心、y は底 */
+const ITEM_BOX = {
+  box: [5, -1.6, 14, 9.6],
+  flag: [22, -10, 9, 27],
+  paper: [22.2, 4, 9, 12],
+  clock: [6, -4.4, 12, 12],
+  cup: [6.4, -3.6, 11.2, 11.6],
+};
+export function thing(c, item, w) {
+  const [bx, by, bw, bh] = ITEM_BOX[item];
+  return `<g transform="scale(${r(w / 40)}) translate(${r(-bx - bw / 2)} ${r(-by - bh)})">${ITEM[
+    item
+  ](c)
+    .replace(/M20 15h2\.6v2H20z/, "")
+    .replace(/<path d="" [^>]*\/>/, "")}</g>`;
 }
 
-/** 歩きの足・瞬き・眼鏡の線など、キャラクターごとの決まった CSS */
-export function buddyCss(id, theme, { blinkDelay = 0 } = {}) {
-  const c = THEMES[theme];
-  return `
-.${id}-leg-a { animation: ${id}-step .32s steps(1) infinite; }
-.${id}-leg-b { animation: ${id}-step .32s steps(1) infinite; animation-delay: -.16s; }
-@keyframes ${id}-step { 0% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
-.${id}-blink { animation: ${id}-blink 4.6s infinite; animation-delay: ${blinkDelay}s; transform-origin: 12px 15px; }
-@keyframes ${id}-blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.15); } }
-.${id}-item-glasses .glass { fill: none; stroke: ${c.fg}; stroke-width: 1.3; }
-`;
+/* ---------- 動き（scripts/companion.ts と同じ重力・速さ・跳び方） ---------- */
+
+export const G = 3000;
+export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const physics = (W) => ({
+  W,
+  walk: Math.max(170, W * 4),
+  run: Math.max(420, W * 9.5),
+  jumpUp: W * 2.6,
+  jumpDown: W * 6,
+  body: (W * 16) / 40 + 4,
+});
+export function jump(W, x0, y0, x1, y1, n = 14) {
+  const dy = y1 - y0;
+  const rise = Math.max(0, -dy) + W * 0.45 + Math.abs(x1 - x0) * 0.08;
+  const t1 = Math.sqrt((2 * rise) / G);
+  const T = t1 + Math.sqrt((2 * (rise + dy)) / G);
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const t = (T * i) / n;
+    pts.push([t, x0 + ((x1 - x0) * t) / T, y0 - G * t1 * t + 0.5 * G * t * t]);
+  }
+  return { T, pts };
 }
 
-// ---------------------------------------------------------------------------
-// 動きの時間割。区間（歩く・跳ぶ・落ちる・待つ）を並べ、細かく区切った時刻の位置から CSS の keyframes を作る
-// ---------------------------------------------------------------------------
-
 /**
- * @param {{x:number,y:number}} start 足の位置
- * @param {Array<object>} segs 区間。{ walk:[x,y], dur } / { jump:[x,y], h, dur } / { fall:[x,y], dur } / { wait: dur } / { at: [x,y] }（瞬時に置く）
- *   どの区間にも face（1 右向き / -1 左向き）、tag（ほかの keyframes の目印）を付けられる
- * @param {number} T 1 周の秒数（区間の合計より長ければ、残りは最後の位置で待つ）
+ * 時間の順に「立つ・歩く・跳ぶ」を並べ、位置・つぶれ・脚の動きの CSS を作る。
+ * slow は見やすくするための倍率（軌跡の形は変えない）
  */
-export function plan(start, segs, T) {
+export function track(W, start, beats, { name = "b", slow = 1, tail = 0 } = {}) {
+  const D = physics(W);
+  let [x, y] = start;
   let t = 0;
-  let pos = { ...start };
-  let face = 1;
+  const pos = [[0, x, y]];
+  const squash = [[0, 1, 1]];
+  const steps = [];
+  const marks = [];
+  for (const b of beats) {
+    marks.push([t, b]);
+    if (b.stand) t += b.stand;
+    else if (b.walk !== undefined) {
+      const d = (Math.abs(b.walk - x) / D.walk) * slow;
+      steps.push([t, t + d]);
+      pos.push([t, x, y]);
+      t += d;
+      x = b.walk;
+      pos.push([t, x, y]);
+    } else if (b.jump) {
+      const j = jump(W, x, y, ...b.jump);
+      squash.push([t, 1, 1], [t + 0.1, 1.12, 0.86]);
+      pos.push([t + 0.1, x, y]);
+      t += 0.1;
+      squash.push([t + 0.06, 0.94, 1.08], [t + j.T * slow - 0.04, 0.97, 1.04]);
+      for (const [dt, px, py] of j.pts) pos.push([t + dt * slow, px, py]);
+      t += j.T * slow;
+      [x, y] = b.jump;
+      squash.push([t + 0.05, 1.14, 0.84], [t + 0.22, 1, 1]);
+      t += 0.24;
+    }
+    pos.push([t, x, y]);
+  }
+  t += tail;
+  const L = t;
+  const pc = (s) => `${Math.round((s / L) * 1e5) / 1e3}%`;
+  const [sx, sy] = start;
+  const seen = new Set();
+  const uniq = (list, f) =>
+    list
+      .filter(([s]) => !seen.has(f.name + pc(s)) && seen.add(f.name + pc(s)))
+      .map((k) => `${pc(k[0])}{transform:${f(k)}}`)
+      .join("");
+  const mv = ([, a, b]) => `translate(${r(a - sx)}px,${r(b - sy)}px)`;
+  const sq = ([, a, b]) => `scale(${a},${b})`;
+  const css = [
+    `@keyframes ${name}m{${uniq(pos, mv)}100%{transform:${mv(pos.at(-1))}}}`,
+    `@keyframes ${name}s{${uniq(squash, sq)}100%{transform:scale(1,1)}}`,
+    `.${name}m{animation:${name}m ${r(L)}s linear infinite}`,
+    `.${name}s{animation:${name}s ${r(L)}s linear infinite}`,
+  ];
+  if (steps.length) {
+    // 歩いているあいだだけ、280ms ごとに脚を上げる
+    const legs = (off) => {
+      const k = [[0, 0]];
+      for (const [a, b] of steps) {
+        k.push([a, 0]);
+        for (let s = a + off; s + 0.14 < b; s += 0.28) k.push([s, 1], [s + 0.14, 0]);
+        k.push([b, 0]);
+      }
+      const at = new Map(k.map(([s, v]) => [pc(s), v]));
+      return [...at].map(([p, v]) => `${p}{transform:translateY(${v ? -1.4 : 0}px)}`).join("");
+    };
+    css.push(
+      `@keyframes ${name}l{${legs(0.01)}}`,
+      `@keyframes ${name}r{${legs(0.15)}}`,
+      `.${name}m .leg{animation:${name}l ${r(L)}s steps(1,end) infinite}`,
+      `.${name}m .l2{animation-name:${name}r}`,
+    );
+  }
+  return {
+    css,
+    length: L,
+    marks,
+    wrap: (inner) =>
+      `<g transform="translate(${r(sx)} ${r(sy)})"><g class="${name}m"><g class="${name}s">${inner}</g></g></g>`,
+  };
+}
+
+/* ---------- 組版 ---------- */
+
+export const at = (x, y, inner) => `<g transform="translate(${r(x)} ${r(y)})">${inner}</g>`;
+/** 図の幅の割合の位置に置く（伸びる図の列・右端） */
+export const col = (pc, ...inner) =>
+  `<svg x="${r(pc)}%" overflow="visible">${inner.join("")}</svg>`;
+export const line = (x1, y1, x2, y2, color, w = 1) =>
+  `<path d="M${r(x1)} ${r(y1)}L${r(x2)} ${r(y2)}" fill="none" stroke="${color}" stroke-width="${w}"/>`;
+/** 幅いっぱいの横線（伸びる図） */
+export const rule = (y, color, w = 1, x1 = 0, x2 = "100%") =>
+  `<line x1="${x1}" x2="${x2}" y1="${r(y)}" y2="${r(y)}" stroke="${color}" stroke-width="${w}"/>`;
+
+const parser = loadDefaultJapaneseParser();
+/** 文節の区切りで折る。最後の行が短くなりすぎるときは、行の数を変えずに幅を詰めてならす */
+export function breakLines(text, size, max, role = "body") {
+  // 欧文どうしの空白では折ってよい。中黒・読点・閉じ括弧は行頭に置かない
   const parts = [];
-  const tags = {};
-  for (const s of segs) {
-    const from = { ...pos };
-    if (s.face) face = s.face;
-    let dur = s.dur ?? 0;
-    let to = from;
-    let kind = "wait";
-    if (s.walk) [to, kind] = [{ x: s.walk[0], y: s.walk[1] }, "walk"];
-    else if (s.jump) [to, kind] = [{ x: s.jump[0], y: s.jump[1] }, "jump"];
-    else if (s.fall) [to, kind] = [{ x: s.fall[0], y: s.fall[1] }, "fall"];
-    else if (s.at) [to, kind, dur] = [{ x: s.at[0], y: s.at[1] }, "at", 0];
-    else dur = s.wait ?? dur;
-    if (kind === "walk" || kind === "jump" || kind === "fall")
-      if (!s.face && to.x !== from.x) face = to.x > from.x ? 1 : -1;
-    parts.push({ kind, t0: t, t1: t + dur, from, to, h: s.h ?? 10, face });
-    if (s.tag) tags[s.tag] = t;
-    t += dur;
-    pos = to;
-  }
-  return { parts, T: Math.max(T, t), tags, end: t };
-}
-
-const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
-
-/** 時刻 t の足の位置・向き・伸び縮み */
-export function sample(p, t) {
-  let cur = p.parts[0];
-  for (const part of p.parts) if (part.t0 <= t) cur = part;
-  const { kind, t0, t1, from, to, h, face } = cur;
-  const u = t1 > t0 ? Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : 1;
-  let x = to.x;
-  let y = to.y;
-  let sy = 1;
-  if (kind === "walk") {
-    x = from.x + (to.x - from.x) * u;
-    y = from.y + (to.y - from.y) * u;
-  } else if (kind === "jump") {
-    // 放物線。最高点は高い方の端からさらに h 上
-    const top = Math.min(from.y, to.y) - h;
-    // 2 つの放物線をつなぐ（上り u<k、下り u>=k）。k は上りと下りの高さの比から
-    const up = from.y - top;
-    const down = to.y - top;
-    const k = Math.sqrt(up) / (Math.sqrt(up) + Math.sqrt(down));
-    x = from.x + (to.x - from.x) * u;
-    y = u < k ? from.y - up * (1 - ((k - u) / k) ** 2) : top + down * ((u - k) / (1 - k)) ** 2;
-    if (u < 0.12) sy = 1.08;
-    else if (u > 0.92) sy = 0.9;
-  } else if (kind === "fall") {
-    x = from.x + (to.x - from.x) * u;
-    y = from.y + (to.y - from.y) * u * u;
-  } else if (kind === "wait" || kind === "at") {
-    x = kind === "at" ? to.x : from.x;
-    y = kind === "at" ? to.y : from.y;
-  }
-  return { x, y, face, sy, kind };
-}
-
-const pct = (t, T) => `${r((t / T) * 100)}%`;
-
-/**
- * 位置の keyframes（外側の g：移動）と、向き・伸び縮みの keyframes（内側の g）を作る。
- * scale はキャラクターの大きさ（局所座標の 1 が何 px か）。
- */
-export function motionCss(id, p, { scale = 1, step = 0.05 } = {}) {
-  const T = p.T;
-  const pos = [];
-  const pose = [];
-  const legs = [];
-  let prevKind = null;
-  for (let t = 0; t <= T + 1e-9; t += step) {
-    const s = sample(p, Math.min(t, T));
-    pos.push(
-      `${pct(t, T)} { transform: translate(${r(s.x - 12 * scale)}px, ${r(s.y - 28 * scale)}px) scale(${scale}); }`,
-    );
-    pose.push(
-      `${pct(t, T)} { transform: translate(12px, 28px) scale(${s.face}, ${s.sy}) translate(-12px, -28px); }`,
-    );
-    const walking = s.kind === "walk" ? 1 : 0;
-    if (s.kind !== prevKind) legs.push([t, walking]);
-    prevKind = s.kind;
-  }
-  const legKf = (on) =>
-    legs.map(([t, w], i) => {
-      const v = on ? w : 1 - w;
-      const before =
-        i === 0
-          ? ""
-          : `${pct(Math.max(0, t - 0.001), T)} { opacity: ${on ? legs[i - 1][1] : 1 - legs[i - 1][1]}; } `;
-      return `${before}${pct(t, T)} { opacity: ${v}; }`;
-    });
-  return `
-.${id}-move { animation: ${id}-move ${r(T)}s linear infinite; }
-.${id}-pose { animation: ${id}-pose ${r(T)}s linear infinite; }
-.${id}-legs-walk { animation: ${id}-lw ${r(T)}s linear infinite; }
-.${id}-legs-stand { animation: ${id}-ls ${r(T)}s linear infinite; }
-@keyframes ${id}-move { ${pos.join(" ")} }
-@keyframes ${id}-pose { ${pose.join(" ")} }
-@keyframes ${id}-lw { ${legKf(true).join(" ")} 100% { opacity: ${legs.at(-1)[1]}; } }
-@keyframes ${id}-ls { ${legKf(false).join(" ")} 100% { opacity: ${1 - legs.at(-1)[1]}; } }
-`;
-}
-
-/**
- * 時刻ごとに切り替わる値（不透明度など）の keyframes。changes は [[秒, 値], ...]（最初は 0 秒）。
- * fade を渡すと、その秒数で滑らかに切り替える
- */
-export function switchCss(cls, prop, changes, T, { fade = 0, extra = "" } = {}) {
-  const name = `${cls}-${prop.replace(/[^a-z]/g, "")}`;
-  const kf = [];
-  changes.forEach(([t, v], i) => {
-    if (i > 0)
-      kf.push(`${pct(Math.max(0, t - (fade || 0.001)), T)} { ${prop}: ${changes[i - 1][1]}; }`);
-    kf.push(`${pct(t, T)} { ${prop}: ${v}; }`);
-  });
-  kf.push(`100% { ${prop}: ${changes.at(-1)[1]}; }`);
-  // 動きを止めた（動きを減らす設定の）ときは、最初の値のまま
-  return `.${cls} { ${prop}: ${changes[0][1]}; animation: ${name} ${r(T)}s linear infinite; ${extra} }
-@keyframes ${name} { ${kf.join(" ")} }
-`;
-}
-
-/** キャラクター 1 体を置く（外側：移動、内側：向き）。static を渡すと動かない姿 */
-export function placeBuddy(id, shapeOpts, { x, y, scale = 1, face = 1 } = {}) {
-  return `<g class="${id}-move" transform="translate(${r(x - 12 * scale)} ${r(y - 28 * scale)}) scale(${scale})"><g class="${id}-pose"${
-    face === -1 ? ' transform="translate(24 0) scale(-1 1)"' : ""
-  }>${buddyShape(id, shapeOpts)}</g></g>`;
-}
-
-// ---------------------------------------------------------------------------
-// README の <picture> の組み立て
-// ---------------------------------------------------------------------------
-
-/** 画面の幅の区間 [[a, b], ...]（両端を含む px）を media の式にする */
-function mediaOf(ranges) {
-  return ranges
-    .map(([a, b]) =>
-      a === 0
-        ? `(max-width: ${b}px)`
-        : b >= MAX_SCREEN
-          ? `(min-width: ${a}px)`
-          : `(min-width: ${a}px) and (max-width: ${b}px)`,
+  for (const p of parser.parse(text).flatMap((p) => p.split(/(?<=[!-~] )(?=[!-~])|(?<=・)/)))
+    if (
+      parts.length &&
+      (/^[・、。）」]/.test(p) ||
+        /[（「]$/.test(parts.at(-1)) ||
+        /[^!-~] $/.test(parts.at(-1)) ||
+        (/ $/.test(parts.at(-1)) && !/^[!-~]/.test(p)))
     )
-    .join(", ");
-}
-const MAX_SCREEN = 99999;
-
-/** 版の組（同じ図になる版をまとめたもの）が受け持つ画面の幅の区間 */
-export function screenRanges(tierKeys) {
-  const out = [];
-  for (let s = 0; s <= 2000; s++) {
-    const mine = tierKeys.includes(tierForColumn(columnWidth(s)).key);
-    const last = out.at(-1);
-    if (mine && last && last[1] === s - 1) last[1] = s;
-    else if (mine) out.push([s, s]);
+      parts[parts.length - 1] += p;
+    else parts.push(p);
+  const fill = (w) => {
+    const lines = [""];
+    for (const p of parts) {
+      if (lines.at(-1) && widthOf((lines.at(-1) + p).trimEnd(), size, role) > w) lines.push("");
+      lines[lines.length - 1] += p;
+    }
+    return lines.map((l) => l.trim());
+  };
+  const base = fill(max);
+  if (base.length < 2 || widthOf(base.at(-1), size, role) > max * 0.35) return base;
+  let best = base;
+  for (let w = max * 0.97; w > max * 0.6; w -= max * 0.03) {
+    const t = fill(w);
+    if (t.length !== base.length) break;
+    best = t;
+    if (widthOf(t.at(-1), size, role) > max * 0.35) break;
   }
-  const last = out.at(-1);
-  if (last && last[1] === 2000) last[1] = MAX_SCREEN;
-  return out;
+  return best;
 }
-
-/** 区間の補集合 */
-function complement(ranges) {
-  const out = [];
-  let from = 0;
-  for (const [a, b] of ranges) {
-    if (a > from) out.push([from, a - 1]);
-    from = b + 1;
-  }
-  if (from <= MAX_SCREEN) out.push([from, MAX_SCREEN]);
-  return out;
+/** 折った文を置く。戻り値は描いたものと、最後の行の基準線の y */
+export function para(f, x, y, text, max, { size = 16, lh = 26, role = "body", ...rest } = {}) {
+  const lines = breakLines(text, size, max, role);
+  return {
+    svg: lines.map((l, i) => f.text(x, y + i * lh, l, { size, role, ...rest })).join("\n"),
+    end: y + (lines.length - 1) * lh,
+  };
 }
-
-/**
- * 図 1 つを、版の組ごとの <picture> に分けて隙間なく並べる。
- * 1 つの <source> に幅とテーマの条件を一緒に書かない（GitHub は外観を固定した利用者に、
- * テーマの条件を含む <source> の media を丸ごと書き換えるため。kz_2613 で確認）。
- * 等倍で表示し、align="absbottom" で行の下端にそろえる（段落の中の画像の下にできる隙間を消す）。
- * @param {string} base 例 "docs/readme/pages"
- * @param {string} alt 最初の <picture> にだけ付ける代替テキスト
- * @param {{suffix:string, tiers:string[]}[]} groups 版の組。1 つだけなら画面の幅で切り替えない
- */
-export function pictureMarkup(base, alt, groups, { ext = "svg", align = "absbottom", width } = {}) {
-  const hide = base.replace(/[^/]+$/, "hide.svg");
-  const a = (align ? ` align="${align}"` : "") + (width ? ` width="${width}"` : "");
-  return groups
-    .map((g, i) => {
-      const altAttr = ` alt="${i === 0 ? esc(alt).replace(/"/g, "&quot;") : ""}"`;
-      const media = groups.length > 1 ? mediaOf(complement(screenRanges(g.tiers))) : "";
-      const hideSrc = media
-        ? `<source media="${media}" srcset="${hide}" width="0" height="0">`
-        : "";
-      // 本文欄に合わせて伸びる図：幅 100%、高さは版ごとの px
-      const size = g.fluid ? ` width="100%" height="${g.h}"` : "";
-      return `<picture>${hideSrc}<source media="(prefers-color-scheme: dark)" srcset="${base}${g.suffix}-dark.${ext}"><img src="${base}${g.suffix}-light.${ext}"${a}${size}${altAttr}></picture>`;
-    })
-    .join("");
-}
-
-/** 版の組の、画面の幅の区間を media にしたもの（録画などで使う） */
-export const mediaForTiers = (tiers) => mediaOf(screenRanges(tiers));
-export const hideMediaForTiers = (tiers) => mediaOf(complement(screenRanges(tiers)));

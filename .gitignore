@@ -18,3 +18,6 @@ screenshots/
 # 動画（video/）の収録素材と書き出し。完成版は GitHub Release に置く（#333）
 video/public/take/
 video/out/
+
+# README の見た目の確認用（スクリーンショット・案）
+readme-shots/
