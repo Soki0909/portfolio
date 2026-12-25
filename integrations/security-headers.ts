@@ -37,10 +37,16 @@ export function inlineScripts(html: string): string[] {
 export const sha256 = (s: string) =>
   `'sha256-${createHash("sha256").update(s, "utf8").digest("base64")}'`;
 
+/**
+ * アクセス解析（Cloudflare Web Analytics）のスクリプトの配信元。HTML には書かず、Cloudflare が配信時に差し込む。
+ * 記録は自サイトの /cdn-cgi/rum へ送るので、connect-src は 'self' のままでよい
+ */
+const ANALYTICS = "https://static.cloudflareinsights.com";
+
 export function buildCsp(scriptHashes: Iterable<string>): string {
   return [
     "default-src 'self'",
-    `script-src 'self' ${[...new Set(scriptHashes)].sort().join(" ")}`.trim(),
+    ["script-src 'self'", ANALYTICS, ...[...new Set(scriptHashes)].sort()].join(" "),
     "style-src 'self' 'unsafe-inline'",
     // 見出しの和文フォントの一部は CSS に data: で埋め込まれる
     "font-src 'self' data:",
