@@ -246,6 +246,12 @@
   title: Re:CooplayのREADMEを紹介する記事をZennで公開
   ref: works/recooplay
 
+- id: utatane-release
+  start: "2026-12-24"
+  lane: dev
+  title: UtataneをGitHubで公開
+  ref: works/utatane
+
 - id: graduate
   start: "2027-04"
   lane: career
