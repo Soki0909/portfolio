@@ -17,10 +17,15 @@ describe("CSP に入れるインラインスクリプト（#228）", () => {
     expect(sha256("")).toBe("'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='");
   });
 
-  it("script-src は自サイトとハッシュだけで、unsafe を含まない", () => {
+  it("script-src は自サイト・アクセス解析の配信元・ハッシュだけで、unsafe を含まない", () => {
     const csp = buildCsp([sha256("a"), sha256("a")]);
     const script = csp.split("; ").find((d) => d.startsWith("script-src"))!;
-    expect(script.split(" ")).toHaveLength(3);
+    expect(script.split(" ")).toEqual([
+      "script-src",
+      "'self'",
+      "https://static.cloudflareinsights.com",
+      sha256("a"),
+    ]);
     expect(csp).not.toMatch(/script-src[^;]*unsafe/);
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
