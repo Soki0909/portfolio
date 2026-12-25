@@ -140,6 +140,10 @@ export const unlistedTech: string[] = [
   "miniaudio",
   "SVG",
   "AivisSpeech",
+  "WebView2",
+  "xterm.js",
+  "Tailscale",
+  "MCP",
 ];
 
 /**
