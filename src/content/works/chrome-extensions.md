@@ -28,3 +28,5 @@ links:
 - Quick Tab Mover：タブを移動・選択
 - Shortcut New Tab：新規タブをキーボード中心のランチャーに変更
 - Focus Escape：フォーカストラップを解除
+
+think_before_aiは、AIを使いすぎて自分のためにならないことが多いと感じた時期に、せめてもの抑止力として作りました。現在は使っていません。

@@ -1,6 +1,6 @@
 ---
 title: LightsOut
-summary: パズルゲーム「ライツアウト」を、NumPyの学習を兼ねてPythonで制作。
+summary: パズルゲーム「ライツアウト」を、NumPyの勉強のためにPythonで制作。
 group: solo
 form: 個人開発
 order: 8
