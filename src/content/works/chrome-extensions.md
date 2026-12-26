@@ -20,6 +20,8 @@ links:
 
 ## 作品について
 
+マウス操作が面倒で、よくする操作はキーボードだけで簡単に、すぐできるようにしたいと思って作り始めました。
+
 - subject_semester_sorter：履修科目を年度・学期別に整理
 - kit_navi_autofocus：KITナビのフォーカス操作を改善
 - think_before_ai：生成AIを使う前に必要性を問い直す
