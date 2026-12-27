@@ -145,6 +145,8 @@ export const unlistedTech: string[] = [
   "Tailscale",
   "MCP",
   "Agent Skills",
+  "WebGL",
+  "Web Worker",
 ];
 
 /**

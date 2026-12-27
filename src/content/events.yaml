@@ -258,6 +258,12 @@
   title: github-readme-svgをGitHubで公開
   ref: works/github-readme-svg
 
+- id: mizuhiki-koubou-release
+  start: "2026-12-27"
+  lane: dev
+  title: 水引工房の正式版を公開
+  ref: works/mizuhiki-koubou
+
 - id: graduate
   start: "2027-04"
   lane: career
