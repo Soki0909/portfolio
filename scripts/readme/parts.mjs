@@ -70,19 +70,6 @@ const linkRow = (l, i) => (w, theme) => {
   return f;
 };
 
-/* ---------- README-text.md へのリンク：外へのリンクより目立たせず、面も枠も付けない ---------- */
-
-const TEXT_LINK = "README-text.md";
-function textLink(w, theme) {
-  const f = new Fig(w, small(w) ? 46 : 50, theme, { fluid: true });
-  const pad = small(w) ? 18 : 24; // 上のリンクの文字と左右をそろえる
-  const base = small(w) ? 30 : 33;
-  return f.add(
-    f.text(pad, base, TEXT_LINK, { size: 15, fill: "muted" }),
-    col(100, arrow(-pad, base - 5, f.c.muted, 0.75)),
-  );
-}
-
 /* ---------- 2 つの軸：この README でいちばん大きな文 ---------- */
 
 const AXES = [
@@ -531,13 +518,6 @@ export const PARTS = {
       },
     ]),
   ),
-  "link-text": {
-    draw: textLink,
-    tiers: ROWS,
-    alt: TEXT_LINK,
-    text: "", // README-text.md には、自分へのリンクを置かない
-    href: "README-text.md",
-  },
   axes: {
     draw: axes,
     tiers: ROWS,

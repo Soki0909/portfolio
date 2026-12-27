@@ -76,6 +76,7 @@ node scripts/readme/frames.mjs <svg> # 図の動きをコマ送りで 1 枚に�
 - 本文は `README.md` のものをそのまま使い、図の所だけを、図のデータに書いた `text` に置き換える（`text.mjs`）。
 - 図に描いた文字が抜けていると `pnpm readme` が失敗する。README の本文だけを直したときも、`pnpm readme` で作り直す（忘れると CI の `pnpm readme:check` が失敗する）。
 - 撮った画面の中の文字は書き写さず、何が映っているかの説明にする。
+- `README.md` からはリンクしない。画像が出ないときのためのファイルなので、画像のリンクで案内しても届かない。
 
 ## GitHub で崩さないための決まり
 
