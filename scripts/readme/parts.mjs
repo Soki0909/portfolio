@@ -70,9 +70,9 @@ const linkRow = (l, i) => (w, theme) => {
   return f;
 };
 
-/* ---------- 文字だけの版へのリンク：外へのリンクより目立たせず、面も枠も付けない ---------- */
+/* ---------- README-text.md へのリンク：外へのリンクより目立たせず、面も枠も付けない ---------- */
 
-const TEXT_LINK = "文字だけで読む";
+const TEXT_LINK = "README-text.md";
 function textLink(w, theme) {
   const f = new Fig(w, small(w) ? 46 : 50, theme, { fluid: true });
   const pad = small(w) ? 18 : 24; // 上のリンクの文字と左右をそろえる
@@ -535,7 +535,7 @@ export const PARTS = {
     draw: textLink,
     tiers: ROWS,
     alt: TEXT_LINK,
-    text: "", // 文字だけの版には、自分へのリンクを置かない
+    text: "", // README-text.md には、自分へのリンクを置かない
     href: "README-text.md",
   },
   axes: {

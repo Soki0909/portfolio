@@ -69,7 +69,7 @@ node scripts/readme/frames.mjs <svg> # 図の動きをコマ送りで 1 枚に�
 - 図の文言・代替テキスト・配置は、見出しが `headings.mjs`、表・手順・リンクが `parts.mjs`、題名・画面・ページが `figures.mjs`。色・書体・部品は `lib.mjs`（値は `src/` から読む）。
 - ページの一覧（`PAGES`）、検査の順番（`VERIFY`）、技術構成（`SPEC`）は手で書いている。サイトを変えたら合わせて直す。書くのは原稿にある事実だけにする。
 
-## 文字だけの版（`README-text.md`）
+## `README-text.md`
 
 画像が見えない環境や、検索・コピー・翻訳のために、同じ内容を画像なしの Markdown でも置く。`pnpm readme` が作るので、手で直さない。
 

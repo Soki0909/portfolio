@@ -1,5 +1,5 @@
 /**
- * README の図を作る：docs/readme/*.svg、README.md の図の <picture>、文字だけの README-text.md、
+ * README の図を作る：docs/readme/*.svg、README.md の図の <picture>、README-text.md、
  * github-readme-svg.config.json。
  *   pnpm readme         書き出す
  *   pnpm readme:check   書き出した結果が最新かを確かめる（違いがあれば失敗。CI で走る）

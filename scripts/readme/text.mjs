@@ -1,11 +1,10 @@
 /**
- * 文字だけで読める README-text.md を、README.md の本文と図のデータから組む。
+ * README-text.md を、README.md の本文と図のデータから組む。
  * - 本文は README.md のものをそのまま使い、図の印の間だけを、図の text（Markdown）に置き換える
  * - 図に描いた文字が 1 つでも抜けていたら失敗する（build.mjs が書き出した SVG の <text> と比べる）
  */
 const REGION = /<!-- github-readme-svg:([\w-]+) -->[\s\S]*?<!-- \/github-readme-svg -->/g;
-const NOTE =
-  "[README.md](README.md) を、文字だけで読めるようにした版です。図と画面は、中の文字と説明に置き換えています。";
+const NOTE = "[README.md](README.md) の図と画面を、中の文字と説明に置き換えたものです。";
 
 /** GitHub が見出しに付けるアンカー */
 export const slug = (s) =>
