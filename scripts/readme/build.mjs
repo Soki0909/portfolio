@@ -1,5 +1,6 @@
 /**
- * README の図を作る：docs/readme/*.svg、README.md の図の <picture>、github-readme-svg.config.json。
+ * README の図を作る：docs/readme/*.svg、README.md の図の <picture>、README-text.md、
+ * github-readme-svg.config.json。
  *   pnpm readme         書き出す
  *   pnpm readme:check   書き出した結果が最新かを確かめる（違いがあれば失敗。CI で走る）
  * SVG と <picture> は手で直さず、figures.mjs などを変えて作り直す。
@@ -10,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { format } from "prettier";
 import { FIGURES } from "./figures.mjs";
 import { fill } from "./picture.mjs";
+import { missingWords, textEdition } from "./text.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const dir = `${root}docs/readme/`;
@@ -39,8 +41,13 @@ const figures = Object.fromEntries(
 );
 const lf = (s) => s.replace(/\r\n/g, "\n");
 const readme = lf(readFileSync(`${root}README.md`, "utf8"));
+const text = await format(textEdition(readme, FIGURES), { parser: "markdown", printWidth: 100 });
+const missing = missingWords(text, FIGURES, files);
+if (missing.length)
+  throw new Error(`図の文字が README-text.md にない（図の text に足す）：${missing.join("、")}`);
 const want = new Map([
   ["README.md", fill(readme, figures, files)],
+  ["README-text.md", text],
   [
     "github-readme-svg.config.json",
     await format(

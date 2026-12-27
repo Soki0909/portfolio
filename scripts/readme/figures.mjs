@@ -254,6 +254,14 @@ function open(w, theme) {
 /* ---------- 一覧 ---------- */
 
 const T4 = { narrow: 324, compact: 460, mid: 620, "": 838 };
+/** README-text.md での、画面の説明 */
+const caption = (kind, alt) => `> ${kind}：${alt}。`;
+const HOME =
+  "9me.dev の実際の画面。PC で開いた Home（ロゴ、所属、眼鏡のイラスト、主な実績の一覧）と、スマートフォンで開いた入口（ロゴと OPEN のボタン）";
+const ROUTE =
+  "9me.dev の録画。経路探索の表示を出して About をスクロールすると、目標帯が画面の中ほどに示され、キャラクターが青い線の経路に沿って、文字や罫線の上を行き先まで跳び移る";
+const SCREEN =
+  "実際の Works のページ（9me.dev/works）。円の内側と外側でライトとダークが入れ替わっているが、文章・見出し・配置は同じ";
 const pageAlt = (p) => `${p.name}（${p.path}）：${p.desc.replaceAll("|", "")}`;
 export const FIGURES = {
   ...PARTS,
@@ -262,14 +270,19 @@ export const FIGURES = {
     draw: title,
     tiers: { narrow: 324, "": 838 },
     alt: "kume のポートフォリオ",
+    text: "kume のポートフォリオ",
     borrow: "stretch",
   },
   ...Object.fromEntries(
-    Object.entries(HEADINGS).map(([k, h]) => [k, { draw: h.draw, tiers: ROWS, alt: h.text }]),
+    Object.entries(HEADINGS).map(([k, h]) => [
+      k,
+      { draw: h.draw, tiers: ROWS, alt: h.text, text: h.text },
+    ]),
   ),
   // 撮った画面（capture.mjs）。ファイルは docs/readme/ にある
   home: {
-    alt: "9me.dev の実際の画面。PC で開いた Home（ロゴ、所属、眼鏡のイラスト、主な実績の一覧）と、スマートフォンで開いた入口（ロゴと OPEN のボタン）",
+    alt: HOME,
+    text: caption("画像", HOME.replace("Home", "[Home](https://9me.dev/home)")),
     borrow: "stretch",
     href: "https://9me.dev/home",
   },
@@ -277,15 +290,18 @@ export const FIGURES = {
     draw: recBar,
     tiers: { "": 324 },
     decorative: true,
+    text: "", // アドレスは録画の説明に書く
   },
   "route-rec": {
-    alt: "9me.dev の録画。経路探索の表示を出して About をスクロールすると、目標帯が画面の中ほどに示され、キャラクターが青い線の経路に沿って、文字や罫線の上を行き先まで跳び移る",
+    alt: ROUTE,
+    text: caption("録画（9me.dev/about）", ROUTE),
     borrow: "stretch",
   },
   screen: {
     draw: screen,
     tiers: T4,
-    alt: "実際の Works のページ（9me.dev/works）。円の内側と外側でライトとダークが入れ替わっているが、文章・見出し・配置は同じ",
+    alt: SCREEN,
+    text: caption("画像", SCREEN),
   },
   ...Object.fromEntries(
     PAGES.map((p, i) => [
@@ -294,9 +310,16 @@ export const FIGURES = {
         draw: pageRow(p, i),
         tiers: ROWS,
         alt: pageAlt(p),
+        text: `${"  ".repeat(p.depth)}- [${p.name}](https://9me.dev${p.path})（\`${p.path}\`）：${p.desc.replaceAll("|", "")}`,
         href: `https://9me.dev${p.path}`,
       },
     ]),
   ),
-  open: { draw: open, tiers: T4, alt: "9me.dev を開く", href: "https://9me.dev" },
+  open: {
+    draw: open,
+    tiers: T4,
+    alt: "9me.dev を開く",
+    text: "[9me.dev を開く](https://9me.dev)",
+    href: "https://9me.dev",
+  },
 };

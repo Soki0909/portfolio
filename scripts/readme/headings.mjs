@@ -25,6 +25,7 @@ import {
   widthOf,
 } from "./lib.mjs";
 import { X } from "./motion.mjs";
+import { slug } from "./text.mjs";
 import { walk } from "./walker.mjs";
 
 const phone = (w) => w < 555;
@@ -246,6 +247,12 @@ export const TOC = (tiers) =>
   Object.fromEntries(
     SECTIONS.map((s) => [
       `toc-${s.id}`,
-      { draw: tocItem(s), tiers, alt: `${s.no} ${s.text}`, href: `#${s.id}` },
+      {
+        draw: tocItem(s),
+        tiers,
+        alt: `${s.no} ${s.text}`,
+        text: `- [${s.no} ${s.text}](#${slug(`${s.no} ${s.text}`)})`,
+        href: `#${s.id}`,
+      },
     ]),
   );
