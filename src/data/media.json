@@ -346,5 +346,26 @@
         "alt": "スマートフォンの画面。コマンドを実行してよいかの確認に、拒否と許可のボタンが出ている"
       }
     ]
+  },
+  "works/github-readme-svg": {
+    "source": "github-readme-svg の公開リポジトリ（https://github.com/Soki0909/github-readme-svg）の README の図。「sprout」は見本のための架空のアプリ",
+    "images": [
+      {
+        "file": "works-github-readme-svg/01.webp",
+        "alt": "題字「github-readme-svg」の横に、架空のアプリ「sprout」のREADMEの見本。PCとスマートフォンの画面に、同じ鉢植えの絵と手順の図が、それぞれの幅に合わせた配置で並んでいる"
+      },
+      {
+        "file": "works-github-readme-svg/02.webp",
+        "alt": "1つの図を8枚に描き分けた例。スマートフォン、タブレットの縦向きと横向き、PCの4つの幅を、ライトとダークで並べている"
+      },
+      {
+        "file": "works-github-readme-svg/03.webp",
+        "alt": "READMEの図でよくある6つの崩れと、直した後の比較。スマートフォンで文字が読めない、ダークモードで文字が埋もれる、文字が枠からはみ出すなど"
+      },
+      {
+        "file": "works-github-readme-svg/04.webp",
+        "alt": "GitHubプロフィールのREADMEの例。kumeの題字と眼鏡の絵、ポートフォリオへのボタンが、PCとスマートフォンで違う配置になっている"
+      }
+    ]
   }
 }

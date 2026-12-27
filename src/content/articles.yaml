@@ -6,7 +6,7 @@
   venue: Zenn
   note: 学生ハッカソン Advent Calendar 2026 19日目
   url: https://zenn.dev/9me/articles/a56f10b524878f
-  related: [works/recooplay]
+  related: [works/recooplay, works/github-readme-svg]
 
 - id: portfolio-intro
   kind: article
