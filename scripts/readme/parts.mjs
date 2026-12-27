@@ -70,6 +70,19 @@ const linkRow = (l, i) => (w, theme) => {
   return f;
 };
 
+/* ---------- 文字だけの版へのリンク：外へのリンクより目立たせず、面も枠も付けない ---------- */
+
+const TEXT_LINK = "文字だけで読む";
+function textLink(w, theme) {
+  const f = new Fig(w, small(w) ? 46 : 50, theme, { fluid: true });
+  const pad = small(w) ? 18 : 24; // 上のリンクの文字と左右をそろえる
+  const base = small(w) ? 30 : 33;
+  return f.add(
+    f.text(pad, base, TEXT_LINK, { size: 15, fill: "muted" }),
+    col(100, arrow(-pad, base - 5, f.c.muted, 0.75)),
+  );
+}
+
 /* ---------- 2 つの軸：この README でいちばん大きな文 ---------- */
 
 const AXES = [
@@ -313,6 +326,8 @@ const steps = (w, theme) =>
 
 /* ---------- できること：4 つの場面 ---------- */
 
+// 案内の例。サイトにある台詞（src/data/companion.ts）
+const SAY = ["画像を押すと", "大きくなるよ"];
 const TRAITS = [
   ["つまんで運んだり、投げたりできます。", hold],
   ["場所ごとに置いてある持ち物を拾います。", pick],
@@ -349,8 +364,7 @@ function talk(f, W, H) {
   const k = near(W);
   const y = H - 16;
   const size = 15;
-  // 台詞はサイトにあるもの（src/data/companion.ts）
-  const lines = ["画像を押すと", "大きくなるよ"];
+  const lines = SAY;
   const bw = widthOf(lines[0], size) + 22;
   const x = Math.max(-W / 2 + 6, -bw / 2 - 30 * k);
   const by = y - 44 * k - 62;
@@ -503,40 +517,71 @@ function verify(w, theme) {
 /* ---------- まとめ ---------- */
 
 const list = (rows) => rows.map(([k, v]) => `${k}：${v.replace(/。$/, "")}`).join("。") + "。";
+const items = (rows) => rows.map((t) => `- ${t}`).join("\n");
 export const PARTS = {
   ...Object.fromEntries(
     LINKS.map((l, i) => [
       `link-${l.id}`,
-      { draw: linkRow(l, i), tiers: ROWS, alt: `${l.name} ${l.host}：${l.desc}`, href: l.href },
+      {
+        draw: linkRow(l, i),
+        tiers: ROWS,
+        alt: `${l.name} ${l.host}：${l.desc}`,
+        text: `- [${l.name}](${l.href})（${l.host}）：${l.desc}`,
+        href: l.href,
+      },
     ]),
   ),
+  "link-text": {
+    draw: textLink,
+    tiers: ROWS,
+    alt: TEXT_LINK,
+    text: "", // 文字だけの版には、自分へのリンクを置かない
+    href: "README-text.md",
+  },
   axes: {
     draw: axes,
     tiers: ROWS,
     alt: `「${AXES.map((a) => a.join("")).join("」と「")}」。この 2 つを軸にしています。`,
+    text: `${items(AXES.map((a) => a.join("")))}\n\nこの 2 つを軸にしています。`,
   },
   points: {
     draw: points,
     tiers: ROWS,
     alt: POINTS.map(([a, b]) => `${a}。${b}`).join(""),
+    text: items(POINTS.map(([a, b]) => `**${a}**${b && `\n\n  ${b}`}`)),
   },
   contrast: {
     draw: contrast,
     tiers: ROWS,
     alt: `固定するもの：${FIXED.join("、")}。変化させるもの：${CHANGING.join("、")}。`,
+    text: `固定するもの：\n\n${items(FIXED)}\n\n変化させるもの：\n\n${items(CHANGING)}`,
   },
   steps: {
     draw: steps,
     tiers: ROWS,
     alt: STEPS.map(([k, v], i) => `${i + 1}. ${k}：${v}`).join(""),
+    text: STEPS.map(([k, v], i) => `${i + 1}. **${k}**：${v}`).join("\n"),
   },
-  traits: { draw: traits, tiers: ROWS, alt: TRAITS.map(([t]) => t).join("") },
-  spec: { draw: spec, tiers: ROWS, alt: list(SPEC) },
+  traits: {
+    draw: traits,
+    tiers: ROWS,
+    alt: TRAITS.map(([t]) => t).join(""),
+    text: items(TRAITS.map(([t, draw]) => (draw === talk ? `${t}例：「${SAY.join("")}」` : t))),
+  },
+  spec: {
+    draw: spec,
+    tiers: ROWS,
+    alt: list(SPEC),
+    text: items(SPEC.map(([k, v]) => `**${k}**：${v}`)),
+  },
   verify: {
     draw: verify,
     tiers: ROWS,
     alt: VERIFY.map(([k, lanes, v], i) =>
       i ? `${i + 1}. ${k}：${v}` : `1. ${k}：${lanes.join("、")} を並列に。`,
     ).join(""),
+    text: VERIFY.map(
+      ([k, lanes, v], i) => `${i + 1}. **${k}**：${i ? "" : `${lanes.join("、")} の `}${v}`,
+    ).join("\n"),
   },
 };

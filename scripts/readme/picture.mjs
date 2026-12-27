@@ -83,7 +83,12 @@ export function picture(name, { alt = "", href, borrow }, files) {
       });
   });
   const out = [];
+  // 代替テキストは 1 つの版にだけ付ける（隠した版も読み上げられるため）。画像が読めないときに
+  // PC の幅でも文字が出るように、いちばん広い版に付ける
+  let named = false;
   const add = (g, light, dark, motion) => {
+    const main = !named && g === groups.at(-1);
+    named ||= main;
     const conds = [motion && `(prefers-reduced-motion: ${motion})`, media(outside(g.views))]
       .filter(Boolean)
       .join(", ");
@@ -91,7 +96,7 @@ export function picture(name, { alt = "", href, borrow }, files) {
       `<picture>${conds && `<source media="${conds}" srcset="${HIDE}" width="0" height="0">`}` +
       `<source media="(prefers-color-scheme: dark)" srcset="docs/readme/${dark}">` +
       `<img src="docs/readme/${light}"${g.width ? ` width="${g.width}"` : ""}${g.height ? ` height="${g.height}"` : ""}` +
-      ` align="absbottom" alt="${out.length ? "" : escAttr(alt)}"></picture>`;
+      ` align="absbottom" alt="${main ? escAttr(alt) : ""}"></picture>`;
     out.push(href ? `<a href="${href}">${p}</a>` : p);
   };
   for (const g of groups) {
