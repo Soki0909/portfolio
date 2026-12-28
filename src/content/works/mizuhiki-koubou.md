@@ -12,7 +12,7 @@ role: 個人開発
 tech: [JavaScript, WebGL, Web Worker, PWA]
 links:
   - { label: ユイゾメを開く, url: "https://mizuhiki-koubou-3a4f4129.pages.dev/product/", kind: site }
-  - { label: GitHub, url: "https://github.com/Soki0909/mizuhiki-workbench", kind: repo }
+  - { label: GitHub, url: "https://github.com/Soki0909/yuizome", kind: repo }
 ---
 
 ## 作品について
