@@ -12,6 +12,7 @@ role: 企画、方針と採否の決定、実機での評価（調査・設計�
 tech: [JavaScript, WebGL, Web Worker, PWA, Codex, Claude Code]
 links:
   - { label: 水引工房を開く, url: "https://mizuhiki-koubou-3a4f4129.pages.dev/product/", kind: site }
+  - { label: GitHub, url: "https://github.com/Soki0909/mizuhiki-workbench", kind: repo }
 ---
 
 ## 作品について
