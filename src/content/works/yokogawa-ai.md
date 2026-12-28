@@ -3,7 +3,7 @@ title: 横川AI（劇中システム）
 summary: 演劇の台詞・字幕・表情・効果音・投影画面を一つの操作で進行できる劇中システム。
 group: solo
 form: 個人開発
-order: 2
+order: 3
 period: { label: 2026年9〜10月, start: "2026-09", end: "2026-10" }
 highlight: 7号館からの脱出の全9公演で使用
 achievements: 7号館からの脱出の全9公演で使用

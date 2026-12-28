@@ -367,5 +367,26 @@
         "alt": "GitHubプロフィールのREADMEの例。kumeの題字と眼鏡の絵、ポートフォリオへのボタンが、PCとスマートフォンで違う配置になっている"
       }
     ]
+  },
+  "works/mizuhiki-koubou": {
+    "source": "公開中の水引工房（https://mizuhiki-koubou-3a4f4129.pages.dev/product/）を2026年12月27日に撮影",
+    "images": [
+      {
+        "file": "works-mizuhiki-koubou/01.webp",
+        "alt": "PCの画面。白、桃色、緑の5本の水引で結んだあわじ結びが大きく表示され、右に1本ごとの色、色見本、季節の取り合わせが並ぶ"
+      },
+      {
+        "file": "works-mizuhiki-koubou/02.webp",
+        "alt": "結びの一覧。あわじ、梅・花・葉、松の分類ごとに、いまの配色で染まった結びが並ぶ"
+      },
+      {
+        "file": "works-mizuhiki-koubou/03.webp",
+        "alt": "紅白の梅結びを、締めた姿で表示した画面。背景も水引の色に合わせて赤く染まっている"
+      },
+      {
+        "file": "works-mizuhiki-koubou/04.webp",
+        "alt": "スマートフォンの画面。上にあわじ結び、下に色見本と季節の取り合わせが並ぶ"
+      }
+    ]
   }
 }
