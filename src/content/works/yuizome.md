@@ -11,7 +11,7 @@ achievements: 2026年12月27日 正式版を公開
 role: 個人開発
 tech: [JavaScript, WebGL, Web Worker, PWA]
 links:
-  - { label: ユイゾメを開く, url: "https://mizuhiki-koubou-3a4f4129.pages.dev/product/", kind: site }
+  - { label: ユイゾメを開く, url: "https://yuizome.pages.dev/product/", kind: site }
   - { label: GitHub, url: "https://github.com/Soki0909/yuizome", kind: repo }
 ---
 

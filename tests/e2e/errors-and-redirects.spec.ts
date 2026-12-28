@@ -36,6 +36,7 @@ const redirects: [string, string][] = [
   ["/docs/ai-booth", "/activities/teacher-education"],
   ["/works/4d-at-home-android", "/works/4dx-home"],
   ["/works/learning-records", "/works/class-exercises"],
+  ["/works/mizuhiki-koubou", "/works/yuizome"],
   ["/docs/chrome-extension", "/works/chrome-extensions"],
   ["/activity/robocup-home", "/activities/robocup-home"],
   ["/works/hackit-2026", "/activities/hackit-2026"],

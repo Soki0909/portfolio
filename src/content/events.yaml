@@ -258,11 +258,11 @@
   title: github-readme-svgをGitHubで公開
   ref: works/github-readme-svg
 
-- id: mizuhiki-koubou-release
+- id: yuizome-release
   start: "2026-12-27"
   lane: dev
   title: 水引のWebアプリ「ユイゾメ」の正式版を公開
-  ref: works/mizuhiki-koubou
+  ref: works/yuizome
 
 - id: graduate
   start: "2027-04"
