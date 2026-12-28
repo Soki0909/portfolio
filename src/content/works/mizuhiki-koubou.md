@@ -1,5 +1,5 @@
 ---
-title: 水引工房
+title: ユイゾメ
 summary: 水引を実際に結ぶ前に、結びの色を立体で確かめられるWebアプリ。
 group: solo
 form: 個人開発
@@ -11,7 +11,7 @@ achievements: 2026年12月27日 正式版を公開
 role: 個人開発
 tech: [JavaScript, WebGL, Web Worker, PWA]
 links:
-  - { label: 水引工房を開く, url: "https://mizuhiki-koubou-3a4f4129.pages.dev/product/", kind: site }
+  - { label: ユイゾメを開く, url: "https://mizuhiki-koubou-3a4f4129.pages.dev/product/", kind: site }
   - { label: GitHub, url: "https://github.com/Soki0909/mizuhiki-workbench", kind: repo }
 ---
 

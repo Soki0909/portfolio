@@ -261,7 +261,7 @@
 - id: mizuhiki-koubou-release
   start: "2026-12-27"
   lane: dev
-  title: 水引工房の正式版を公開
+  title: 水引のWebアプリ「ユイゾメ」の正式版を公開
   ref: works/mizuhiki-koubou
 
 - id: graduate
