@@ -61,6 +61,7 @@ describe("v4 の公開範囲", () => {
       "audio-mixing",
       "4d-at-home-android",
       "learning-records",
+      "mizuhiki-koubou",
     ];
     for (const id of merged) expect([...works, ...activities]).not.toContain(id);
   });

@@ -31,6 +31,8 @@ export const mergedIds: Record<string, string> = {
   // 2026-12：Android版を4DX@HOMEに統合、学習・試作の記録を授業の演習と個人開発に分割
   "4d-at-home-android": "/works/4dx-home",
   "learning-records": "/works/class-exercises",
+  // 2026-12：アプリ名の変更に合わせて id を変更
+  "mizuhiki-koubou": "/works/yuizome",
 };
 
 /** 旧サイトのハッシュ（入口ページのスクリプトで転送） */
