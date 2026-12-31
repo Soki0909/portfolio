@@ -1,3 +1,7 @@
+# wrangler が使う ws の脆弱性（GHSA-8862-65x6-997w ほか）の修正版。
+# miniflare が 8.23.4 以上を指定するようになったら外す
+overrides:
+  "miniflare>ws": 8.23.4
 allowBuilds:
   esbuild: true
   workerd: true
