@@ -5,6 +5,7 @@
 // 4. 相棒の台詞（src/data/companion.ts）で場所のキーを書いたのに、その場所（data-spot）が
 //    どのページにもない（id の変更などで、台詞と持ち物が黙って消える）
 // 5. _headers の CSP が、各ページのインラインスクリプトをすべて許している（#228）
+// 6. 公開するつもりのない種類のファイル（.env・ソースマップ・控えなど）や、秘密の鍵の形の文字列がない
 // 問題があれば一覧を出力して終了コード 1 で終わる。
 import { createHash } from "node:crypto";
 import { readFile, readdir, stat } from "node:fs/promises";
@@ -41,6 +42,21 @@ const STUDENT_ID = /\b[A-Za-z]\d{7}\b/g;
 const EMAIL = /[A-Za-z0-9._%+-]+@(?!2x\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const TEXT_EXT = /\.(html|css|js|mjs|json|txt|xml|svg|webmanifest)$|(^|[\/])_(redirects|headers)$/;
 
+/** 公開してよいファイルの種類。ここにないものは、置き間違いとして止める */
+const PUBLIC_EXT =
+  /\.(html|css|js|json|txt|xml|svg|webmanifest|png|jpe?g|webp|avif|ico|mp4|webm|woff2?|pdf)$/;
+const PUBLIC_CONFIG = new Set(["_headers", "_redirects"]);
+/** 秘密の鍵の形。見つけても値は出力しない（CI の記録に残るため） */
+const SECRETS = [
+  ["GitHub のトークン", /\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{40,}/],
+  ["AWS のアクセスキー", /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/],
+  ["Google の API キー", /\bAIza[0-9A-Za-z_-]{35}/],
+  ["AI サービスの API キー", /\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,}/],
+  ["Slack のトークン", /\bxox[abprs]-[A-Za-z0-9-]{10,}/],
+  ["npm のトークン", /\bnpm_[A-Za-z0-9]{36}\b/],
+  ["秘密鍵", /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
+];
+
 async function walk(dir) {
   const out = [];
   for (const name of await readdir(dir)) {
@@ -74,11 +90,15 @@ function resolvePath(pathname) {
 const htmlById = new Map();
 for (const f of files) {
   const file = rel(f);
+  if (!PUBLIC_CONFIG.has(file) && (!PUBLIC_EXT.test(file) || /(^|\/)\.(?!well-known\/)/.test(file)))
+    problems.push(`${file}: 公開するつもりのない種類のファイル`);
   if (!TEXT_EXT.test(file)) continue;
   const text = await readFile(f, "utf8");
   for (const word of FORBIDDEN) {
     if (text.includes(word)) problems.push(`${file}: 公開禁止の文字列「${word}」`);
   }
+  for (const [name, pattern] of SECRETS)
+    if (pattern.test(text)) problems.push(`${file}: ${name}らしき文字列（値は表示しない）`);
   for (const m of text.matchAll(STUDENT_ID))
     problems.push(`${file}: 学籍番号らしき文字列「${m[0]}」`);
   for (const m of text.matchAll(EMAIL))
@@ -182,6 +202,14 @@ else {
       problems.push(`${file}: on〜 属性のイベントハンドラーは CSP で止まる`);
   }
 }
+
+// CSP 以外の保護ヘッダー（ADR 0020）
+for (const need of [
+  "X-Content-Type-Options: nosniff",
+  "Referrer-Policy: strict-origin-when-cross-origin",
+  "Strict-Transport-Security: max-age=31536000",
+])
+  if (!headers.includes(need)) problems.push(`_headers に ${need} がない`);
 
 // sitemap.xml と robots.txt（#229）。sitemap には 404 以外の全ページ
 for (const f of ["sitemap.xml", "robots.txt"]) if (!fileSet.has(f)) problems.push(`${f} がない`);
