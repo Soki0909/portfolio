@@ -135,9 +135,12 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
                 ))}
               </ol>
               {b.now !== undefined && (
-                <span class="now" aria-hidden="true">
-                  <span class="now-label">NOW</span>
-                </span>
+                <>
+                  <span class="now" aria-hidden="true" />
+                  <span class="now-tag" aria-hidden="true">
+                    <span class="now-label">NOW</span>
+                  </span>
+                </>
               )}
               {LANES.map((lane) => {
                 const bars = b.bars.filter((bar) => bar.group === lane.key);
@@ -534,11 +537,20 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
     z-index: 1;
   }
 
-  /* 年の終わりに近いので、線の左側に置く */
-  .now-label {
+  /* 札は線の左側に置く。年始で左に収まらないときは、目盛りの左端で止める（画面の外へ出さない） */
+  .now-tag {
     position: absolute;
-    top: -1.4em;
-    right: 0;
+    top: calc(var(--text-2xs) * -1.4);
+    left: 0;
+    display: flex;
+    justify-content: flex-end;
+    width: var(--now);
+    min-width: max-content;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .now-label {
     white-space: nowrap;
     padding: 0 0.3em;
     background: var(--color-fg);
@@ -620,29 +632,36 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
     bottom: 0;
     left: var(--from);
     width: max(calc(var(--to) - var(--from)), 14px);
-    background: var(--color-fg);
+    --bar: var(--color-fg);
+    background: var(--bar);
     transform-origin: left;
   }
 
   .bar-row[data-group="act"] .fill {
-    background: var(--color-muted);
+    --bar: var(--color-muted);
   }
 
-  /* 年をまたぐ棒は、切れ目をぼかして「続いている」ことを示す */
+  /* 継続中の棒は今日で止める。始まってすぐ（年始など）は短いが、右端の点で見える（#193） */
+  .is-ongoing .fill {
+    width: calc(var(--to) - var(--from));
+  }
+
+  /* 年をまたぐ棒は、切れ目をぼかして「続いている」ことを示す。
+     mask だと右端の点まで薄れるので、地の色でぼかす */
   .from-before .fill {
-    mask-image: linear-gradient(90deg, transparent, #000 1.2rem);
+    background: linear-gradient(90deg, transparent, var(--bar) min(1.2rem, 50%));
   }
 
   .to-after .fill {
-    mask-image: linear-gradient(270deg, transparent, #000 1.2rem);
+    background: linear-gradient(270deg, transparent, var(--bar) min(1.2rem, 50%));
   }
 
   .from-before.to-after .fill {
-    mask-image: linear-gradient(
+    background: linear-gradient(
       90deg,
       transparent,
-      #000 1.2rem,
-      #000 calc(100% - 1.2rem),
+      var(--bar) 1.2rem,
+      var(--bar) calc(100% - 1.2rem),
       transparent
     );
   }
@@ -657,7 +676,7 @@ const yearsAsc = [...history.years].sort((a, b) => a - b);
     height: 16px;
     border: 3px solid var(--color-bg);
     border-radius: 50%;
-    background: inherit;
+    background: var(--bar);
     translate: 0 -50%;
   }
 
