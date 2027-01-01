@@ -36,9 +36,9 @@ const articles = parse(readFileSync(join(root, "articles.yaml"), "utf8")) as {
 
 describe("v4 の公開範囲", () => {
   test("件数", () => {
-    expect(works).toHaveLength(23);
+    expect(works).toHaveLength(22);
     expect(activities).toHaveLength(6);
-    expect(events).toHaveLength(36);
+    expect(events).toHaveLength(35);
   });
   test("公開保留の原稿を含まない", () => {
     const pending = [
