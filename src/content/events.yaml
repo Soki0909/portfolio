@@ -252,12 +252,6 @@
   title: UtataneをGitHubで公開
   ref: works/utatane
 
-- id: github-readme-svg-release
-  start: "2026-12-27"
-  lane: dev
-  title: github-readme-svgをGitHubで公開
-  ref: works/github-readme-svg
-
 - id: yuizome-release
   start: "2026-12-27"
   lane: dev
