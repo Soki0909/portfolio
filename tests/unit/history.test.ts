@@ -118,3 +118,14 @@ test("月までの日付は月の中央として並ぶ（同じ月の上旬の�
   )!;
   expect(y.events.map((e) => e.title)).toEqual(["下旬", "月だけ", "上旬"]);
 });
+
+test("年が変わると、継続中の棒は前の年の終わりまで伸び、新しい年の今日までの棒が増える", () => {
+  const blocks = buildHistory(periods, events, { today: "2027-01-01" }).blocks;
+  const bar = (y: number) =>
+    blocks.find((b) => b.year === y)!.bars.find((b) => b.ref === "works/a")!;
+  expect(bar(2026)).toMatchObject({ from: 7, to: 12, toAfter: true, ongoing: false });
+  expect(bar(2027)).toMatchObject({ from: 0, fromBefore: true, toAfter: false, ongoing: true });
+  expect(bar(2027).to).toBeCloseTo(1 / 31, 5);
+  expect(blocks.find((b) => b.year === 2027)!.now).toBeCloseTo(1 / 31, 5);
+  expect(blocks.find((b) => b.year === 2026)!.now).toBeUndefined();
+});

@@ -1,6 +1,24 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-const events = (page: import("@playwright/test").Page) => page.locator(".ev:visible");
+const events = (page: Page) => page.locator(".ev:visible");
+
+/**
+ * その作品の出来事（events 件）と棒がすべて強調され、ほかは強調されない。
+ * 継続中の作品の棒は年が変わると 1 本増えるので、棒の数は始まりの年から今年までの章の数と比べる
+ */
+async function expectRelated(page: Page, ref: string, events: number) {
+  await expect(page.locator(`.ev.is-related[data-ref="${ref}"]`)).toHaveCount(events);
+  const nowYear = Number(
+    await page
+      .locator(".year")
+      .filter({ has: page.locator(".now") })
+      .getAttribute("data-year"),
+  );
+  // どちらの作品も 2026 年に始まり、今も続いている
+  const bars = nowYear - 2026 + 1;
+  await expect(page.locator(`.bar-row.is-related[data-ref="${ref}"]`)).toHaveCount(bars);
+  await expect(page.locator(".is-related")).toHaveCount(events + bars);
+}
 
 test("年ごとの章に、作品・活動の棒と出来事（全 36 件）を表示する", async ({ page }) => {
   await page.goto("/history");
@@ -93,8 +111,8 @@ test("詳細ページの「時系列で前後を見る」で該当項目を強�
   await page.getByRole("link", { name: "時系列で前後を見る" }).first().click();
   await expect(page).toHaveURL(/\/history\?focus=works%2Fscreact$/);
   await expect(page.locator("[data-history-focus]")).toContainText("Screact");
-  // 棒 1 + 出来事 6（キックオフ、予選、本戦、技育博、決勝進出、決勝）
-  await expect(page.locator(".is-related")).toHaveCount(7);
+  // 出来事 6（キックオフ、予選、本戦、技育博、決勝進出、決勝）と、年ごとの棒
+  await expectRelated(page, "works/screact", 6);
   await page.getByRole("button", { name: "強調を解除" }).click();
   await expect(page.locator(".is-related")).toHaveCount(0);
   await expect(page).toHaveURL(/\/history$/);
@@ -106,7 +124,7 @@ test("棒にフォーカスすると同じ作品の棒と出来事が強調さ�
   await page.goto("/history");
   await page.locator("#y2026 .bar-title", { hasText: "Re:Cooplay" }).focus();
   await page.mouse.move(2, 2);
-  await expect(page.locator('.is-related[data-ref="works/recooplay"]')).toHaveCount(5);
+  await expectRelated(page, "works/recooplay", 4);
 });
 
 test("棒にカーソルを合わせても、ほかの棒と出来事は薄くならない", async ({ page }) => {
@@ -189,5 +207,41 @@ test("継続中の棒は NOW の線を越えない（#193）", async ({ page }) 
   for (const fill of await year.locator(".is-ongoing .fill").all()) {
     const box = await fill.boundingBox();
     expect(box!.x + box!.width).toBeLessThanOrEqual(now!.x + 1);
+  }
+});
+
+test("年始・年の途中・年末のどの日でも、継続中の棒は NOW を越えず、札は画面に収まる", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [280, 375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/history");
+    // ビルドした日に左右されないよう、今日の位置を差し替えて確かめる
+    for (const day of [1, 2, 15, 31, 180, 365]) {
+      const r = await page
+        .locator(".chart")
+        .filter({ has: page.locator(".now") })
+        .evaluate(
+          (chart: HTMLElement, at: string) => {
+            chart.style.setProperty("--now", at);
+            const rows = [
+              ...chart.querySelectorAll<HTMLElement>(".bar-row.from-before.is-ongoing"),
+            ];
+            for (const row of rows) row.style.setProperty("--to", at);
+            const label = chart.querySelector(".now-label")!.getBoundingClientRect();
+            const box = chart.getBoundingClientRect();
+            return {
+              now: chart.querySelector(".now")!.getBoundingClientRect().left,
+              ends: rows.map((row) => row.querySelector(".fill")!.getBoundingClientRect().right),
+              label: [label.left - box.left, box.right - label.right],
+            };
+          },
+          `${(day / 365) * 100}%`,
+        );
+      const where = `${width}px・${day} 日目`;
+      for (const end of r.ends) expect(end, where).toBeLessThanOrEqual(r.now + 1);
+      expect(Math.min(...r.label), where).toBeGreaterThanOrEqual(-1);
+    }
   }
 });
