@@ -154,9 +154,10 @@
   hackathon: true
 
 - id: escape-lead
-  start: "2026-09-12"
+  start: "2026-08"
+  dateLabel: 2026.08中旬
   lane: org
-  title: 7号館からの脱出 制作リーダー就任
+  title: 7号館からの脱出 制作リーダーとして活動開始
   ref: activities/escape-from-building-7
 
 - id: geekhaku26

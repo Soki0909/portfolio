@@ -3,7 +3,7 @@ title: 北陸ITカンファレンス2027の企画運営
 summary: 北陸の学生やエンジニア、企業、技術コミュニティが交流するイベント。
 group: event
 order: 3
-period: { label: 2026年8月〜, start: "2026-08", end: null }
+period: { label: 2026年7月末〜, start: "2026-07", end: null }
 status: 2027年の開催に向けて準備中
 highlight: 当日運営チーム
 role: 当日運営チーム
