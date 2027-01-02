@@ -258,6 +258,12 @@
   title: 水引のWebアプリ「ユイゾメ」の正式版を公開
   ref: works/yuizome
 
+- id: review-2026-article
+  start: "2026-12-31"
+  lane: output
+  title: 2026年の振り返り記事をZennで公開
+  href: /articles
+
 - id: graduate
   start: "2027-04"
   lane: career

@@ -1,4 +1,11 @@
 # 記事（外部サイトに掲載）と発表
+- id: review-2026
+  kind: article
+  title: 2026年の振り返り
+  date: "2026-12-31"
+  venue: Zenn
+  url: https://zenn.dev/9me/articles/ace7849ba6b668
+
 - id: rich-readme
   kind: article
   title: 人に見せるREADMEをもっとリッチにしよう
