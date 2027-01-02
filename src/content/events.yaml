@@ -264,6 +264,12 @@
   title: 2026年の振り返り記事をZennで公開
   href: /articles
 
+- id: draw-readme-release
+  start: "2027-01-02"
+  lane: dev
+  title: draw-readmeをGitHubで公開
+  ref: works/draw-readme
+
 - id: graduate
   start: "2027-04"
   lane: career

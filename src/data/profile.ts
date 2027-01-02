@@ -144,6 +144,7 @@ export const unlistedTech: string[] = [
   "xterm.js",
   "Tailscale",
   "MCP",
+  "Agent Skills",
   "WebGL",
   "Web Worker",
 ];
