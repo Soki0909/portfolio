@@ -38,7 +38,7 @@ describe("v4 の公開範囲", () => {
   test("件数", () => {
     expect(works).toHaveLength(22);
     expect(activities).toHaveLength(6);
-    expect(events).toHaveLength(35);
+    expect(events).toHaveLength(36);
   });
   test("公開保留の原稿を含まない", () => {
     const pending = [
