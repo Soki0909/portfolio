@@ -1,6 +1,6 @@
 /**
  * README.md の図の <picture> を、書き出したファイルと設定（代替テキスト・リンク）から組む。
- * <!-- github-readme-svg:名前 --> 〜 <!-- /github-readme-svg --> の間を置き換える。
+ * <!-- draw-readme:名前 --> 〜 <!-- /draw-readme --> の間を置き換える。
  *
  * 幅の版と配色は別々の <source> に分ける（配色を固定した読者には GitHub が media を書き換えるため）。
  * 見せない版は hide.svg で消す。範囲は画面の幅で、本文欄が 324・400・555・809px になる所で切り替わる。
@@ -109,10 +109,7 @@ export function picture(name, { alt = "", href, borrow }, files) {
 }
 
 export const fill = (readme, figures, files) =>
-  readme.replace(
-    /<!-- github-readme-svg:([\w-]+) -->[\s\S]*?<!-- \/github-readme-svg -->/g,
-    (_, name) => {
-      if (!figures[name]) throw new Error(`README にある図が figures.mjs にない：${name}`);
-      return `<!-- github-readme-svg:${name} -->\n${picture(name, figures[name], files)}\n<!-- /github-readme-svg -->`;
-    },
-  );
+  readme.replace(/<!-- draw-readme:([\w-]+) -->[\s\S]*?<!-- \/draw-readme -->/g, (_, name) => {
+    if (!figures[name]) throw new Error(`README にある図が figures.mjs にない：${name}`);
+    return `<!-- draw-readme:${name} -->\n${picture(name, figures[name], files)}\n<!-- /draw-readme -->`;
+  });

@@ -3,7 +3,7 @@
  * - 本文は README.md のものをそのまま使い、図の印の間だけを、図の text（Markdown）に置き換える
  * - 図に描いた文字が 1 つでも抜けていたら失敗する（build.mjs が書き出した SVG の <text> と比べる）
  */
-const REGION = /<!-- github-readme-svg:([\w-]+) -->[\s\S]*?<!-- \/github-readme-svg -->/g;
+const REGION = /<!-- draw-readme:([\w-]+) -->[\s\S]*?<!-- \/draw-readme -->/g;
 const NOTE = "[README.md](README.md) の図と画面を、中の文字と説明に置き換えたものです。";
 
 /** GitHub が見出しに付けるアンカー */

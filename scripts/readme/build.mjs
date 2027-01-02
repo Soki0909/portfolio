@@ -1,6 +1,6 @@
 /**
  * README の図を作る：docs/readme/*.svg、README.md の図の <picture>、README-text.md、
- * github-readme-svg.config.json。
+ * draw-readme.config.json。
  *   pnpm readme         書き出す
  *   pnpm readme:check   書き出した結果が最新かを確かめる（違いがあれば失敗。CI で走る）
  * SVG と <picture> は手で直さず、figures.mjs などを変えて作り直す。
@@ -49,7 +49,7 @@ const want = new Map([
   ["README.md", fill(readme, figures, files)],
   ["README-text.md", text],
   [
-    "github-readme-svg.config.json",
+    "draw-readme.config.json",
     await format(
       JSON.stringify({
         page: "repo",
